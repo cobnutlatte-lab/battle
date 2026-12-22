@@ -43,8 +43,8 @@ class Battle {
   constructor(sides, rng = Math.random) {
     Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
     this.sides = sides.map(ts => ts.map(tid => {
-      const tr = TRAINERS.find(t => t.id===tid);
-      return { trainer:tr, party:partyFor(tr, sides[0].length>1).map(s => makeMon(s, tr.level)), active:0 };
+      const tr = TRAINERS.find(t => t.id===tid), mate = ts.find(x => x!==tid);
+      return { trainer:tr, party:partyFor(tr, sides[0].length>1, mate).map(s => makeMon(s, tr.level)), active:0 };
     }));
   }
   /* 내 첫 번째 자리만 사람이 조종하고, 파트너와 상대는 AI가 맡음 */

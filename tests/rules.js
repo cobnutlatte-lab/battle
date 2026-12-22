@@ -158,5 +158,6 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
 {const B=new Battle([['isak','dalma'],['kim','joo']],R);B.start();T('2대2에서는 이삭 party2',B.slot({s:0,k:0}).party[0].id==='amoonguss',B.slot({s:0,k:0}).party[0].id);const B1=new Battle([['isak'],['kim']],R);T('1대1에서는 이삭 party',B1.slot({s:0,k:0}).party[0].id==='blissey',B1.slot({s:0,k:0}).party[0].id);
  B.mon({s:0,k:0}).follow='powder';const L=B.hitList({s:1,k:0},MOVES.darkPulse,{s:0,k:1});T('분노가루가 공격을 끌어옴',L.length===1&&L[0].k===0,JSON.stringify(L))}
 {const a=mk('lilligantH',['axeKick'],{ability:'hustle'}),b=dummy(),B=bt(a,b,()=>.99);go(B,0,0);T('발꿈치찍기 빗나가면 최대 HP 절반 잃음',a.hp===a.max-Math.floor(a.max/2),a.hp+'/'+a.max);T('의욕 명중 0.8배',Math.abs(B.acc(a,MOVES.axeKick)-72)<.01,B.acc(a,MOVES.axeKick))}
+{const B=new Battle([['isak','gitak'],['kim','joo']],R),B2=new Battle([['isak','dalma'],['kim','joo']],R);T('원기탁 짝이면 이삭 partyWith',B.slot({s:0,k:0}).party[0].moves.some(x=>x.id==='sludgeBomb')&&!B2.slot({s:0,k:0}).party[0].moves.some(x=>x.id==='sludgeBomb'),'')}
 OUT(ok,fail);
 `)((ok,f)=>{console.log('통과',ok,'· 실패',f.length);f.forEach(x=>console.log('  ✗',x))});

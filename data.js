@@ -21,8 +21,8 @@ const CONFIG = {
 
 /* 엔트리 한 칸: mon(포켓몬 키, 특성 키, 성격 키, 기술 키 4개, 도구 키, {g:'m'|'f' 성별, shiny:이로치}). 도구 없으면 ''. 키는 아래 SPECIES·MOVES·ITEMS 등의 이름 */
 const mon = (sp,ability,nature,moves,item='',o={}) => ({sp,ability,nature,moves,item,...o});
-/* 2대2 전용 엔트리(party2)가 있으면 2대2에서는 그걸 씀 */
-const partyFor = (t, dbl) => dbl && t.party2 ? t.party2 : t.party;
+/* 2대2 전용 엔트리(party2)가 있으면 2대2에서는 그걸 씀. 파트너별 엔트리(partyWith[파트너 id])가 있으면 그게 먼저 */
+const partyFor = (t, dbl, mate) => (dbl && mate && t.partyWith && t.partyWith[mate]) || (dbl && t.party2) || t.party;
 /* 성격: [이름, 오르는 능력, 내리는 능력]. 무보정 성격은 이름만 */
 const NATURES = { hardy:['노력'], timid:['겁쟁이','spe','atk'], careful:['신중','spd','spa'], impish:['장난꾸러기','def','spa'], jolly:['명랑','spe','spa'], modest:['조심','spa','atk'], adamant:['고집','atk','spa'], quiet:['냉정','spa','spe'],
   bold:['대담','def','atk'], calm:['차분','spd','atk'], relaxed:['무사태평','def','spe'], naive:['천진난만','spe','spd'], brave:['용감','atk','spe'] };
@@ -170,7 +170,14 @@ const TRAINERS = [
     mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','protect'],'leftovers'),
     mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
     mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
-  ]},
+  ], partyWith:{ gitak:[      // 원기탁과 짝일 때: 원기탁은 끝내는 힘이 이달마보다 약해서 이삭도 같이 깎음. 뽀록나는 꽃가루경단 대신 오물폭탄, 플라제스는 회복 대신 명상·공격 (짝 승률 40% → 45%)
+    mon('amoonguss','regenerator','calm',['ragePowder','spore','sludgeBomb','protect'],'rockyHelmet'),
+    mon('swanna','keenEye','timid',['tailwind','scald','hurricane','protect'],'sharpBeak'),
+    mon('florges','flowerVeil','calm',['moonblast','dazzlingGleam','calmMind','protect'],'sitrus'),
+    mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','protect'],'leftovers'),
+    mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
+    mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
+  ]}},
   /* 원기탁: 어른들 때문에 잘못된 길로 들어선 아이, 영원히 떠도는 까마귀.
      니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
      런앤히트: 거의 모두가 유턴을 들고 치고 빠짐.
