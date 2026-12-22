@@ -140,7 +140,8 @@ function pick(m, keep) {
   BGM.play('title');   // 전투 중 일시 정지·결과 화면에서 넘어와도 배틀 음악이 이어지지 않게 선택 화면은 늘 타이틀 음악(타이틀에서 오면 끊김 없이 이어짐)
   mode = m; show('select'); if (!keep) slots = Array(m===1?2:4).fill(null);
   const names = m===1 ? ['나','상대'] : ['나','파트너','상대 1','상대 2'], half = slots.length/2;
-  cancel = $('#back').onclick = () => { SFX.no(); cancel = null; wipe(title); };
+  // 들어오는 전환(0.64초)이 끝나기 전에 뒤로·Esc를 누르면 예전엔 cancel만 지워지고 전환은 무시돼서 그 뒤로 Esc가 안 먹었음. 전환이 끝날 때까지 기다렸다가 나감
+  cancel = $('#back').onclick = async () => { SFX.no(); cancel = null; while (wiping) await new Promise(r => setTimeout(r,30)); wipe(title); };
   const box = $('#cards'); let rolling = false; const grp = {on:b => info(TRAINERS.find(t => t.id===b.dataset.id))};
   /* 도장 찍히는 움직임: 위에서 크게(1.45배) 내려와 0.11초에 닿고, 0.94까지 살짝 눌렸다가 1로 돌아옴. 다 해서 0.2초.
      inked에 '누가 몇 번째 자리로 찍혔나'를 기억해서, 탭을 바꿔 카드를 다시 그려도 또 찍히지 않음. 움직임 줄이기면 바로 찍힘 */
@@ -226,7 +227,7 @@ function pick(m, keep) {
     else foePick(left, slots, half);
     rolling = false; SFX.pick(); if (!$('#select').hidden) draw();
   };
-  $('#go').onclick = () => { if (rolling || slots.includes(null)) return SFX.no(); SFX.ok(); cancel = null; repaint = null; lastPick = [slots.slice(0,half), slots.slice(half)]; wipe(() => run(lastPick)); };
+  $('#go').onclick = () => { if (wiping || rolling || slots.includes(null)) return SFX.no(); SFX.ok(); cancel = null; repaint = null; lastPick = [slots.slice(0,half), slots.slice(half)]; wipe(() => run(lastPick)); };
   repaint = () => { build(); draw(); }; repaint(); focusFirst(box);
 }
 
