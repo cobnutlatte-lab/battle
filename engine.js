@@ -282,6 +282,7 @@ class Battle {
       let x = Math.min(d.hp, r.dmg); const sash = x>=d.hp && d.hp===d.max && d.item==='focusSash'; if (sash) x--;
       d.hp -= x; dealt += x; n++; crits += crit; if (foe) { m.dealt += x; if (d.hp<=0) m.kos++; }
       this.emit('hit', q, {hp:d.hp, dmg:x, eff, crit, quick:max>1});
+      if (foe && d.hp<=0 && m.ability==='moxie' && m.hp>0) { this.emit('ability', p, {name:ABILITIES.moxie[0]}); this.stage(p, {atk:1}, false); }   // 자기과신: 쓰러뜨리면 공격 +1
       if (sash) this.useItem(q, `${josa(T,'은/는')} 기합의띠로 버텼다!`);
       if (d.fake) { d.fake = null; this.emit('look', q, {look:{id:d.id,name:d.name,types:d.types,dex:d.dex,g:d.g,shiny:d.shiny,alt:d.alt,busted:d.busted}}); this.say(`${this.label(q)}의 일루전이 풀렸다!`); }
       if (mv.cat==='p' && d.ability==='weakArmor' && d.hp>0) { this.emit('ability', q, {name:ABILITIES.weakArmor[0]}); this.stage(q, {def:-1,spe:2}, false); }

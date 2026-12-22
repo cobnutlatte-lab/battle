@@ -21,12 +21,12 @@ b=at(S('golisopod'),S('umbreon'));T(b,0,3);assert(b.blocked(M_(b),M_(b).moves[0]
 b=at(S('lunala'),S('dragonite'));E(b).stats.spd=E(b).stats.spd;T(b,0,1);assert(E(b).ability==='multiscale','섀도레이 뒤 특성 복구');
 b=at(S('dragonite'),S('lunala'));T(b,1,1);assert(E(b).hp<E(b).max&&E(b).ability==='shadowShield','스펙터가드');
 b=at(mon('cosmog','unaware','bold',['splash','teleport'],''),S('umbreon'));T(b,1,3);assert(b.pending,'순간이동');b.resume(1);assert(b.slot(me).active===1);
-b=at(S('pangoro'),S('umbreon'));E(b).stats.spe=1;E(b).stats.def=999;T(b,0,1);assert(!E(b).item,'탁쳐서떨구기');
-b=at(S('weavile'),S('pangoro',{moves:['drainPunch','taunt','knockOff','rockTomb']}));M_(b).stats.hp=999;M_(b).max=M_(b).hp=999;E(b).stats.def=999;T(b,1,0);assert(M_(b).item==='rockyHelmet','나쁜손버릇');
+b=at(S('scraggy'),S('umbreon'));E(b).stats.spe=1;E(b).stats.def=999;T(b,0,1);assert(!E(b).item,'탁쳐서떨구기');
+b=at(S('weavile'),S('scraggy',{moves:['drainPunch','taunt','knockOff','rockTomb']}));M_(b).stats.hp=999;M_(b).max=M_(b).hp=999;E(b).stats.def=999;T(b,1,0);assert(M_(b).item==='rockyHelmet','나쁜손버릇');
 b=at(S('klefki'),S('umbreon'));T(b,2,1);assert(!E(b).status,'짓궂은마음 악타입');T(b,0,1);assert(b.screen[0].p===7,'빛의점토');
 b=at(S('meloetta'),S('talonflame'));E(b).stats.atk=1;T(b,0,2);assert(M_(b).alt&&M_(b).types.includes('fighting'),'스텝폼');
 b=at(S('corsola'),S('umbreon'));M_(b).hp=10;b.turn([{p:me,type:'switch',idx:1}]);assert(b.slot(me).party[0].hp>50,'재생력');
-b=at(S('milotic'),S('pangoro'));assert(M_(b).stages.spa===2&&M_(b).stages.atk===-1,'승기');
+b=at(S('milotic'),S('scraggy'));assert(M_(b).stages.spa===2&&M_(b).stages.atk===-1,'승기');
 b=at(S('drifblim'),S('umbreon'));M_(b).hp=60;b.berry(me);assert(M_(b).light&&!M_(b).item&&M_(b).hp>60,'곡예');
 b=at(S('drifblim'),S('rookidee'));M_(b).hp=60;b.berry(me);assert(M_(b).item==='sitrus','긴장감');
 assert(MOVES.throatChop.contact&&!MOVES.rockSlide.contact&&!MOVES.surf.contact);

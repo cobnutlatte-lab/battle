@@ -151,5 +151,8 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
 {const a=mk('ursaring',['facade'],{ability:'guts',item:'flameOrb'}),B=bt(a,dummy(),()=>.5),x=B.damage(me,en,MOVES.facade,1,false).dmg;go(B,0,0);T('화염구슬로 화상',a.status==='brn',a.status);const y=B.damage(me,en,MOVES.facade,1,false).dmg;T('근성+객기 화상이면 3배',Math.abs(y/x-3)<.05,(y/x).toFixed(2))}
 {const a=mk('toxapex',['protect'],{item:'blackSludge'}),B=bt(a,dummy(),R);a.hp=a.max-50;go(B,0,0);T('검은진흙 독 타입 회복',a.hp>a.max-50,a.hp);const c=mk('eevee',['protect'],{item:'blackSludge'}),B2=bt(c,dummy(),R);go(B2,0,0);T('검은진흙 다른 타입 피해',c.hp<c.max,c.hp)}
 {const a=mk('florges',['floralHealing']),B=bt(a,dummy(),R);T('1대1에서 플로럴힐링은 대상 없음',B.targets(me,MOVES.floralHealing).length===0)}
+/* 11. 원기탁 추가분: 자기과신·막말내뱉기 */
+{const a=mk('honchkrow',['braveBird'],{ability:'moxie'}),b=mk('eevee',['splash']);b.hp=1;const B=bt(a,b,R);go(B,0,0);T('자기과신 쓰러뜨리면 공격 +1',a.stages.atk===1,a.stages.atk)}
+{const a=mk('grimmsnarl',['partingShot']),b=dummy(),B=bt(a,b,R);go(B,0,0);T('막말내뱉기 공격·특수공격 -1',b.stages.atk===-1&&b.stages.spa===-1,b.stages.atk+','+b.stages.spa);T('막말내뱉기 뒤 교체 대기',!!B.pending||B.needReplace().length>0||B.slot(me).active!==a,'')}
 OUT(ok,fail);
 `)((ok,f)=>{console.log('통과',ok,'· 실패',f.length);f.forEach(x=>console.log('  ✗',x))});

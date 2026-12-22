@@ -66,7 +66,7 @@ const TRAINERS = [
     mon('greninja','protean','timid',['waterShuriken','darkPulse','sludgeWave','iceBeam'],'lifeOrb'),
     mon('umbreon','innerFocus','careful',['snarl','foulPlay','moonlight','protect'],'leftovers'),
     mon('hydreigon','levitate','timid',['darkPulse','dracoMeteor','flamethrower','flashCannon'],'choiceScarf'),
-    mon('pangoro','intimidate','impish',['knockOff','drainPunch','taunt','rockTomb'],'rockyHelmet'),
+    mon('scraggy','intimidate','impish',['knockOff','drainPunch','taunt','rockTomb'],'rockyHelmet'),
     mon('weavile','pickpocket','jolly',['tripleAxel','iceShard','throatChop','poisonJab'],''),      // 나쁜손버릇은 빈손이어야 상대 도구를 훔치므로 도구 없음
     mon('rookidee','unnerve','careful',['roost','taunt','uTurn','braveBird'],'eviolite'),
   ]},
@@ -162,6 +162,19 @@ const TRAINERS = [
     mon('florges','flowerVeil','calm',['moonblast','floralHealing','dazzlingGleam','synthesis'],'lightClay'),
     mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','sleepPowder','toxic'],'focusSash'),
   ]},
+  /* 원기탁: 어른들 때문에 잘못된 길로 들어선 아이, 영원히 떠도는 까마귀.
+     니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 화강돌은 잘못을 저질러 묶인 108개의 혼, 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
+     런앤히트: 거의 모두가 유턴·버티기 교체(막말내뱉기)를 들고 치고 빠짐.
+     달마 서포트: 니로우(장난꾸러기 순풍)로 빠른 판을 깔아 불비달마·루가루암이 먼저 치게 하고, 오롱털 벽(리플렉터·빛의장막)으로 하리뭉·다투곰이 버티게 함.
+     이삭 서포트: 막말내뱉기로 상대 공격·특수공격을 깎고 빠져서 뽀록나·더시마사리가 재생력으로 돌아올 자리를 만듦. 도깨비불로 물리 공격수를 묶음 */
+  { id:'gitak', alias:'홈금강역', desc:'', name:'원기탁', group:'백악사', hidden:['런앤히트'], lines:{}, party:[
+    mon('murkrow','prankster','careful',['tailwind','foulPlay','uTurn','taunt'],'eviolite'),
+    mon('honchkrow','moxie','adamant',['braveBird','suckerPunch','nightSlash','uTurn'],'choiceBand'),
+    mon('grimmsnarl','prankster','careful',['reflect','lightScreen','partingShot','playRough'],'lightClay'),
+    mon('spiritomb','pressure','impish',['willOWisp','foulPlay','suckerPunch','shadowSneak'],'leftovers'),
+    mon('zoroarkH','illusion','timid',['shadowBall','hyperVoice','flamethrower','uTurn'],'choiceScarf'),
+    mon('corviknight','pressure','impish',['braveBird','ironHead','uTurn','roost'],'rockyHelmet'),
+  ]},
   { id:'morning', alias:'', desc:'', name:'모닝', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
     mon('corsola','regenerator','bold',['scald','powerGem','recover','lightScreen'],'leftovers',{g:'m',shiny:true}),
@@ -219,7 +232,12 @@ const SPECIES = {
   ampharos: { dex:181, name:'전룡',     types:['electric'],          base:[90,75,85,115,90,55] },
   greninja:  { dex:658, name:'개굴닌자',     types:['water','dark'],     base:[72,95,67,103,71,122] },
   hydreigon: { dex:635, name:'삼삼드래',     types:['dark','dragon'],    base:[92,105,90,125,90,98] },
-  pangoro:   { dex:675, name:'곤율랭',       types:['fighting','dark'],  base:[95,124,78,69,71,58] },
+  murkrow:   { dex:198, name:'니로우',       types:['dark','flying'],    base:[60,85,42,85,42,91], nfe:true },
+  honchkrow: { dex:430, name:'돈크로우',     types:['dark','flying'],    base:[100,125,52,105,52,71] },
+  grimmsnarl:{ dex:861, name:'오롱털',       types:['dark','fairy'],     base:[95,120,65,95,75,60] },
+  spiritomb: { dex:442, name:'화강돌',       types:['ghost','dark'],     base:[50,92,108,92,108,35] },
+  zoroarkH:  { dex:10239, name:'조로아크',   types:['normal','ghost'],   base:[55,100,60,125,60,110], ref:'HISUI_ZOROARK' },   // 히스이 모습. 그림·울음소리 번호가 10239
+  scraggy:   { dex:559, name:'곤율랭',       types:['dark','fighting'],  base:[50,75,70,35,70,48], nfe:true },   // 곤율랭은 559번(Scraggy). 예전엔 675번 부란다 자료를 잘못 붙였었음
   weavile:   { dex:461, name:'포푸니라',     types:['dark','ice'],       base:[70,120,65,45,85,125] },
   rookidee:  { dex:821, name:'파라꼬',       types:['flying'],           base:[38,47,35,33,35,57], nfe:true },
   chandelure:{ dex:609, name:'샹델라',       types:['ghost','fire'],     base:[60,55,90,145,90,80] },
@@ -301,7 +319,7 @@ const MOVES = {
   gigaDrain:   M('기가드레인','grass','s',75,100,10,{drain:.5,desc:'준 피해의 절반만큼 회복한다.'}),
   bodySlam:    M('누르기','normal','p',85,100,15,{contact:true,sec:{ch:30,status:'par'},desc:'가끔 마비시킨다.'}),
   crunch:      M('깨물어부수기','dark','p',80,100,15,{contact:true,sec:{ch:20,drop:{def:-1}},desc:'가끔 방어를 떨어뜨린다.'}),
-  dragonClaw:  M('드래곤클로','dragon','p',80,100,15,{contact:true,desc:'날카로운 발톱으로 공격한다.'}),
+  dragonClaw:  M('드래곤클로','dragon','p',80,100,15,{slice:true,contact:true,desc:'날카로운 발톱으로 공격한다.'}),
   aerialAce:   M('제비반환','flying','p',60,0,20,{contact:true,desc:'반드시 명중한다.'}),
   surf:        M('파도타기','water','s',90,100,15,{spread:'all',desc:'2대2에서는 같은 편도 맞는다.'}),
   iceBeam:     M('냉동빔','ice','s',90,100,10,{sec:{ch:10,status:'frz'},desc:'가끔 얼린다.'}),
@@ -322,6 +340,8 @@ const MOVES = {
   shadowSneak: M('야습','ghost','p',40,100,30,{pri:1,desc:'보통 기술보다 먼저 공격한다.'}),
   throatChop:  M('지옥찌르기','dark','p',80,100,15,{chop:true,desc:'맞은 상대는 2턴 동안 소리 기술을 쓸 수 없다.'}),
   poisonJab:   M('독찌르기','poison','p',80,100,20,{sec:{ch:30,status:'psn'},desc:'가끔 독에 걸리게 한다.'}),
+  nightSlash:  M('깜짝베기','dark','p',70,100,20,{slice:true,contact:true,highCrit:1,desc:'급소에 맞기 쉽다.'}),
+  partingShot: M('막말내뱉기','dark','x',0,100,20,{sound:true,drop:{atk:-1,spa:-1},pivot:true,desc:'상대의 공격과 특수공격을 떨어뜨리고 다른 포켓몬과 교체한다.'}),
   uTurn:       M('유턴','bug','p',70,100,20,{pivot:true,desc:'공격한 뒤 다른 포켓몬과 교체한다.'}),
   braveBird:   M('브레이브버드','flying','p',120,100,15,{recoil:.33,desc:'강력하지만 준 피해의 1/3을 반동으로 받는다.'}),
   flareBlitz:  M('플레어드라이브','fire','p',120,100,15,{thaws:true,recoil:.33,sec:{ch:10,status:'brn'},desc:'강력하지만 준 피해의 1/3을 반동으로 받는다.'}),
@@ -350,7 +370,7 @@ const MOVES = {
   playRough:   M('치근거리기','fairy','p',90,90,10,{sec:{ch:10,drop:{atk:-1}},desc:'가끔 공격을 떨어뜨린다.'}),
   voltSwitch:  M('볼트체인지','electric','s',70,100,20,{pivot:true,desc:'공격한 뒤 다른 포켓몬과 교체한다.'}),
   cottonGuard: M('코튼가드','grass','x',0,0,10,{self:true,boost:{def:3},desc:'방어가 아주 크게 오른다.'}),
-  shadowClaw:  M('섀도크루','ghost','p',70,100,15,{highCrit:1,desc:'급소에 맞기 쉽다.'}),
+  shadowClaw:  M('섀도크루','ghost','p',70,100,15,{slice:true,highCrit:1,desc:'급소에 맞기 쉽다.'}),
   reflect:     M('리플렉터','psychic','x',0,0,20,{self:true,screen:'p',desc:'5턴 동안 우리 편이 받는 물리 피해를 줄인다.'}),
   lightScreen: M('빛의장막','psychic','x',0,0,30,{self:true,screen:'s',desc:'5턴 동안 우리 편이 받는 특수 피해를 줄인다.'}),
   dazzlingGleam:M('매지컬샤인','fairy','s',80,100,10,{spread:'foes',desc:'상대 모두를 공격한다.'}),
@@ -397,6 +417,7 @@ const ABILITIES = {
   sharpness:['예리함','베는 기술이 1.5배 세진다.'],
   guts:['근성','상태 이상이면 공격이 1.5배. 화상이어도 약해지지 않는다.'],
   flowerVeil:['플라워베일','같은 편 풀 타입의 능력이 상대 때문에 떨어지지 않는다.'],
+  moxie:['자기과신','상대를 쓰러뜨리면 공격이 오른다.'],
   supremeOverlord:['총대장','쓰러진 같은 편 수만큼(최대 5) 기술 위력이 10%씩 오른다.'],
   poisonHeal:['포이즌힐','독 상태면 매 턴 끝에 HP를 1/8 회복한다.'],
   punkRock:['펑크록','소리 기술이 1.3배 세지고, 소리 기술에 맞으면 피해가 반으로 준다.'],

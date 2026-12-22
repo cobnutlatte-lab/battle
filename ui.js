@@ -93,9 +93,15 @@ function sticker(m, then) { if (!CONFIG.spriteDir) return null; const key = spri
   const im = new Image(), e = stickerC[key] = {im, ok:false, wait:[then]}; im.onload = () => { e.ok = true; e.wait.forEach(f => f && f()); e.wait = []; }; im.onerror = () => { e.bad = true; e.wait.forEach(f => f && f()); e.wait = []; }; im.src = `assets/stickers/${key}.png`; return null; }
 /* 스티커 파일이 없을 때(공개 저장소처럼 그림 폴더를 뺀 경우) true. 그러면 타입 색 표식으로 대신함 */
 const stickerBad = m => !!(stickerC[spriteKey(m)]||{}).bad;
+/* 발 맞추기: 그림마다 아래 빈 줄 수가 달라서(5~35줄) 한 값으로 내리면 어떤 건 그림자에서 뜨고 어떤 건 파묻힘.
+   그림을 읽을 때 맨 아래 칠해진 줄을 찾아 그만큼 내려 발이 그림자 가운데에 닿게 함.
+   FLOATS는 원래 떠 있는 포켓몬(토게키스·엘풍·삼삼드래·로토무·샹델라·메테노·코스모그·루나아라·드래펄트)이라 예전처럼 띄워 둠 */
+const FLOATS = new Set([468,547,635,10009,609,774,10136,789,792,887]), gapC = {};
+function footGap(i) { if (i.src in gapC) return gapC[i.src]; try { const c = document.createElement('canvas'), w = c.width = i.naturalWidth, h = c.height = i.naturalHeight, g = c.getContext('2d'); g.drawImage(i,0,0); const d = g.getImageData(0,0,w,h).data;
+  for (let y=h-1; y>=0; y--) for (let x=0; x<w; x++) if (d[(y*w+x)*4+3]>0) return gapC[i.src] = h-1-y; } catch (e) {} return gapC[i.src] = null; }
 function sprite(m, back, size) {
   const d = el('div','sp'), c = document.createElement('canvas'); d.append(c); d.fit = s => { s = Math.round(s); SK.on(c,s,s,() => SK.B.token(m,s/2.62,s/2-1,s/2-1)); }; d.fit(size||88);
-  if (CONFIG.spriteDir) { const i = new Image(); i.alt = m.name; const dl = (Math.random()*1.6).toFixed(2), fit = s => { const k = spriteK(s, back); i.style.cssText = `position:absolute;left:50%;bottom:${-10*k}px;width:${96*k}px;height:${96*k}px;transform:translateX(-50%);--k:${k};animation-delay:-${dl}s;animation-duration:${back?1.8:1.5}s`; }; i.onload = () => { d.replaceChildren(i); d.fit = fit; fit(size||88); }; i.src = `${CONFIG.spriteDir}/${back?'back':'front'}/${spriteKey(m)}.png`; }
+  if (CONFIG.spriteDir) { const i = new Image(); i.alt = m.name; const dl = (Math.random()*1.6).toFixed(2), fit = s => { const k = spriteK(s, back), lift = FLOATS.has(m.dex) || i.gap==null ? 10*k : i.gap*96*k/(i.naturalHeight||96)+1; i.style.cssText = `position:absolute;left:50%;bottom:${-lift}px;width:${96*k}px;height:${96*k}px;transform:translateX(-50%);--k:${k};animation-delay:-${dl}s;animation-duration:${back?1.8:1.5}s`; }; i.onload = () => { i.gap = footGap(i); d.replaceChildren(i); d.fit = fit; fit(size||88); }; i.src = `${CONFIG.spriteDir}/${back?'back':'front'}/${spriteKey(m)}.png`; }
   return d;
 }
 
@@ -131,6 +137,7 @@ function foePick(left, s, half) {
 /* 대사 고르기. 특정 상대에게 하는 말(to)이 있으면 그걸 먼저 쓰고, 여러 개 적어 두면 무작위로 하나 */
 function lineOf(t, k, others = []) { const l = t.lines||{}, hit = others.map(o => l.to && l.to[o.id] && l.to[o.id][k]).find(Boolean), v = hit || l[k]; return Array.isArray(v) ? v[Math.floor(Math.random()*v.length)] : v || ''; }
 function pick(m, keep) {
+  BGM.play('title');   // 전투 중 일시 정지·결과 화면에서 넘어와도 배틀 음악이 이어지지 않게 선택 화면은 늘 타이틀 음악(타이틀에서 오면 끊김 없이 이어짐)
   mode = m; show('select'); if (!keep) slots = Array(m===1?2:4).fill(null);
   const names = m===1 ? ['나','상대'] : ['나','파트너','상대 1','상대 2'], half = slots.length/2;
   cancel = $('#back').onclick = () => { SFX.no(); cancel = null; wipe(title); };

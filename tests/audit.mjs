@@ -1,5 +1,5 @@
 import fs from 'fs'; import vm from 'vm';
-const R=(process.env.POKEROGUE_SRC||'../pokerogue/src')+'/data/', c={}; vm.createContext(c); vm.runInContext(fs.readFileSync('data.js','utf8')+';Object.assign(this,{SPECIES,MOVES,TRAINERS,CHART,ABILITIES,ITEMS,NATURES})',c);
+const R='/home/claude/ref/pokerogue-beta/src/data/', c={}; vm.createContext(c); vm.runInContext(fs.readFileSync('data.js','utf8')+';Object.assign(this,{SPECIES,MOVES,TRAINERS,CHART,ABILITIES,ITEMS,NATURES})',c);
 const up=s=>s.replace(/([A-Z])/g,'_$1').toUpperCase();
 let g=''; for(let i=1;i<=9;i++) g+=fs.readFileSync(R+`balance/species/generation-0${i}.ts`,'utf8');
 let bad=0,n=0; const num=(b,k)=>+(b.match(new RegExp(k+': (\\d+)'))||[])[1];
@@ -21,9 +21,10 @@ for(const k of used){const m=c.MOVES[k];const i=mv.search(new RegExp(`new \\w*Mo
  const me={type:m.type,cat:m.cat,pow:m.pow,acc:m.acc||-1,pp:m.pp,pri:m.pri},p=[];for(const q in me)if(me[q]!==o[q])p.push(`${q} ${me[q]} ↔ ${o[q]}`); const ch=m.sec?m.sec.ch:-1; if(ch!==o.ch)p.push(`확률 ${ch} ↔ ${o.ch}`);
  const con=m.cat==='p'?!/makesContact\(false\)/.test(d):false; if(m.cat==='p'&&con!==m.contact)p.push('접촉 '+m.contact+' ↔ '+con); if(/soundBased/.test(d)!==!!m.sound)p.push('소리');
  const SN={ATK:'atk',DEF:'def',SPATK:'spa',SPDEF:'spd',SPD:'spe'},chg={foe:{},me:{}}; for(const x of d.matchAll(/StatStageChangeAttr, \[([^\]]+)\], (-?\d+)(, true)?/g)) for(const t of x[1].matchAll(/Stat\.(\w+)/g)) chg[x[3]?'me':'foe'][SN[t[1]]]=+x[2];
+ if(/PartingShotAttr/.test(d)) Object.assign(chg.foe,{atk:-1,spa:-1});   // 막말내뱉기: 원작은 전용 속성 하나로 공격·특수공격 -1
  const J=o=>JSON.stringify(Object.entries(o||{}).sort()); if(J(chg.foe)!==J({...(m.sec||{}).drop,...m.drop}))p.push('상대 능력 '+J(m.sec&&m.sec.drop)+' ↔ '+J(chg.foe)); if(J(chg.me)!==J({...m.boost,...m.after}))p.push('자기 능력 ↔ '+J(chg.me));
  const SE={POISON:'psn',TOXIC:'tox',BURN:'brn',PARALYSIS:'par',FREEZE:'frz',SLEEP:'slp'},se=(d.match(/\.attr\(StatusEffectAttr, StatusEffect\.(\w+)/)||[])[1]; if((SE[se]||'')!==((m.sec&&m.sec.status)||m.status||''))p.push('상태이상 '+(m.status||m.sec&&m.sec.status)+' ↔ '+se);
- for(const [n,re,v] of [['풀죽음',/FlinchAttr/,!!((m.sec&&m.sec.flinch)||(m.sec2&&m.sec2.flinch))],['혼란',/ConfuseAttr/,m.sec&&m.sec.conf],['흡수',/HitHealAttr/,m.drain],['반동',/RecoilAttr/,m.recoil],['급소율',/HighCritAttr/,m.highCrit],['교체',/ForceSwitchOutAttr, true/,m.pivot],['스스로 해동',/HealStatusEffectAttr, true, StatusEffect.FREEZE/,m.thaws],['상대 전체',/ALL_NEAR_ENEMIES/,m.spread==='foes'],['같은 편 포함',/ALL_NEAR_OTHERS/,m.spread==='all'],['날씨 회복',/sunnyHeal/,m.sun],['회복',/HealAttr, 0.5|sunnyHeal/,m.heal]]) if(re.test(d)!==!!v)p.push(n+' '+!!v+' ↔ '+re.test(d));
+ for(const [n,re,v] of [['풀죽음',/FlinchAttr/,!!((m.sec&&m.sec.flinch)||(m.sec2&&m.sec2.flinch))],['혼란',/ConfuseAttr/,m.sec&&m.sec.conf],['흡수',/HitHealAttr/,m.drain],['반동',/RecoilAttr/,m.recoil],['급소율',/HighCritAttr/,m.highCrit],['교체',/ForceSwitchOutAttr, true|PartingShotAttr/,m.pivot],['스스로 해동',/HealStatusEffectAttr, true, StatusEffect.FREEZE/,m.thaws],['상대 전체',/ALL_NEAR_ENEMIES/,m.spread==='foes'],['같은 편 포함',/ALL_NEAR_OTHERS/,m.spread==='all'],['날씨 회복',/sunnyHeal/,m.sun],['회복',/HealAttr, 0.5|sunnyHeal/,m.heal]]) if(re.test(d)!==!!v)p.push(n+' '+!!v+' ↔ '+re.test(d));
  if(p.length){mb++;console.log(m.name,p.join(' / '));} if(process.argv[2]) console.log('   ',m.name,d.slice(d.indexOf(')')+1,420).replace(/\/\/.*?(?=\.)/g,''),JSON.stringify({...m,name:0,desc:0}).slice(0,0));
 }
 console.log('기술',used.length,'개 확인, 숫자가 다른 곳',mb);
