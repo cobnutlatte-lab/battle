@@ -154,7 +154,7 @@ const TRAINERS = [
     mon('lycanroc','keenEye','jolly',['accelerock','rockSlide','closeCombat','swordsDance'],'focusSash'),
     mon('ceruledge','flashFire','adamant',['bitterBlade','shadowClaw','shadowSneak','swordsDance'],'lifeOrb'),
   ]},
-  { id:'isak', alias:'약사', desc:'', name:'이삭', group:'백악사', hidden:['생존지향'], lines:{}, party:[
+  { id:'isak', alias:'약사', desc:'약과 독은 통한다.', name:'이삭', group:'백악사', hidden:['생존지향'], lines:{}, party:[
     mon('amoonguss','regenerator','calm',['pollenPuff','spore','sludgeBomb','protect'],'sitrus'),
     mon('breloom','poisonHeal','jolly',['spore','drainPunch','seedBomb','machPunch'],'toxicOrb'),
     mon('toxapex','regenerator','bold',['scald','toxic','recover','sludgeBomb'],'blackSludge'),

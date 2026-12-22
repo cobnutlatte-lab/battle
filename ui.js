@@ -134,6 +134,11 @@ function pick(m, keep) {
   const names = m===1 ? ['나','상대'] : ['나','파트너','상대 1','상대 2'], half = slots.length/2;
   cancel = $('#back').onclick = () => { SFX.no(); cancel = null; wipe(title); };
   const box = $('#cards'); let rolling = false; const grp = {on:b => info(TRAINERS.find(t => t.id===b.dataset.id))};
+  /* 도장 찍히는 움직임: 위에서 크게(1.45배) 내려와 0.11초에 닿고, 0.94까지 살짝 눌렸다가 1로 돌아옴. 다 해서 0.2초.
+     inked에 '누가 몇 번째 자리로 찍혔나'를 기억해서, 탭을 바꿔 카드를 다시 그려도 또 찍히지 않음. 움직임 줄이기면 바로 찍힘 */
+  const inked = {}, inkK = (id, at, b) => { if (inked[id]?.at !== at) inked[id] = {at, t0: performance.now()}; const e = still ? 1e9 : performance.now()-inked[id].t0;
+    if (e >= 200) return {s:1, a:1}; requestAnimationFrame(() => b.isConnected && b.paint());
+    if (e < 110) { const u = e/110; return {s:1.45-.51*u*u, a:Math.min(1,u*2.2)}; } const u = (e-110)/90; return {s:.94+.06*Math.sin(u*Math.PI/2), a:1}; };
   const pool = TRAINERS.filter(t => !t.secret);      // 숨은 캐릭터(secret)는 카드로 안 보임. 2대2 상대 무작위에서만 나옴
   const showPick = {};
   const info = t => { const cv = $('#select>canvas'), n = t.party; SK.on(cv,W,H,() => { SK.pic([[0,0],[W,0],[W,H],[0,H]],placeOf(t),W*.8,H*.4); soften(SK.G.c);
@@ -174,15 +179,17 @@ function pick(m, keep) {
       if (at>=0) { slots[at] = null; SFX.no(); } else if (free<0) return SFX.no(); else { slots[free] = t.id; SFX.pick(); if (!still) b.animate([{translate:'0 0'},{translate:'0 -6px'},{translate:'0 0'}],{duration:200,easing:'ease-out'}); } draw(); };
     const m0 = t.party[0], s0 = SPECIES[m0.sp];
     box.append(b); skin(b,cw,ch,(x,y,w,h,q) => { const at = slots.indexOf(t.id), c = at<0?null:at<half?INK.sk:INK.rd, P = SK.par(x,y,w,h), gc = GROUP_COL[t.group]||INK.pp;
-      // 자격증 카드: 크림색 바탕, 왼쪽 위 소속 색 태그, 이름+별명, 소개(최대 세 줄), 오른쪽 타입 스티커, 바코드(id로 무늬 고정), 고르면 도장
+      // 자격증 카드: 크림색 바탕, 왼쪽 위 소속 색 태그, 이름+별명, 소개(최대 세 줄), 오른쪽 타입 스티커, 바코드(id로 무늬 고정), 고르면 안쪽 테두리+기울어진 도장
       const X0 = x, X1 = x+w+Math.round(h*.28)-27, cw2 = X1-X0, R = (a,b,c2,d) => [[a,b],[a+c2,b],[a+c2,b+d],[a,b+d]], no = String(pool.indexOf(t)+1).padStart(2,'0'), g = SK.G.c;
       if (q) SK.poly(R(X0-3,y-3,cw2+6,h+6),INK.lm); SK.poly(R(X0+3,y+3,cw2,h),INK.nv); SK.poly(R(X0,y,cw2,h),q?'#fffbe8':'#f1ead6');
-      SK.poly(R(X0+6,y+5,14,5),gc); const f1 = wide?9:10.5, f2 = wide?10:11.5, f3 = wide?9.5:11, lh = wide?12:13; SK.text('TRAINER', X0+24, y+2, '#7a725f', {f:'b', fs:f1}); SK.text('No.'+no, X1-5, y+2, '#7a725f', {a:1, f:'r', fs:f1}); SK.poly(R(X0+5,y+14,cw2-10,1),'#cfc4a8');
+      const tc = c ? (c===INK.sk?'#2b6fd6':'#e0304f') : null; if (!tc) delete inked[t.id]; if (tc) { SK.poly(R(X0+1,y+1,cw2-2,h-2),tc); SK.poly(R(X0+3,y+3,cw2-6,h-6),q?'#fffbe8':'#f1ead6'); }   // 고른 카드: 안쪽에 팀 색 테두리(우리 편 파랑, 상대 빨강)
+      SK.poly(R(X0+8,y+8,14,5),gc); const f1 = wide?9:10.5, f2 = wide?10:11.5, f3 = wide?9.5:11, lh = wide?12:13; SK.text('TRAINER', X0+24, y+4, '#7a725f', {f:'b', fs:f1}); SK.text('No.'+no, X1-7, y+4, '#7a725f', {a:1, f:'r', fs:f1}); SK.poly(R(X0+5,y+14,cw2-10,1),'#cfc4a8');
       SK.text(t.name, X0+6, y+17, INK.nv); if (t.alias !== null) SK.text(t.alias||'별명', X0+10+SK.width(t.name), y+20, t.alias?'#5b6390':'#bdb39a', {f:'r', fs:f2});   // null = 별명 없음(빈칸 표시도 안 함), '' = 아직 안 받음
       const tt = trainerTypes(t); if (tt[1]) SK.B.token({types:[tt[1]]}, 9, X1-40, y+38); SK.B.token({types:[tt[0]]}, 12, X1-22, y+30);
-      const dw = cw2-58, lines = t.desc ? clip(wrapW(t.desc, dw, {f:'r', fs:f3}), 3, dw, {f:'r', fs:f3}) : []; lines.forEach((s,k) => SK.text(s, X0+6, y+35+k*lh, '#4a5280', {f:'r', fs:f3}));
+      const dw = cw2-58, lines = t.desc ? clip(wrapW(t.desc, dw, {f:'r', fs:f3}), 3, dw, {f:'r', fs:f3}) : []; lines.forEach((s,k) => SK.text(s, X0+6, y+35+k*lh, tc ? '#c4bfae' : '#4a5280', {f:'r', fs:f3}));   // 고르면 설명은 연하게(도장이 위에 찍힘)
       let bx = X1-34, sd = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7); const by = y+h-10; while (bx < X1-6) { sd = sd*1103515245+12345>>>0; const bw = 1+(sd>>>16)%2; SK.poly(R(bx,by,bw,7),INK.nv); bx += bw+1+(sd>>>20)%2; }
-      if (c) { const s = names[at], sc = c===INK.sk?'#2b6fd6':'#e0304f', sw = SK.width(s)+10, sx = X1-sw-6, sy = y+h-22; g.save(); g.globalAlpha = .82; SK.poly(R(sx,sy,sw,17),sc); SK.poly(R(sx+1,sy+1,sw-2,15),'#f1ead6'); SK.poly(R(sx+2,sy+2,sw-4,13),sc); g.restore(); SK.text(s, sx+sw/2, sy+2, '#fff', {a:.5}); } }, grp, (box.dataset.t||pool[0].id)===t.id);
+      if (tc) { const s = names[at], fs = f1+5, sw = SK.width(s,{f:'b',fs})+16, sx = X0+10, sy = y+36, sh = fs+11, box = (a,b,w2,h2,t) => { SK.poly(R(a,b,w2,t),tc); SK.poly(R(a,b+h2-t,w2,t),tc); SK.poly(R(a,b,t,h2),tc); SK.poly(R(a+w2-t,b,t,h2),tc); }; const sd2 = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,3), ang = -(5 + sd2%7)*Math.PI/180, cx = sx+sw/2, cy = sy+sh/2; const k = inkK(t.id, at, b); g.save(); g.translate(cx,cy); g.rotate(ang); g.scale(k.s,k.s); g.translate(-cx,-cy); g.globalAlpha = .82*k.a; box(sx,sy,sw,sh,2); box(sx+3,sy+3,sw-6,sh-6,1); SK.text(s, sx+sw/2, sy+4, tc, {a:.5, f:'b', fs}); g.restore(); }   // 설명 칸 위에 찍은 도장. 속이 비어 설명이 비침. 기울기는 id로 고정(5~11도)이라 다시 그려도 안 흔들림
+      }, grp, (box.dataset.t||pool[0].id)===t.id);
   }); if (!grp.cur) { grp.cur = box.firstChild; box.firstChild.paint(); } info(TRAINERS.find(t => t.id===grp.cur.dataset.id));
   for (const [id,s0] of [['back','뒤로'],['rand','상대 무작위'],['go','승부 시작']]) { const b = $('#'+id), lab = () => id==='rand' ? randLabel() : s0, s = s0, w = id==='back'?64:wide?Math.min(130,W*.215):W*.42, h = id==='back'?26:wide?34:42; b.innerHTML = `<span>${s}</span>`; b.style.width = w+'px'; b.style.height = h+'px'; const g = {}; skin(b,w,h,(x,y,w,h,q,o) => { const go = id==='go'&&!o; if (go) { SK.poly(SK.move(SK.par(x,y,w,h),4,4),INK.nv); SK.poly(SK.par(x,y,w,h),q?INK.lm:INK.rd); } else SK.B.plate(x,y,w,h,q&&!o,o); SK.text(lab(),x+w/2+h*.14,y+h/2-6,go?INK.nv:q&&!o?INK.lm:o?INK.offt:INK.nv,{a:.5,kx:.2}); },g); b.onpointerleave = b.onblur = () => { g.cur = null; b.paint(); }; } };
   const draw = () => {
