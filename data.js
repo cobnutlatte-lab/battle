@@ -21,6 +21,8 @@ const CONFIG = {
 
 /* 엔트리 한 칸: mon(포켓몬 키, 특성 키, 성격 키, 기술 키 4개, 도구 키, {g:'m'|'f' 성별, shiny:이로치}). 도구 없으면 ''. 키는 아래 SPECIES·MOVES·ITEMS 등의 이름 */
 const mon = (sp,ability,nature,moves,item='',o={}) => ({sp,ability,nature,moves,item,...o});
+/* 2대2 전용 엔트리(party2)가 있으면 2대2에서는 그걸 씀 */
+const partyFor = (t, dbl) => dbl && t.party2 ? t.party2 : t.party;
 /* 성격: [이름, 오르는 능력, 내리는 능력]. 무보정 성격은 이름만 */
 const NATURES = { hardy:['노력'], timid:['겁쟁이','spe','atk'], careful:['신중','spd','spa'], impish:['장난꾸러기','def','spa'], jolly:['명랑','spe','spa'], modest:['조심','spa','atk'], adamant:['고집','atk','spa'], quiet:['냉정','spa','spe'],
   bold:['대담','def','atk'], calm:['차분','spd','atk'], relaxed:['무사태평','def','spe'], naive:['천진난만','spe','spd'], brave:['용감','atk','spe'] };
@@ -161,19 +163,26 @@ const TRAINERS = [
     mon('clodsire','unaware','careful',['poisonJab','earthquake','recover','protect'],'rockyHelmet'),
     mon('florges','flowerVeil','calm',['moonblast','calmMind','dazzlingGleam','synthesis'],'lum'),
     mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','sleepPowder','shadowBall'],'focusSash'),
+  ], party2:[      // 2대2 전용: 이달마·원기탁 공격수를 받치는 지원형. 분노가루로 공격을 끌어오고, 순풍·포자·플로럴힐링으로 돕고, 드레디어가 마무리
+    mon('amoonguss','regenerator','calm',['ragePowder','spore','pollenPuff','protect'],'rockyHelmet'),
+    mon('swanna','keenEye','timid',['tailwind','scald','hurricane','protect'],'sharpBeak'),
+    mon('florges','flowerVeil','calm',['floralHealing','moonblast','dazzlingGleam','protect'],'sitrus'),
+    mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','protect'],'leftovers'),
+    mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
+    mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
   ]},
   /* 원기탁: 어른들 때문에 잘못된 길로 들어선 아이, 영원히 떠도는 까마귀.
-     니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 화강돌은 잘못을 저질러 묶인 108개의 혼, 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
-     런앤히트: 거의 모두가 유턴·버티기 교체(막말내뱉기)를 들고 치고 빠짐.
-     달마 서포트: 니로우(장난꾸러기 순풍)로 빠른 판을 깔아 불비달마·루가루암이 먼저 치게 하고, 오롱털 벽(리플렉터·빛의장막)으로 하리뭉·다투곰이 버티게 함.
-     이삭 서포트: 막말내뱉기로 상대 공격·특수공격을 깎고 빠져서 뽀록나·더시마사리가 재생력으로 돌아올 자리를 만듦. 도깨비불로 물리 공격수를 묶음 */
+     니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
+     런앤히트: 거의 모두가 유턴을 들고 치고 빠짐.
+     어태커로 바꿈(2대2 짝 시험에서 이삭과 붙으면 17%로 둘 다 지원형이라 끝을 못 냈음). 니로우의 장난꾸러기 순풍만 남기고 나머지는 모두 공격수.
+     저리더프는 죽어서도 식지 않는 분노, 파이어로는 쉬지 않고 나는 새. 2대2에서는 이삭(분노가루·순풍)이 받쳐 줌 */
   { id:'gitak', alias:'홈금강역사', desc:'', name:'원기탁', group:'백악사', hidden:['런앤히트'], lines:{}, party:[
     mon('murkrow','prankster','careful',['tailwind','foulPlay','uTurn','taunt'],'eviolite'),
     mon('honchkrow','moxie','adamant',['braveBird','suckerPunch','nightSlash','uTurn'],'lifeOrb'),
-    mon('grimmsnarl','prankster','adamant',['reflect','partingShot','playRough','suckerPunch'],'lightClay'),
-    mon('spiritomb','pressure','calm',['shadowBall','darkPulse','willOWisp','suckerPunch'],'leftovers'),
+    mon('annihilape','innerFocus','jolly',['closeCombat','shadowClaw','uTurn','icePunch'],'choiceBand'),   // 죽어서도 식지 않는 분노 — 떠도는 원혼
+    mon('talonflame','galeWings','jolly',['braveBird','flareBlitz','uTurn','protect'],'sharpBeak'),
     mon('zoroarkH','illusion','timid',['shadowBall','hyperVoice','flamethrower','uTurn'],'choiceScarf'),
-    mon('corviknight','pressure','impish',['braveBird','ironHead','uTurn','roost'],'sitrus'),
+    mon('corviknight','pressure','adamant',['braveBird','ironHead','uTurn','roost'],'sitrus'),
   ]},
   { id:'morning', alias:'', desc:'', name:'모닝', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
@@ -233,6 +242,7 @@ const SPECIES = {
   greninja:  { dex:658, name:'개굴닌자',     types:['water','dark'],     base:[72,95,67,103,71,122] },
   hydreigon: { dex:635, name:'삼삼드래',     types:['dark','dragon'],    base:[92,105,90,125,90,98] },
   lilligantH:{ dex:10237, name:'드레디어', types:['grass','fighting'], base:[70,105,75,50,75,105], ref:'HISUI_LILLIGANT' },   // 히스이 모습. 그림·울음소리 번호가 10237
+  annihilape:{ dex:979, name:'저리더프',     types:['fighting','ghost'], base:[110,115,80,50,90,90] },
   salazzle:  { dex:758, name:'엔니괴네',     types:['poison','fire'],    base:[68,64,60,111,60,117] },
   blissey:   { dex:242, name:'해피너스',     types:['normal'],           base:[255,10,10,75,135,55] },
   swanna:    { dex:581, name:'스완나',       types:['water','flying'],   base:[75,87,63,87,63,98] },
@@ -348,6 +358,7 @@ const MOVES = {
   softBoiled:  M('알낳기','normal','x',0,0,5,{heal:.5,self:true,desc:'HP를 절반 회복한다.'}),
   axeKick:     M('발꿈치찍기','fighting','p',120,90,10,{contact:true,crash:true,sec:{ch:30,conf:true},desc:'가끔 혼란에 빠뜨린다. 빗나가면 자기가 최대 HP의 절반을 잃는다.'}),
   victoryDance:M('승리의춤','fighting','x',0,0,10,{self:true,boost:{atk:1,def:1,spe:1},desc:'공격·방어·스피드가 오른다.'}),
+  ragePowder:  M('분노가루','bug','x',0,0,20,{self:true,follow:'powder',powder:true,pri:2,desc:'2대2에서 그 턴의 상대 공격을 자기에게 끌어온다. 풀 타입의 공격은 끌어오지 못한다.'}),
   nightSlash:  M('깜짝베기','dark','p',70,100,20,{slice:true,contact:true,highCrit:1,desc:'급소에 맞기 쉽다.'}),
   partingShot: M('막말내뱉기','dark','x',0,100,20,{sound:true,drop:{atk:-1,spa:-1},pivot:true,desc:'상대의 공격과 특수공격을 떨어뜨리고 다른 포켓몬과 교체한다.'}),
   uTurn:       M('유턴','bug','p',70,100,20,{pivot:true,desc:'공격한 뒤 다른 포켓몬과 교체한다.'}),

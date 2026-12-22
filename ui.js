@@ -149,7 +149,7 @@ function pick(m, keep) {
     if (e < 110) { const u = e/110; return {s:1.45-.51*u*u, a:Math.min(1,u*2.2)}; } const u = (e-110)/90; return {s:.94+.06*Math.sin(u*Math.PI/2), a:1}; };
   const pool = TRAINERS.filter(t => !t.secret);      // 숨은 캐릭터(secret)는 카드로 안 보임. 2대2 상대 무작위에서만 나옴
   const showPick = {};
-  const info = t => { const cv = $('#select>canvas'), n = t.party; SK.on(cv,W,H,() => { SK.pic([[0,0],[W,0],[W,H],[0,H]],placeOf(t),W*.8,H*.4); soften(SK.G.c);
+  const info = t => { const cv = $('#select>canvas'), n = partyFor(t, mode===2); SK.on(cv,W,H,() => { SK.pic([[0,0],[W,0],[W,H],[0,H]],placeOf(t),W*.8,H*.4); soften(SK.G.c);
     const R = wide?W*.56:W, x2 = wide?W*.40:W, h = wide?H:Math.max(158,H*.37), a = wide?[[0,0],[R,0],[x2,H],[0,H]]:[[0,0],[W,0],[W,h-26],[0,h]], yb = wide?H*.40:h*.44; SK.poly(SK.move(a,wide?12:0,wide?0:10),INK.nv); SK.poly(SK.move(a,wide?6:0,wide?0:5),INK.lm); SK.pic(a,placeOf(t),wide?W*.24:W*.5,wide?H*.24:h*.3);
     const e = y => wide?R+(x2-R)*y/H:W, lo = wide?[[0,yb+24],[e(yb-6),yb-6],[x2,H],[0,H]]:[[0,yb+14],[W,yb-10],[W,h-26],[0,h]]; SK.poly(lo,INK.nv); SK.poly(lo,'#24308a',SK.dots(9,(x,y) => (y-yb)/(wide?46:60)));
     const z = SK.lettersFit(t.name,wide?W*.38:W*.52,wide?(H>330?5:4):3), y = yb-(wide?z*4:z*3); SK.letters(t.name,wide?18:12,y,z); const y2 = y+12*z+(wide?24:16), pt = PLACES[placeOf(t)][0];
@@ -162,7 +162,7 @@ function pick(m, keep) {
     else if (stickerBad({dex:sp.dex,g:q.g,shiny:q.shiny})) { const r = wide?20:18; SK.B.token({types:sp.types}, r, Math.round(wide ? e(y2)-r*1.2-10 : W-r*1.3-12), Math.round(Math.max(wide?34:40, (wide ? y2-20 : y3-4)-r*2.4)+r*1.2)); } }); box.dataset.t = t.id; };
   let tab = '전체';
   /* 트레이너의 주/보조 타입: 직접 적은 types가 있으면 그것, 없으면 엔트리에서 많이 나온 순(포켓몬의 첫 타입 2점, 둘째 1점) */
-  const trainerTypes = t => { if (t.types) return t.types; const n = {}; for (const m of t.party) SPECIES[m.sp].types.forEach((ty,i) => n[ty] = (n[ty]||0)+(i?1:2)); return Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,2); };
+  const trainerTypes = t => { if (t.types) return t.types; const n = {}; for (const m of partyFor(t, mode===2)) SPECIES[m.sp].types.forEach((ty,i) => n[ty] = (n[ty]||0)+(i?1:2)); return Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,2); };
   /* 소개 줄바꿈: 직접 넣은 \n은 그대로 지키고, 나머지는 띄어쓰기 단위로만 끊음(한국어 어절이 중간에서 안 잘리게).
      한 어절이 칸보다 길 때만 글자 단위로 끊음 */
   const wrapW = (s,max,o) => { const out = []; for (const para of String(s).split('\n')) { let cur = ''; for (let wd of para.split(' ')) {
@@ -185,7 +185,7 @@ function pick(m, keep) {
     const b = el('button','card tile', `<b>${t.name}</b><small>${t.group}</small><span class="tag"></span>`); b.dataset.id = t.id; b.dataset.g = t.group; b.hidden = tab!=='전체' && t.group!==tab; b.style.cssText = `width:${cw}px;height:${ch}px`; b.setAttribute('aria-description', t.party.map(p => SPECIES[p.sp].name).join(', '));
     b.onclick = () => { if (rolling) return; bump(b); const at = slots.indexOf(t.id), free = slots.indexOf(null);
       if (at>=0) { slots[at] = null; SFX.no(); } else if (free<0) return SFX.no(); else { slots[free] = t.id; SFX.pick(); if (!still) b.animate([{translate:'0 0'},{translate:'0 -6px'},{translate:'0 0'}],{duration:200,easing:'ease-out'}); } draw(); };
-    const m0 = t.party[0], s0 = SPECIES[m0.sp];
+    const m0 = partyFor(t, mode===2)[0], s0 = SPECIES[m0.sp];
     box.append(b); skin(b,cw,ch,(x,y,w,h,q) => { const at = slots.indexOf(t.id), c = at<0?null:at<half?INK.sk:INK.rd, P = SK.par(x,y,w,h), gc = GROUP_COL[t.group]||INK.pp;
       // 자격증 카드: 크림색 바탕, 왼쪽 위 소속 색 태그, 이름+별명, 소개(최대 세 줄), 오른쪽 타입 스티커, 바코드(id로 무늬 고정), 고르면 안쪽 테두리+기울어진 도장
       const X0 = x, X1 = x+w+Math.round(h*.28)-27, cw2 = X1-X0, R = (a,b,c2,d) => [[a,b],[a+c2,b],[a+c2,b+d],[a,b+d]], no = String(pool.indexOf(t)+1).padStart(2,'0'), g = SK.G.c;

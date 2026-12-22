@@ -44,7 +44,7 @@ class Battle {
     Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
     this.sides = sides.map(ts => ts.map(tid => {
       const tr = TRAINERS.find(t => t.id===tid);
-      return { trainer:tr, party:tr.party.map(s => makeMon(s, tr.level)), active:0 };
+      return { trainer:tr, party:partyFor(tr, sides[0].length>1).map(s => makeMon(s, tr.level)), active:0 };
     }));
   }
   /* 내 첫 번째 자리만 사람이 조종하고, 파트너와 상대는 AI가 맡음 */
@@ -166,7 +166,8 @@ class Battle {
   hitList(p, mv, target) {
     if (mv.allyHeal && target && target.s===p.s) return this.alive(target) ? [target] : [];
     if (mv.spread) return this.positions().filter(q => this.alive(q) && !(q.s===p.s && q.k===p.k) && (mv.spread==='all' || q.s!==p.s));
-    const foes = this.foes(p);
+    const foes = this.foes(p), lure = foes.find(q => this.alive(q) && this.mon(q).follow && !(this.mon(q).follow==='powder' && typesOf(this.mon(p)).includes('grass')));   // 분노가루: 한 명을 노리는 공격을 끌어옴
+    if (lure && target && target.s!==p.s) return [lure];
     return [foes.find(q => target && q.k===target.k) || foes[0]].filter(Boolean);
   }
 
@@ -174,7 +175,7 @@ class Battle {
      유턴처럼 도중에 교체가 필요하면 this.pending에 자리를 남기고 멈춤. resume(idx)로 이어 감 */
   turn(actions) {
     this.turnNo++; this.running = true;
-    for (const p of this.positions()) { const m = this.mon(p); m.flinch = m.protect = m.usedProtect = false; }
+    for (const p of this.positions()) { const m = this.mon(p); m.flinch = m.protect = m.usedProtect = m.follow = false; }
     this.queue = actions.filter(a => this.alive(a.p)).map(a => {
       const mv = a.type==='move' ? (a.i<0 ? MOVES.struggle : MOVES[this.mon(a.p).moves[a.i].id]) : null;
       return {...a, mv, pri: mv ? this.priority(this.mon(a.p), mv) : 9, tie:this.rng()};
@@ -333,6 +334,7 @@ class Battle {
   selfMove(p, m, mv, L, wasBonded) {
     if (mv.bond) { if (wasBonded) return this.say('그러나 실패했다!'); m.bond = m.bonded = true; this.emit('ability', p, {name:'길동무'}); return this.say(`${josa(L,'은/는')} 상대를 길동무로 삼으려 한다!`); }
     if (mv.wind) { if (this.wind[p.s]) return this.say('그러나 실패했다!'); this.wind[p.s] = 4; for (const q of this.positions()) if (q.s===p.s && this.alive(q)) this.emit('stage', q, {up:true}); return this.say(`${p.s?'상대':'우리'} 편에 순풍이 불기 시작했다!`); }
+    if (mv.follow) { if (!this.double) return this.say('그러나 실패했다!'); m.follow = mv.follow; this.emit('guard', p); return this.say(`${josa(L,'은/는')} 주목의 대상이 되었다!`); }
     if (mv.nothing) return this.say('그러나 아무 일도 일어나지 않았다!');
     if (mv.pivot) { if (!this.bench(p).length) return this.say('그러나 실패했다!'); this.pending = {...p}; return; }
     if (mv.screen) { const sc = this.screen[p.s]; if (sc[mv.screen]) return this.say('그러나 실패했다!'); sc[mv.screen] = m.item==='lightClay' ? 8 : 5; this.emit('guard', p); return this.say(`${p.s?'상대':'우리'} 편이 ${mv.screen==='p'?'물리':'특수'} 공격에 강해졌다!`); }
@@ -448,6 +450,7 @@ const AI = {
     if (mv.status) { const d = b.mon(q); if (!b.canStatus(d, mv.status, m) || (mv.powder&&typesOf(d).includes('grass')) || (['electric','fire'].includes(mv.type)&&!b.effect(q,mv))) return -1; return (.55*(d.hp/d.max)*(mv.acc/100)+.12)*S.status; }
     if (q && m.ability==='prankster' && typesOf(b.mon(q)).includes('dark')) return -1;
     if (mv.nothing) return -.5;
+    if (mv.follow) { const al = b.positions().find(x => x.s===p.s && x.k!==p.k && b.alive(x)); return b.double && al ? (.35+.4*(b.mon(al).hp/b.mon(al).max))*S.ally*(hp>.4?1:.4) : -1; }   // 분노가루: 같은 편이 멀쩡할수록 끌어올 가치가 큼
     if (mv.pivot) return b.bench(p).length ? .3 : -1;
     if (mv.drop) { const d = b.mon(q); return d.stages.atk<=-2 || d.stats.atk<d.stats.spa ? -.2 : .4*S.status*(d.hp/d.max); }
     if (mv.screen) return b.screen[p.s][mv.screen] ? -1 : .5*S.status*(foes.some(f => b.mon(f).stats[mv.screen==='p'?'atk':'spa'] > b.mon(f).stats[mv.screen==='p'?'spa':'atk']) ? 1.2 : .6);

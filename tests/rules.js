@@ -154,5 +154,9 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
 /* 11. 원기탁 추가분: 자기과신·막말내뱉기 */
 {const a=mk('honchkrow',['braveBird'],{ability:'moxie'}),b=mk('eevee',['splash']);b.hp=1;const B=bt(a,b,R);go(B,0,0);T('자기과신 쓰러뜨리면 공격 +1',a.stages.atk===1,a.stages.atk)}
 {const a=mk('grimmsnarl',['partingShot']),b=dummy(),B=bt(a,b,R);go(B,0,0);T('막말내뱉기 공격·특수공격 -1',b.stages.atk===-1&&b.stages.spa===-1,b.stages.atk+','+b.stages.spa);T('막말내뱉기 뒤 교체 대기',!!B.pending||B.needReplace().length>0||B.slot(me).active!==a,'')}
+/* 12. 분노가루·2대2 전용 엔트리·의욕·발꿈치찍기 */
+{const B=new Battle([['isak','dalma'],['kim','joo']],R);B.start();T('2대2에서는 이삭 party2',B.slot({s:0,k:0}).party[0].id==='amoonguss',B.slot({s:0,k:0}).party[0].id);const B1=new Battle([['isak'],['kim']],R);T('1대1에서는 이삭 party',B1.slot({s:0,k:0}).party[0].id==='blissey',B1.slot({s:0,k:0}).party[0].id);
+ B.mon({s:0,k:0}).follow='powder';const L=B.hitList({s:1,k:0},MOVES.darkPulse,{s:0,k:1});T('분노가루가 공격을 끌어옴',L.length===1&&L[0].k===0,JSON.stringify(L))}
+{const a=mk('lilligantH',['axeKick'],{ability:'hustle'}),b=dummy(),B=bt(a,b,()=>.99);go(B,0,0);T('발꿈치찍기 빗나가면 최대 HP 절반 잃음',a.hp===a.max-Math.floor(a.max/2),a.hp+'/'+a.max);T('의욕 명중 0.8배',Math.abs(B.acc(a,MOVES.axeKick)-72)<.01,B.acc(a,MOVES.axeKick))}
 OUT(ok,fail);
 `)((ok,f)=>{console.log('통과',ok,'· 실패',f.length);f.forEach(x=>console.log('  ✗',x))});

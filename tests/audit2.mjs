@@ -8,7 +8,7 @@ const R = (process.env.PR_REF||'/home/claude/ref2/pokerogue-1.12.3.1')+'/src/dat
 vm.runInContext(fs.readFileSync('data.js','utf8')+';Object.assign(this,{MOVES,TRAINERS})', c);
 const up = s => s.replace(/([A-Z])/g,'_$1').toUpperCase(), mv = fs.readFileSync(R+'moves/move.ts','utf8');
 const ST = {ATK:'atk',DEF:'def',SPATK:'spa',SPDEF:'spd',SPD:'spe',ACC:'acc',EVA:'eva'}, SE = {BURN:'brn',PARALYSIS:'par',POISON:'psn',TOXIC:'tox',SLEEP:'slp',FREEZE:'frz'};
-const used = [...new Set(c.TRAINERS.flatMap(t => t.party.flatMap(p => p.moves)))].sort(); let bad = 0;
+const used = [...new Set(c.TRAINERS.flatMap(t => [...t.party,...(t.party2||[])].flatMap(p => p.moves)))].sort(); let bad = 0;
 const fmt = o => JSON.stringify(o||{}).replace(/"/g,'');
 for (const k of used) {
   const m = c.MOVES[k], i = mv.search(new RegExp(`new \\w*Move\\(\\s*MoveId\\.${up(k)},`)); if (i<0) { console.log('기술 없음', k); continue; }
