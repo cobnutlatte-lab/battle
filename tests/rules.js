@@ -162,5 +162,12 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
 {const B=new Battle([['isak','gitak'],['kim','joo']],R),B2=new Battle([['isak','dalma'],['kim','joo']],R);T('원기탁 짝이면 이삭 partyWith',B.slot({s:0,k:0}).party[0].moves.some(x=>x.id==='sludgeBomb')&&!B2.slot({s:0,k:0}).party[0].moves.some(x=>x.id==='sludgeBomb'),'')}
 {const B=new Battle([['kim'],['dalma']],R);B.fixedLead=false;B.start();const i=B.slot({s:1,k:0}).active;T('AI 선봉 고르기는 엔트리 안에서',i>=0&&i<6,i);
  const n={};for(let g=0;g<40;g++){const C=new Battle([['kim'],[TRAINERS.filter(t=>!t.secret)[g%11].id]],R);C.fixedLead=false;C.start();n[C.slot({s:1,k:0}).active]=1}T('상대마다 선봉이 달라짐',Object.keys(n).length>1,n)}
+/* 13. 한단설·사이제 특성 */
+{const a=mk('marshadow',['shadowSneak'],{ability:'technician'}),B=bt(a,dummy({types:['water']}),()=>.5);const a2=mk('marshadow',['shadowSneak']),B2=bt(a2,dummy({types:['water']}),()=>.5);T('테크니션 1.5배',Math.abs(B.damage(me,en,MOVES.shadowSneak,1,false).dmg/B2.damage(me,en,MOVES.shadowSneak,1,false).dmg-1.5)<.06)}
+{const a=mk('eevee',['quickAttack']),b=mk('garchomp',['splash'],{ability:'roughSkin',big:1}),B=bt(a,b,R);go(B,0,0);T('까칠한피부 1/8',a.hp===a.max-Math.floor(a.max/8),a.hp+'/'+a.max)}
+{const a=mk('aurorus',['hyperVoice'],{ability:'refrigerate'}),B=bt(a,dummy(),R);T('프리즈스킨 얼음',B.adapt(a,MOVES.hyperVoice).type==='ice')}
+{const a=mk('eevee',['hyperVoice']),B=bt(a,mk('abomasnow',['splash'],{ability:'soundproof',big:1}),R);go(B,0,0);T('방음',B.mon(en).hp===B.mon(en).max)}
+{const a=mk('murkrow',['taunt']),B=bt(a,mk('aromatisse',['splash'],{ability:'aromaVeil',big:1}),R);go(B,0,0);T('아로마베일 도발 막음',!B.mon(en).taunt)}
+{const a=mk('toxicroak',['drainPunch'],{ability:'poisonTouch'}),B=bt(a,dummy(),()=>.01);go(B,0,0);T('독수',B.mon(en).status==='psn',B.mon(en).status)}
 OUT(ok,fail);
 `)((ok,f)=>{console.log('통과',ok,'· 실패',f.length);f.forEach(x=>console.log('  ✗',x))});

@@ -105,7 +105,7 @@ class Battle {
       : m.chop && mv.sound ? ['목 아픔','지옥찌르기 때문에 소리 기술을 쓸 수 없어요.'] : mv.first && m.out>0 ? ['첫 턴만','나온 첫 턴에만 쓸 수 있어요.'] : null;
   }
   /* 특성 때문에 바뀌는 기술 타입 */
-  adapt(m, mv) { return m.ability==='liquidVoice' && mv.sound ? {...mv, type:'water'} : mv; }
+  adapt(m, mv) { if (m.ability==='liquidVoice' && mv.sound) return {...mv, type:'water'}; if (m.ability==='refrigerate' && mv.type==='normal') return {...mv, type:'ice', ate:true}; return mv; }   // 프리즈스킨: 노말 기술이 얼음 타입 + 1.2배
   priority(m, mv) { return mv.pri + (m.ability==='galeWings' && mv.type==='flying' && m.hp===m.max ? 1 : 0) + (m.ability==='prankster' && mv.cat==='x' ? 1 : 0); }
   unnerved(p) { return this.foes(p).some(q => this.mon(q).ability==='unnerve'); }
   /* 상성과 특성을 함께 본 효과 배율. look이면 겉모습(일루전) 기준으로 계산함(AI가 속게 하려는 것) */
@@ -135,6 +135,7 @@ class Battle {
   /* 피해량. roll·crit을 주면 고정 계산(AI 예측·테스트용) */
   damage(p, q, mv0, roll, crit, pow = mv0.pow) {
     const a = this.mon(p), d = this.mon(q), mv = this.adapt(a, mv0), eff = this.effect(q, mv); if (!eff) return {dmg:0, eff};
+    if (mv.sound && d.ability==='soundproof' && a!==d) return {dmg:0, eff:0};
     if (mv0.fixed) return {dmg:a.level, eff:1};   // 지구던지기: 상성(고스트 무효)만 보고 레벨만큼 고정 피해
     const phy = mv.cat==='p', src = mv.useTargetAtk ? d : a, as = phy?'atk':'spa', ds = phy?'def':'spd';
     let A = d.ability==='unaware' ? src.stats[as] : this.stat(src, as, crit), D = a.ability==='unaware' ? d.stats[ds] : this.stat(d, ds, false, crit);
@@ -142,6 +143,7 @@ class Battle {
     if (phy && a.ability==='hugePower') A *= 2; if (phy && a.item==='choiceBand') A *= 1.5;
     if (!phy && d.item==='assaultVest') D *= 1.5; if (d.nfe && d.item==='eviolite') D *= 1.5;
     if (mv.id==='acrobatics' && !a.item) pow *= 2; if (mv.id==='knockOff' && d.item) pow *= 1.5;
+    if (a.ability==='technician' && pow<=60) pow *= 1.5; if (mv.ate) pow *= 1.2;   // 테크니션: 위력 60 이하 1.5배
     let x = Math.floor(Math.floor((Math.floor(2*a.level/5)+2)*pow*A/D)/50)+2;
     if (mv.spread && (this.many ?? this.hitList(p,mv).length>1)) x *= .75;
     if (this.rain) x *= mv.type==='water' ? 1.5 : mv.type==='fire' ? .5 : 1;
@@ -271,12 +273,14 @@ class Battle {
     }
     if (mv.cat==='x' && m.ability==='prankster' && foe && typesOf(d).includes('dark')) return no();
     if (mv.cat==='x' && foe && d.ability==='goodAsGold') return no();
+    if (mv.sound && d.ability==='soundproof' && !(q.s===p.s && q.k===p.k)) { this.emit('ability', q, {name:ABILITIES.soundproof[0]}); return no(); }   // 방음: 소리 기술을 안 받음
     if (mv.type==='fire' && d.ability==='flashFire') { this.emit('ability', q, {name:ABILITIES.flashFire[0]}); this.say(d.fire ? `${T}에게는 효과가 없는 것 같다…` : `${T}의 불꽃 기술이 강해졌다!`); d.fire = true; return -1; }
     if (mv.type==='water' && d.ability==='waterAbsorb') { this.emit('ability', q, {name:ABILITIES.waterAbsorb[0]}); if (d.hp<d.max) this.heal(q, Math.floor(d.max/4)); this.say(d.hp<d.max||before<d.max ? `${josa(T,'은/는')} 물을 빨아들여 회복했다!` : `${T}에게는 효과가 없는 것 같다…`); return -1; }
     // 변화 기술은 타입 상성 중 '효과 없음'만 봄(전기자석파 ↔ 땅)
     const eff = mv.type==='none' ? 1 : this.effect(q, mv);
     if (mv.cat!=='x' ? eff===0 : (mv.type==='electric' && eff===0) || (mv.powder && typesOf(d).includes('grass'))) return no();
     if (mv.acc && !(mv.rainSure && this.rain) && !this.chance(this.acc(m, mv))) { this.emit('miss', q); this.say(`${T}에게는 맞지 않았다!`); if (mv.crash) this.crash(p); return -1; }
+    if (mv.taunt && [q, ...this.positions().filter(x => x.s===q.s && x.k!==q.k && this.alive(x))].some(x => this.mon(x).ability==='aromaVeil')) { this.emit('ability', q, {name:ABILITIES.aromaVeil[0]}); return no(); }   // 아로마베일: 자기와 같은 편은 도발 안 걸림
     if (mv.taunt) { if (d.taunt) this.say('그러나 실패했다!'); else { d.taunt = CONFIG.tauntTurns; this.emit('ability', q, {name:'도발'}); this.say(`${josa(T,'은/는')} 도발에 넘어가 버렸다!`); } return 0; }
     if (mv.cat==='x') { if (mv.drop) this.stage(q, mv.drop, foe); if (mv.status && !this.setStatus(q, mv.status, p)) this.say('그러나 실패했다!'); return 0; }
 
@@ -314,6 +318,8 @@ class Battle {
     if (mv.contact) {
       const st = {static:'par', poisonPoint:'psn'}[d.ability];
       for (let i=0;i<n;i++) if (st && m.hp>0 && this.chance(30) && this.canStatus(m, st)) { this.emit('ability', q, {name:ABILITIES[d.ability][0]}); this.setStatus(p, st, q); }
+      for (let i=0;i<n;i++) if (m.ability==='poisonTouch' && d.hp>0 && this.chance(30) && this.canStatus(d, 'psn', m)) { this.emit('ability', p, {name:ABILITIES.poisonTouch[0]}); this.setStatus(q, 'psn', p); }   // 독수: 접촉 공격으로 30% 독
+      for (let i=0;i<n;i++) if (d.ability==='roughSkin' && m.hp>0 && m.ability!=='magicGuard') { this.emit('ability', q, {name:ABILITIES.roughSkin[0]}); this.hurt(p, Math.floor(m.max/8)); this.say(`${josa(L,'은/는')} 상처를 입었다!`); }   // 까칠한피부: 접촉하면 1/8
       for (let i=0;i<n;i++) if (d.item==='rockyHelmet' && m.hp>0 && m.ability!=='magicGuard') { this.emit('item', q, {name:ITEMS.rockyHelmet[0]}); this.hurt(p, Math.floor(m.max/6)); this.say(`${josa(L,'은/는')} 울퉁불퉁멧에 다쳤다!`); }
       if (d.ability==='pickpocket' && d.hp>0 && !d.item && m.item) { const it = m.item; m.item = ''; d.item = it; m.lock = null; if (m.ability==='unburden') m.light = true; this.emit('ability', q, {name:ABILITIES.pickpocket[0]}); this.say(`${josa(N,'은/는')} ${L}의 ${josa(ITEMS[it][0],'을/를')} 훔쳤다!`); }
     }
@@ -454,7 +460,7 @@ const AI = {
     if (mv.pivot) return b.bench(p).length ? .3 : -1;
     if (mv.drop) { const d = b.mon(q); return d.stages.atk<=-2 || d.stats.atk<d.stats.spa ? -.2 : .4*S.status*(d.hp/d.max); }
     if (mv.screen) return b.screen[p.s][mv.screen] ? -1 : .5*S.status*(foes.some(f => b.mon(f).stats[mv.screen==='p'?'atk':'spa'] > b.mon(f).stats[mv.screen==='p'?'spa':'atk']) ? 1.2 : .6);
-    if (mv.taunt) { const d = b.mon(q), n = d.moves.filter(x => MOVES[x.id].cat==='x').length; return d.taunt || !n ? -1 : (.16+.13*n)*S.status*(d.hp/d.max); }
+    if (mv.taunt) { const d = b.mon(q), n = d.moves.filter(x => MOVES[x.id].cat==='x').length; if (b.positions().some(x => x.s===q.s && b.alive(x) && b.mon(x).ability==='aromaVeil')) return -1; return d.taunt || !n ? -1 : (.16+.13*n)*S.status*(d.hp/d.max); }
     if (mv.wind) return b.wind[p.s] ? -1 : (b.double ? .6 : .35)*S.status;
     if (mv.bond) return m.bonded ? -1 : hp<.4 && foes.some(f => b.speed(f)<b.speed(p)) ? .75*S.status : .04;
     if (mv.heal || mv.rest) return (hp<.45 ? .9 : hp<.65 ? .4 : -1)*(hp<.65 ? S.heal : 1);

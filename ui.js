@@ -174,14 +174,26 @@ function pick(m, keep) {
   const clip = (ls,n,max,o) => { if (ls.length <= n) return ls; const r = ls.slice(0,n); let t = r[n-1]; while (t && SK.width(t+'…',o) > max) t = t.slice(0,-1); r[n-1] = t.replace(/\s+$/,'')+'…'; return r; };
   const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f','통학열차':'#2fd0b0','백악사':'#e8504a'};
   /* 넘길 것이 더 있으면 탭은 오른쪽, 카드는 아래쪽을 흐리게 해서 알려 줌. 마우스 휠로 탭을 옆으로 넘김 */
-  const edges = () => { const tb = $('#tabs'), cd = box; if (!tb) return; const f = () => { tb.classList.toggle('more', tb.scrollLeft+tb.clientWidth < tb.scrollWidth-2); cd.classList.toggle('more', cd.scrollTop+cd.clientHeight < cd.scrollHeight-2); };
-    tb.onscroll = cd.onscroll = f; tb.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tb.scrollLeft += e.deltaY; e.preventDefault(); } }; const s = tb.querySelector('[aria-selected=true]'); if (s) s.scrollIntoView({inline:'nearest', block:'nearest'}); f(); };
+  /* 소속 탭이 넘칠 때: 양 끝 화살표(‹ ›) 버튼, 마우스로 끌어서 넘기기, 휠. 끈 거리가 6px을 넘으면 그 클릭은 탭 선택으로 치지 않음 */
+  const edges = () => { const tb = $('#tabs'), cd = box; if (!tb) return; const S = $('#select');
+    let L = $('#tabL'), Rb = $('#tabR'); if (!L) { L = el('button','bt tabarrow','‹'); L.id = 'tabL'; Rb = el('button','bt tabarrow','›'); Rb.id = 'tabR'; L.setAttribute('aria-label','앞 소속'); Rb.setAttribute('aria-label','뒤 소속'); S.append(L, Rb); }
+    const step = d => { SFX.move(); tb.scrollBy({left:d*tb.clientWidth*.7, behavior: still ? 'auto' : 'smooth'}); };
+    L.onclick = () => step(-1); Rb.onclick = () => step(1);
+    const f = () => { const more = tb.scrollLeft+tb.clientWidth < tb.scrollWidth-2, less = tb.scrollLeft > 2; tb.classList.toggle('more', more); tb.classList.toggle('less', less); cd.classList.toggle('more', cd.scrollTop+cd.clientHeight < cd.scrollHeight-2);
+      const r = tb.getBoundingClientRect(), sr = S.getBoundingClientRect(), k = sr.width/S.offsetWidth || 1, top = (r.top-sr.top)/k, h = r.height/k;
+      L.hidden = !less; Rb.hidden = !more; L.style.cssText = `top:${top}px;height:${h}px;left:${(r.left-sr.left)/k-2}px`; Rb.style.cssText = `top:${top}px;height:${h}px;left:${(r.right-sr.left)/k-24}px`; };
+    tb.onscroll = cd.onscroll = f; tb.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tb.scrollLeft += e.deltaY; e.preventDefault(); } };
+    let drag = null; tb.onpointerdown = e => { if (e.pointerType!=='mouse' || e.button) return; drag = {x:e.clientX, s:tb.scrollLeft, moved:false}; };
+    tb.onpointermove = e => { if (!drag) return; const dx = e.clientX-drag.x; if (Math.abs(dx)>6) drag.moved = true; if (drag.moved) { const k = S.getBoundingClientRect().width/S.offsetWidth || 1; tb.scrollLeft = drag.s - dx/k; } };
+    tb.onpointerup = tb.onpointerleave = () => { if (drag && drag.moved) { tb.dataset.dragged = '1'; setTimeout(() => delete tb.dataset.dragged, 0); } drag = null; };
+    tb.addEventListener('click', e => { if (tb.dataset.dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+    const s = tb.querySelector('[aria-selected=true]'); if (s) s.scrollIntoView({inline:'nearest', block:'nearest'}); f(); };
   const build = () => { requestAnimationFrame(edges); box.innerHTML = ''; const cols = 2, cw = wide ? Math.floor((W*.58-56)/cols) : Math.floor((W-40)/cols), ch = wide ? 76 : 84;
   box.style.gridTemplateColumns = `repeat(${cols},${cw}px)`;
   // 소속 탭
   let tabs = $('#tabs'); if (!tabs) { tabs = el('div',''); tabs.id = 'tabs'; tabs.setAttribute('role','tablist'); $('#select').insertBefore(tabs, box); }
   const groups = ['전체', ...new Set(pool.map(t => t.group))]; tabs.innerHTML = '';
-  for (const g of groups) { const b = el('button','bt tab', g); if (GROUP_COL[g]) b.style.setProperty('--gc', GROUP_COL[g]); b.setAttribute('role','tab'); b.setAttribute('aria-selected', g===tab); b.onclick = () => { tab = g; SFX.move(); for (const x of tabs.children) x.setAttribute('aria-selected', x.textContent===tab); for (const c of box.children) c.hidden = tab!=='전체' && c.dataset.g!==tab; }; tabs.append(b); }
+  for (const g of groups) { const b = el('button','bt tab', g); if (GROUP_COL[g]) b.style.setProperty('--gc', GROUP_COL[g]); b.setAttribute('role','tab'); b.setAttribute('aria-selected', g===tab); b.onclick = () => { tab = g; SFX.move(); b.scrollIntoView({inline:'center', block:'nearest', behavior: still ? 'auto' : 'smooth'}); for (const x of tabs.children) x.setAttribute('aria-selected', x.textContent===tab); for (const c of box.children) c.hidden = tab!=='전체' && c.dataset.g!==tab; }; tabs.append(b); }
   pool.forEach((t,i) => {
     const b = el('button','card tile', `<b>${t.name}</b><small>${t.group}</small><span class="tag"></span>`); b.dataset.id = t.id; b.dataset.g = t.group; b.hidden = tab!=='전체' && t.group!==tab; b.style.cssText = `width:${cw}px;height:${ch}px`; b.setAttribute('aria-description', t.party.map(p => SPECIES[p.sp].name).join(', '));
     b.onclick = () => { if (rolling) return; bump(b); const at = slots.indexOf(t.id), free = slots.indexOf(null);

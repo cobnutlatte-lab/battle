@@ -43,6 +43,8 @@ const STYLES = {
   '호전적': {hit:1.3, status:.5,  heal:.5,  boost:1.1, guard:.3,  swap:.3,  risk:0,   ally:.9,  focus:.35,whim:.06, show:.08}, // 먼저 때리고 몰아붙임. 둘이서 한 상대를 노리는 편
   '승리지향':{hit:1.1, status:1.2, heal:1,   boost:1,   guard:1.2, swap:1.5, risk:1.6, ally:2.4, focus:.4, whim:.02, show:0},   // 이기는 수만 고름. 협공·교체·보조를 아끼지 않음
   '런앤히트':{hit:1.25,status:.8,  heal:.8,  boost:.7,  guard:.6,  swap:1.1, risk:.8,  ally:1.4, focus:.3, whim:.06, show:.02}, // 치고 빠짐. 유턴·볼트체인지 같은 교체 기술과 교체를 즐겨 씀
+  '소심':{hit:.9,  status:1.2, heal:1.4, boost:.7,  guard:1.8, swap:1.8, risk:2.4, ally:2.2, focus:.2, whim:.05, show:0},   // 겁이 많아 위험하면 먼저 피함. 방어·교체·회복을 아끼지 않고 무리한 기술은 안 씀
+  '심안':{hit:1.2, status:1.0, heal:.9,  boost:1.0, guard:1.0, swap:1.0, risk:1.2, ally:2.0, focus:.7, whim:0,   show:0},     // 꿰뚫어 봄. 변덕 없이 계산대로, 파트너와 같은 상대를 노려 확실히 쓰러뜨림
   '생존지향':{hit:.9,  status:1.3, heal:1.8, boost:.8,  guard:1.6, swap:1.3, risk:2.2, ally:2.6, focus:.2, whim:.03, show:0},   // 끝까지 살아남는 게 먼저. 회복·방어·같은 편 돌보기를 아끼지 않음
   '악당':   {hit:1.15,status:1.4, heal:.8,  boost:1.15,guard:.8,  swap:1.0, risk:.5,  ally:1.0, focus:.5, whim:.08, show:.12}, // 상대를 괴롭히고 약한 쪽을 끝까지 노림
   '재미':   {hit:1,   status:1.3, heal:.7,  boost:1.4, guard:.7,  swap:.9,  risk:0,   ally:1,   focus:.1, whim:.35, show:.25}, // 화려한 큰 기술과 뜻밖의 선택을 좋아함
@@ -177,6 +179,13 @@ const TRAINERS = [
     mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','protect'],'leftovers'),
     mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
     mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
+  ], saije:[      // 사이제와 짝일 때: 사이제가 독개굴 속이다로 판을 열고 선공기로 마무리하니, 이삭은 분노가루·순풍·포자로 받치면서 로즈레이드·플라제스도 같이 깎음 (짝 승률 61% → 63%)
+    mon('amoonguss','regenerator','calm',['ragePowder','spore','pollenPuff','protect'],'rockyHelmet'),
+    mon('swanna','keenEye','timid',['tailwind','scald','hurricane','protect'],'sharpBeak'),
+    mon('florges','flowerVeil','calm',['moonblast','dazzlingGleam','calmMind','protect'],'sitrus'),
+    mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','protect'],'leftovers'),
+    mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','shadowBall','protect'],'focusSash'),
+    mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
   ]}},
   /* 원기탁: 어른들 때문에 잘못된 길로 들어선 아이, 영원히 떠도는 까마귀.
      니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
@@ -197,6 +206,24 @@ const TRAINERS = [
     mon('honchkrow','moxie','adamant',['braveBird','suckerPunch','nightSlash','protect'],'lifeOrb'),
     mon('zoroarkH','illusion','timid',['hyperVoice','shadowBall','snarl','flamethrower'],'choiceScarf'),
     mon('corviknight','pressure','adamant',['braveBird','ironHead','roost','protect'],'sitrus'),
+  ]},
+  /* 한단설: 소심. 눈·얼음 포켓몬과 치유형으로 버티며, 벽(리플렉터·빛의장막)과 도깨비불로 상대를 약하게 만든 뒤 프리즈스킨 하이퍼보이스로 깎음 */
+  { id:'dansul', alias:'', desc:'', name:'한단설', group:'백악사', hidden:['소심'], lines:{}, party:[
+    mon('chimecho','levitate','calm',['reflect','lightScreen','psychic','protect'],'lightClay'),
+    mon('aurorus','refrigerate','modest',['hyperVoice','freezeDry','earthPower','calmMind'],'sitrus'),
+    mon('aromatisse','aromaVeil','calm',['moonblast','psychic','calmMind','protect'],'leftovers'),
+    mon('alomomola','regenerator','bold',['scald','knockOff','toxic','protect'],'rockyHelmet'),
+    mon('froslass','cursedBody','timid',['iceBeam','shadowBall','willOWisp','destinyBond'],'focusSash'),
+    mon('abomasnow','soundproof','modest',['gigaDrain','iceBeam','iceShard','protect'],'expertBelt'),
+  ]},
+  /* 사이제(流轉): 심안. 악·격투·고스트 물리 공격수로 몰아침. 독개굴 속이다로 판을 열고, 기습·야습·얼음뭉치 같은 선공기로 마무리 */
+  { id:'saije', alias:'流轉', desc:'', name:'사이제', group:'백악사', hidden:['심안'], lines:{}, party:[
+    mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'sitrus'),
+    mon('marshadow','technician','jolly',['closeCombat','shadowSneak','shadowClaw','icePunch'],'lifeOrb'),
+    mon('garchomp','roughSkin','jolly',['earthquake','dragonClaw','rockSlide','ironHead'],'choiceScarf'),
+    mon('kingambit','supremeOverlord','adamant',['kowtowCleave','suckerPunch','ironHead','swordsDance'],'blackGlasses'),
+    mon('raticateA','thickFat','adamant',['knockOff','suckerPunch','doubleEdge','uTurn'],'choiceBand'),
+    mon('zoroark','illusion','timid',['darkPulse','sludgeBomb','flamethrower','nastyPlot'],'focusSash'),
   ]},
   { id:'morning', alias:'', desc:'', name:'모닝', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
@@ -256,6 +283,14 @@ const SPECIES = {
   greninja:  { dex:658, name:'개굴닌자',     types:['water','dark'],     base:[72,95,67,103,71,122] },
   hydreigon: { dex:635, name:'삼삼드래',     types:['dark','dragon'],    base:[92,105,90,125,90,98] },
   lilligantH:{ dex:10237, name:'드레디어', types:['grass','fighting'], base:[70,105,75,50,75,105], ref:'HISUI_LILLIGANT' },   // 히스이 모습. 그림·울음소리 번호가 10237
+  aromatisse:{ dex:683, name:'프레프티르',   types:['fairy'],            base:[101,72,72,99,89,29] },
+  alomomola: { dex:594, name:'다부니',       types:['water'],            base:[165,75,80,40,45,65] },
+  aurorus:   { dex:699, name:'아마루르가',   types:['rock','ice'],       base:[123,77,72,99,92,58] },
+  abomasnow: { dex:460, name:'눈설왕',       types:['grass','ice'],      base:[90,92,75,92,85,60] },
+  marshadow: { dex:802, name:'마샤도',       types:['fighting','ghost'], base:[90,125,80,90,90,125] },
+  garchomp:  { dex:445, name:'한카리아스',   types:['dragon','ground'],  base:[108,130,95,80,85,102] },
+  raticateA: { dex:10092, name:'레트라',     types:['dark','normal'],    base:[75,71,70,40,80,77], ref:'ALOLA_RATICATE' },   // 알로라 모습. 그림·울음소리 번호가 10092
+  toxicroak: { dex:454, name:'독개굴',       types:['poison','fighting'],base:[83,106,65,86,65,85] },
   annihilape:{ dex:979, name:'저리더프',     types:['fighting','ghost'], base:[110,115,80,50,90,90] },
   salazzle:  { dex:758, name:'엔니괴네',     types:['poison','fire'],    base:[68,64,60,111,60,117] },
   blissey:   { dex:242, name:'해피너스',     types:['normal'],           base:[255,10,10,75,135,55] },
@@ -450,6 +485,12 @@ const ABILITIES = {
   sharpness:['예리함','베는 기술이 1.5배 세진다.'],
   guts:['근성','상태 이상이면 공격이 1.5배. 화상이어도 약해지지 않는다.'],
   flowerVeil:['플라워베일','같은 편 풀 타입의 능력이 상대 때문에 떨어지지 않는다.'],
+  technician:['테크니션','위력 60 이하 기술의 위력이 1.5배가 된다.'],
+  roughSkin:['까칠한피부','접촉 공격을 한 상대에게 최대 HP의 1/8 피해를 준다.'],
+  poisonTouch:['독수','접촉 공격을 하면 30% 확률로 상대를 독 상태로 만든다.'],
+  aromaVeil:['아로마베일','자기와 같은 편이 도발에 걸리지 않는다.'],
+  refrigerate:['프리즈스킨','노말 타입 기술이 얼음 타입이 되고 위력이 1.2배가 된다.'],
+  soundproof:['방음','소리 기술을 받지 않는다.'],
   hustle:['의욕','공격이 1.5배가 되지만 물리 기술의 명중률이 0.8배가 된다.'],
   corrosion:['부식','독·강철 타입 포켓몬도 독 상태로 만들 수 있다.'],
   moxie:['자기과신','상대를 쓰러뜨리면 공격이 오른다.'],
