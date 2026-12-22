@@ -41,7 +41,7 @@ function typesOf(m) { const t = m.as || m.types; if (!m.roost) return t; const n
 class Battle {
   /* sides: [[내 트레이너 id...], [상대 트레이너 id...]]. 트레이너 한 명이 자리 하나를 맡음(2대2면 편마다 둘) */
   constructor(sides, rng = Math.random) {
-    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}], swC:[0,0]});   // swC: 편별 AI 자진 교체 횟수(포켓로그식 감쇠)
+    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
     this.sides = sides.map(ts => ts.map(tid => {
       const tr = TRAINERS.find(t => t.id===tid);
       return { trainer:tr, party:tr.party.map(s => makeMon(s, tr.level)), active:0 };
@@ -114,6 +114,10 @@ class Battle {
     if (!f && ((mv.type==='ground' && d.ability==='levitate') || (mv.type==='fire' && d.ability==='flashFire') || (mv.type==='water' && d.ability==='waterAbsorb'))) return 0;
     const t = f ? f.types : typesOf(d); return typeEff(mv.type, t) * (mv.freezeDry && t.includes('water') ? 4 : 1);
   }
+  /* 명중률: 의욕이면 물리 기술 0.8배, 광각렌즈면 1.1배 */
+  acc(m, mv) { return mv.acc * (m.ability==='hustle' && mv.cat==='p' ? .8 : 1) * (m.item==='wideLens' ? 1.1 : 1); }
+  /* 발꿈치찍기처럼 빗나가거나 막히면 자기가 최대 HP의 절반을 잃는 기술 */
+  crash(p) { const m = this.mon(p); if (m.hp<=0 || m.ability==='magicGuard') return; this.say(`${josa(this.label(p),'은/는')} 기세가 넘쳐 땅에 부딪혔다!`); this.hurt(p, Math.floor(m.max/2)); }
   stat(m, s, ignoreNeg, ignorePos) {
     let n = m.stages[s]; if (ignoreNeg && n<0) n = 0; if (ignorePos && n>0) n = 0;
     return m.stats[s] * (n>=0 ? (2+n)/2 : 2/(2-n));
@@ -134,6 +138,7 @@ class Battle {
     if (mv0.fixed) return {dmg:a.level, eff:1};   // 지구던지기: 상성(고스트 무효)만 보고 레벨만큼 고정 피해
     const phy = mv.cat==='p', src = mv.useTargetAtk ? d : a, as = phy?'atk':'spa', ds = phy?'def':'spd';
     let A = d.ability==='unaware' ? src.stats[as] : this.stat(src, as, crit), D = a.ability==='unaware' ? d.stats[ds] : this.stat(d, ds, false, crit);
+    if (phy && a.ability==='hustle' && !mv.useTargetAtk) A *= 1.5;   // 의욕
     if (phy && a.ability==='hugePower') A *= 2; if (phy && a.item==='choiceBand') A *= 1.5;
     if (!phy && d.item==='assaultVest') D *= 1.5; if (d.nfe && d.item==='eviolite') D *= 1.5;
     if (mv.id==='acrobatics' && !a.item) pow *= 2; if (mv.id==='knockOff' && d.item) pow *= 1.5;
@@ -259,9 +264,9 @@ class Battle {
   strike(p, q, mv, own, many) { if (mv.noAbil) { const t = this.mon(q), ab = t.ability; if (ab!=='shadowShield' || true) { t.ability = ''; try { return this.strike0(p, q, mv, own, many); } finally { if (t.ability==='') t.ability = ab; } } } return this.strike0(p, q, mv, own, many); }
   strike0(p, q, mv, own, many) {
     const m = this.mon(p), d = this.mon(q), L = this.label(p), T = this.label(q), foe = q.s!==p.s, before = d.hp;
-    const no = () => { this.emit('miss', q, {text:'효과 없음'}); this.say(`${T}에게는 효과가 없는 것 같다…`); return -1; };
+    const no = () => { this.emit('miss', q, {text:'효과 없음'}); this.say(`${T}에게는 효과가 없는 것 같다…`); if (mv.crash) this.crash(p); return -1; };
     if (d.protect && !(d.protect==='king' && mv.cat==='x')) {
-      this.emit('guard', q, {block:true}); this.say(`${josa(T,'은/는')} 공격으로부터 몸을 지켰다!`); if (d.protect==='king' && mv.contact) this.stage(p, {atk:-1}, foe); return -1;
+      this.emit('guard', q, {block:true}); this.say(`${josa(T,'은/는')} 공격으로부터 몸을 지켰다!`); if (d.protect==='king' && mv.contact) this.stage(p, {atk:-1}, foe); if (mv.crash) this.crash(p); return -1;
     }
     if (mv.cat==='x' && m.ability==='prankster' && foe && typesOf(d).includes('dark')) return no();
     if (mv.cat==='x' && foe && d.ability==='goodAsGold') return no();
@@ -270,14 +275,14 @@ class Battle {
     // 변화 기술은 타입 상성 중 '효과 없음'만 봄(전기자석파 ↔ 땅)
     const eff = mv.type==='none' ? 1 : this.effect(q, mv);
     if (mv.cat!=='x' ? eff===0 : (mv.type==='electric' && eff===0) || (mv.powder && typesOf(d).includes('grass'))) return no();
-    if (mv.acc && !(mv.rainSure && this.rain) && !this.chance(mv.acc)) { this.emit('miss', q); this.say(`${T}에게는 맞지 않았다!`); return -1; }
+    if (mv.acc && !(mv.rainSure && this.rain) && !this.chance(this.acc(m, mv))) { this.emit('miss', q); this.say(`${T}에게는 맞지 않았다!`); if (mv.crash) this.crash(p); return -1; }
     if (mv.taunt) { if (d.taunt) this.say('그러나 실패했다!'); else { d.taunt = CONFIG.tauntTurns; this.emit('ability', q, {name:'도발'}); this.say(`${josa(T,'은/는')} 도발에 넘어가 버렸다!`); } return 0; }
     if (mv.cat==='x') { if (mv.drop) this.stage(q, mv.drop, foe); if (mv.status && !this.setStatus(q, mv.status, p)) this.say('그러나 실패했다!'); return 0; }
 
     const k = this.rng(), max = mv.axel ? 3 : mv.hits ? (k<.35?2:k<.7?3:k<.85?4:5) : 1; let dealt = 0, n = 0, crits = 0;
     const stage = (mv.highCrit||0)+(m.item==='scopeLens'?1:0), rate = [24,8,2,1][Math.min(3,stage)];
     while (n<max && d.hp>0) {
-      if (mv.axel && n && !this.chance(mv.acc)) break;
+      if (mv.axel && n && !this.chance(this.acc(m, mv))) break;
       if (d.ability==='disguise' && !d.busted) { d.busted = true; n++; if (!d.fake) this.emit('form', q, {look:{dex:d.dex,name:d.name,types:d.types,g:d.g,shiny:d.shiny,alt:d.alt,busted:true}}); this.emit('guard', q, {block:true}); this.say(`${T}의 탈이 대신 맞았다!`); this.hurt(q, Math.floor(d.max/8)); continue; }
       const crit = this.rng()*rate < 1, r = mv.type==='none' ? this.plain(p,q,mv,crit) : this.damage(p, q, mv, (85+Math.floor(this.rng()*16))/100, crit, mv.axel ? mv.pow*(n+1) : mv.pow);
       let x = Math.min(d.hp, r.dmg); const sash = x>=d.hp && d.hp===d.max && d.item==='focusSash'; if (sash) x--;
@@ -438,7 +443,7 @@ const AI = {
       if (mv.after) v -= .14*S.risk;
       if (mv.recoil && m.ability!=='magicGuard') v -= S.risk*.6*Math.min(1, out*mv.recoil/m.hp);
       if (mv.pivot && b.bench(p).length && v>0) v += this.matchup(b,p,b.slot(p).active)<0 ? .25*S.swap : .03;
-      return v * (mv.acc && !(mv.rainSure && b.rain) ? mv.acc/100 : 1);
+      return v * (mv.acc && !(mv.rainSure && b.rain) ? Math.min(100,b.acc(m,mv))/100 : 1) - (mv.crash && mv.acc ? (1-Math.min(100,b.acc(m,mv))/100)*.5*S.risk : 0);
     }
     if (mv.status) { const d = b.mon(q); if (!b.canStatus(d, mv.status, m) || (mv.powder&&typesOf(d).includes('grass')) || (['electric','fire'].includes(mv.type)&&!b.effect(q,mv))) return -1; return (.55*(d.hp/d.max)*(mv.acc/100)+.12)*S.status; }
     if (q && m.ability==='prankster' && typesOf(b.mon(q)).includes('dark')) return -1;
@@ -471,10 +476,9 @@ const AI = {
       const first = b.priority(fm,mv) > 0 || b.speed(f) > b.speed(p); return first && b.damage(f, p, mv, .92, false).dmg*(mv.aiMul||1) >= m.hp; }); });
     if (danger) for (const o of opts) { const mv = MOVES[m.moves[o.i].id]; if (mv.protect && !m.protectN) o.v += .7*S.guard; else if (mv.cat!=='x' && b.priority(m,mv)>0 && o.target && o.target.s!==p.s) o.v += .4; }
     opts.sort((x,y) => y.v-x.v);
-    /* 교체: 할 수 있는 게 거의 없거나 위험할 때만. 포켓로그처럼 스스로 바꿀수록 다음 교체가 어려워지고(1-0.1^(1/횟수)), 교체 안 한 턴마다 하나씩 줄어듦 */
-    const sc = b.swC[p.s], damp = sc ? Math.pow(.1, 1/sc) : 0, stuck = opts[0].v<=.05;
-    if ((stuck || danger || opts[0].v<.28*S.swap) && b.bench(p).length && b.chance((stuck?85:danger?45*S.swap:60)*(1-damp))) { const idx = this.pick(b,p); if (this.matchup(b,p,idx) > this.matchup(b,p,b.slot(p).active)+(stuck?-.5:.5)) { b.swC[p.s]++; return {p, type:'switch', idx}; } }
-    b.swC[p.s] = Math.max(0, b.swC[p.s]-.5);
+    /* 교체: 할 수 있는 게 거의 없을 때, 또는 먼저 움직이는 상대에게 쓰러질 위험이 있을 때. 횟수 제한 없이 그때그때 상성으로 판단함 */
+    const stuck = opts[0].v<=.05;
+    if ((stuck || danger || opts[0].v<.28*S.swap) && b.bench(p).length && b.chance(stuck?85:danger?Math.min(85,45*S.swap):60)) { const idx = this.pick(b,p); if (this.matchup(b,p,idx) > this.matchup(b,p,b.slot(p).active)+(stuck?-.5:.5)) return {p, type:'switch', idx}; }
     return opts[0];
   },
   matchup(b, p, idx) {

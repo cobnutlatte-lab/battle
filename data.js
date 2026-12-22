@@ -157,7 +157,7 @@ const TRAINERS = [
   { id:'isak', alias:'약사', desc:'약과 독은 통한다.', name:'이삭', group:'백악사', hidden:['생존지향'], lines:{}, party:[
     mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','flamethrower'],'leftovers'),
     mon('swanna','keenEye','timid',['hurricane','scald','roost','tailwind'],'sharpBeak'),      // 두루미(학) 모티브: 십장생의 학처럼 오래 버티며 순풍으로 백악사 공격수를 밀어 줌
-    mon('toxapex','regenerator','bold',['scald','toxic','recover','sludgeBomb'],'blackSludge'),
+    mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),   // 히스이 드레디어. 의욕으로 빗나가기 쉬운 걸 광각렌즈로 메움
     mon('clodsire','unaware','careful',['poisonJab','earthquake','recover','protect'],'rockyHelmet'),
     mon('florges','flowerVeil','calm',['moonblast','calmMind','dazzlingGleam','synthesis'],'lum'),
     mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','sleepPowder','shadowBall'],'focusSash'),
@@ -189,7 +189,7 @@ const TRAINERS = [
 const ITEMS = {
   flameOrb:['화염구슬','턴이 끝날 때 지닌 포켓몬을 화상 상태로 만든다.'], blackSludge:['검은진흙','독 타입이면 매 턴 조금 회복, 아니면 피해를 입는다.'],
   blackGlasses:['검은안경','악 기술의 위력이 1.2배가 된다.'], toxicOrb:['맹독구슬','턴이 끝날 때 지닌 포켓몬을 맹독 상태로 만든다.'],
-  lifeOrb:['생명의구슬','위력이 1.3배, 쓸 때마다 HP 1/10 감소.'], leftovers:['먹다남은음식','턴이 끝날 때 HP를 1/16 회복한다.'],
+  wideLens:['광각렌즈','기술의 명중률이 1.1배가 된다.'], lifeOrb:['생명의구슬','위력이 1.3배, 쓸 때마다 HP 1/10 감소.'], leftovers:['먹다남은음식','턴이 끝날 때 HP를 1/16 회복한다.'],
   focusSash:['기합의띠','HP가 가득할 때 한 번만 HP 1로 버틴다.'], sitrus:['자뭉열매','HP가 절반 이하가 되면 1/4을 회복한다.'],
   lum:['리샘열매','상태이상과 혼란을 한 번 회복한다.'], choiceScarf:['구애스카프','스피드가 1.5배, 같은 기술만 쓸 수 있다.'], choiceBand:['구애머리띠','공격이 1.5배, 같은 기술만 쓸 수 있다.'],
   assaultVest:['돌격조끼','특방이 1.5배, 변화 기술은 쓸 수 없다.'], eviolite:['진화의휘석','진화 전이면 방어와 특방이 1.5배가 된다.'],
@@ -232,6 +232,7 @@ const SPECIES = {
   ampharos: { dex:181, name:'전룡',     types:['electric'],          base:[90,75,85,115,90,55] },
   greninja:  { dex:658, name:'개굴닌자',     types:['water','dark'],     base:[72,95,67,103,71,122] },
   hydreigon: { dex:635, name:'삼삼드래',     types:['dark','dragon'],    base:[92,105,90,125,90,98] },
+  lilligantH:{ dex:10237, name:'드레디어', types:['grass','fighting'], base:[70,105,75,50,75,105], ref:'HISUI_LILLIGANT' },   // 히스이 모습. 그림·울음소리 번호가 10237
   salazzle:  { dex:758, name:'엔니괴네',     types:['poison','fire'],    base:[68,64,60,111,60,117] },
   blissey:   { dex:242, name:'해피너스',     types:['normal'],           base:[255,10,10,75,135,55] },
   swanna:    { dex:581, name:'스완나',       types:['water','flying'],   base:[75,87,63,87,63,98] },
@@ -345,6 +346,8 @@ const MOVES = {
   poisonJab:   M('독찌르기','poison','p',80,100,20,{sec:{ch:30,status:'psn'},desc:'가끔 독에 걸리게 한다.'}),
   seismicToss: M('지구던지기','fighting','p',-1,100,20,{contact:true,fixed:true,desc:'자기 레벨만큼 피해를 준다. 상대가 단단해도 똑같다.'}),
   softBoiled:  M('알낳기','normal','x',0,0,5,{heal:.5,self:true,desc:'HP를 절반 회복한다.'}),
+  axeKick:     M('발꿈치찍기','fighting','p',120,90,10,{contact:true,crash:true,sec:{ch:30,conf:true},desc:'가끔 혼란에 빠뜨린다. 빗나가면 자기가 최대 HP의 절반을 잃는다.'}),
+  victoryDance:M('승리의춤','fighting','x',0,0,10,{self:true,boost:{atk:1,def:1,spe:1},desc:'공격·방어·스피드가 오른다.'}),
   nightSlash:  M('깜짝베기','dark','p',70,100,20,{slice:true,contact:true,highCrit:1,desc:'급소에 맞기 쉽다.'}),
   partingShot: M('막말내뱉기','dark','x',0,100,20,{sound:true,drop:{atk:-1,spa:-1},pivot:true,desc:'상대의 공격과 특수공격을 떨어뜨리고 다른 포켓몬과 교체한다.'}),
   uTurn:       M('유턴','bug','p',70,100,20,{pivot:true,desc:'공격한 뒤 다른 포켓몬과 교체한다.'}),
@@ -422,6 +425,7 @@ const ABILITIES = {
   sharpness:['예리함','베는 기술이 1.5배 세진다.'],
   guts:['근성','상태 이상이면 공격이 1.5배. 화상이어도 약해지지 않는다.'],
   flowerVeil:['플라워베일','같은 편 풀 타입의 능력이 상대 때문에 떨어지지 않는다.'],
+  hustle:['의욕','공격이 1.5배가 되지만 물리 기술의 명중률이 0.8배가 된다.'],
   corrosion:['부식','독·강철 타입 포켓몬도 독 상태로 만들 수 있다.'],
   moxie:['자기과신','상대를 쓰러뜨리면 공격이 오른다.'],
   supremeOverlord:['총대장','쓰러진 같은 편 수만큼(최대 5) 기술 위력이 10%씩 오른다.'],

@@ -1,5 +1,5 @@
 import fs from 'fs'; import vm from 'vm';
-const R='/home/claude/ref/pokerogue-beta/src/data/', c={}; vm.createContext(c); vm.runInContext(fs.readFileSync('data.js','utf8')+';Object.assign(this,{SPECIES,MOVES,TRAINERS,CHART,ABILITIES,ITEMS,NATURES})',c);
+const R=(process.env.PR_REF||'/home/claude/ref2/pokerogue-1.12.3.1')+'/src/data/', c={}; vm.createContext(c); vm.runInContext(fs.readFileSync('data.js','utf8')+';Object.assign(this,{SPECIES,MOVES,TRAINERS,CHART,ABILITIES,ITEMS,NATURES})',c);
 const up=s=>s.replace(/([A-Z])/g,'_$1').toUpperCase();
 let g=''; for(let i=1;i<=9;i++) g+=fs.readFileSync(R+`balance/species/generation-0${i}.ts`,'utf8');
 let bad=0,n=0; const num=(b,k)=>+(b.match(new RegExp(k+': (\\d+)'))||[])[1];

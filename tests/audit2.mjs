@@ -4,7 +4,7 @@
 // 실행: node tests/audit2.mjs  (다른 곳만 출력함)
 // 우리 자료의 wind는 '순풍', dance는 '옛노래 폼 체인지' 표시라서 원작의 바람·춤 기술 분류와 뜻이 달라 대조하지 않음
 import fs from 'fs'; import vm from 'vm';
-const R = '/home/claude/ref/pokerogue-beta/src/data/', c = {}; vm.createContext(c);
+const R = (process.env.PR_REF||'/home/claude/ref2/pokerogue-1.12.3.1')+'/src/data/', c = {}; vm.createContext(c);
 vm.runInContext(fs.readFileSync('data.js','utf8')+';Object.assign(this,{MOVES,TRAINERS})', c);
 const up = s => s.replace(/([A-Z])/g,'_$1').toUpperCase(), mv = fs.readFileSync(R+'moves/move.ts','utf8');
 const ST = {ATK:'atk',DEF:'def',SPATK:'spa',SPDEF:'spd',SPD:'spe',ACC:'acc',EVA:'eva'}, SE = {BURN:'brn',PARALYSIS:'par',POISON:'psn',TOXIC:'tox',SLEEP:'slp',FREEZE:'frz'};
