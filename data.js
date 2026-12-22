@@ -147,7 +147,7 @@ const TRAINERS = [
   ]},
   /* 백악사(절). 이삭은 달마·원기탁을 받쳐 주는 엔트리로 짬: 같은 편 회복(꽃가루경단·플로럴힐링), 버섯포자로 재우기, 맹독·포이즌힐로 '독을 약으로' */
   { id:'dalma', alias:'아금강역사', desc:'', name:'이달마', group:'백악사', hidden:['승리지향'], lines:{}, party:[
-    mon('darmanitan','sheerForce','jolly',['flareBlitz','rockSlide','earthquake','uTurn'],'choiceScarf'),
+    mon('darmanitan','sheerForce','jolly',['flareBlitz','rockSlide','earthquake','uTurn'],'weaknessPolicy'),
     mon('hariyama','thickFat','adamant',['fakeOut','closeCombat','knockOff','icePunch'],'assaultVest'),
     mon('gallade','sharpness','jolly',['protect','psychoCut','sacredSword','leafBlade'],'lum'),
     mon('ursaring','guts','adamant',['facade','closeCombat','crunch','protect'],'leftovers'),
@@ -155,7 +155,7 @@ const TRAINERS = [
     mon('ceruledge','flashFire','adamant',['bitterBlade','shadowClaw','shadowSneak','swordsDance'],'lifeOrb'),
   ]},
   { id:'isak', alias:'약사', desc:'약과 독은 통한다.', name:'이삭', group:'백악사', hidden:['생존지향'], lines:{}, party:[
-    mon('amoonguss','regenerator','calm',['pollenPuff','spore','sludgeBomb','protect'],'sitrus'),
+    mon('amoonguss','regenerator','calm',['pollenPuff','spore','sludgeBomb','protect'],'rockyHelmet'),
     mon('breloom','poisonHeal','jolly',['spore','drainPunch','seedBomb','machPunch'],'toxicOrb'),
     mon('toxapex','regenerator','bold',['scald','toxic','recover','sludgeBomb'],'blackSludge'),
     mon('clodsire','unaware','careful',['poisonJab','earthquake','recover','protect'],'leftovers'),
