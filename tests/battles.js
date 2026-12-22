@@ -27,8 +27,8 @@ b=at(S('klefki'),S('umbreon'));T(b,2,1);assert(!E(b).status,'짓궂은마음 악
 b=at(S('meloetta'),S('talonflame'));E(b).stats.atk=1;T(b,0,2);assert(M_(b).alt&&M_(b).types.includes('fighting'),'스텝폼');
 b=at(S('corsola'),S('umbreon'));M_(b).hp=10;b.turn([{p:me,type:'switch',idx:1}]);assert(b.slot(me).party[0].hp>50,'재생력');
 b=at(S('milotic'),S('scraggy'));assert(M_(b).stages.spa===2&&M_(b).stages.atk===-1,'승기');
-b=at(S('drifblim'),S('umbreon'));M_(b).hp=60;b.berry(me);assert(M_(b).light&&!M_(b).item&&M_(b).hp>60,'곡예');
-b=at(S('drifblim'),S('rookidee'));M_(b).hp=60;b.berry(me);assert(M_(b).item==='sitrus','긴장감');
+b=at(S('drifblim',{item:'sitrus'}),S('umbreon'));M_(b).hp=60;b.berry(me);assert(M_(b).light&&!M_(b).item&&M_(b).hp>60,'곡예');
+b=at(S('drifblim',{item:'sitrus'}),S('rookidee'));M_(b).hp=60;b.berry(me);assert(M_(b).item==='sitrus','긴장감');
 assert(MOVES.throatChop.contact&&!MOVES.rockSlide.contact&&!MOVES.surf.contact);
 b=at(S('primarina'),S('chandelure'));assert(b.adapt(M_(b),MOVES.hyperVoice).type==='water'&&b.damage(me,en,MOVES.hyperVoice,1,false).eff===2,'촉촉보이스');
 let used={},abil={};
