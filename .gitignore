@@ -1,0 +1,11 @@
+shots/
+tools/render/*.raw
+tools/render/*.png
+tools/render/r_*
+__pycache__/
+.unslop-anything/
+# 포켓몬 그림·울음소리·음악은 권리 문제로 공개 저장소에 올리지 않음. 받아서 직접 넣으면 됨(README 참고)
+assets/sprites/
+assets/stickers/
+assets/cries/
+assets/music/

@@ -1,0 +1,455 @@
+/* ===================================================================
+   engine.js — 전투 규칙. 화면(DOM)을 전혀 모름
+   - Battle에 한 턴의 행동을 넣으면 사건(events) 배열이 나오고, ui.js가 그걸 순서대로 연출함.
+   - 그래서 Node에서 그대로 돌려 테스트할 수 있음(tests/rules.js, test.js, tests/sync.js).
+   - 규칙을 고친 뒤에는 rules.js(규칙)·sync.js(화면 표시와 실제 값 일치)·test.js(AI 대전 8000판)를 꼭 돌릴 것.
+   - 무작위는 this.R()만 씀. 테스트에서 시드를 고정하려고 그렇게 해 둠.
+   =================================================================== */
+const STATS = ['hp','atk','def','spa','spd','spe'];
+const STAT_NAME = {atk:'공격',def:'방어',spa:'특수공격',spd:'특수방어',spe:'스피드'};
+const STATUS = {
+  psn:['독','독에 걸렸다!'], tox:['맹독','맹독에 걸렸다!'], brn:['화상','화상을 입었다!'],
+  par:['마비','마비되었다!'], slp:['잠듦','잠들어 버렸다!'], frz:['얼음','얼어붙었다!'],
+};
+/* 한국어 조사: josa('팬텀','은/는') → '팬텀은' */
+function josa(w, pair) {
+  const [a,b] = pair.split('/'), c = w.charCodeAt(w.length-1);
+  let f = c>=0xAC00 && c<=0xD7A3 ? (c-0xAC00)%28 : (/[013678LMNR]$/i.test(w) ? 1 : 0);
+  if (a==='으로' && f===8) f = 0;
+  return w + (f ? a : b);
+}
+function typeEff(type, defTypes) {
+  const c = CHART[type]; if (!c) return 1;
+  return defTypes.reduce((m,t) => m*(c[0].includes(t)?2:c[1].includes(t)?.5:c[2].includes(t)?0:1), 1);
+}
+function calcStats(base, nature, L) {
+  const [,up,down] = NATURES[nature], o = {};
+  STATS.forEach((s,i) => { const v = Math.floor((base[i]*2+31)*L/100); o[s] = s==='hp' ? v+L+10 : Math.floor((v+5)*(s===up?1.1:s===down?.9:1)+1e-9); });
+  return o;
+}
+function makeMon(set, level = CONFIG.level) {
+  const sp = SPECIES[set.sp], stats = calcStats(sp.base, set.nature, level);
+  return { id:set.sp, level, name:sp.name, dex:sp.dex, types:sp.types, nfe:sp.nfe, ability:set.ability, nature:set.nature, item:set.item, g:set.g, shiny:set.shiny, stats, max:stats.hp, hp:stats.hp, dealt:0, kos:0, alt:false, busted:false,
+    moves:set.moves.map(m => ({id:m, pp:MOVES[m].pp, max:MOVES[m].pp, off:0})), status:null, tox:0, sleep:0, ...freshVol() };
+}
+/* 교체하면 사라지는 상태 */
+function freshVol() { return { stages:{atk:0,def:0,spa:0,spd:0,spe:0}, flinch:false, protect:false, protectN:0, usedProtect:false,
+  taunt:0, chop:0, bond:false, bonded:false, fire:false, as:null, roost:false, conf:0, lock:null, out:0, fresh:false, fake:null, light:false }; }
+/* 지금 타입: 변환자재로 바뀐 타입, 날개쉬기로 잠시 빠진 비행 타입까지 반영함 */
+function typesOf(m) { const t = m.as || m.types; if (!m.roost) return t; const n = t.filter(x => x!=='flying'); return n.length ? n : ['normal']; }
+
+class Battle {
+  /* sides: [[내 트레이너 id...], [상대 트레이너 id...]]. 트레이너 한 명이 자리 하나를 맡음(2대2면 편마다 둘) */
+  constructor(sides, rng = Math.random) {
+    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
+    this.sides = sides.map(ts => ts.map(tid => {
+      const tr = TRAINERS.find(t => t.id===tid);
+      return { trainer:tr, party:tr.party.map(s => makeMon(s, tr.level)), active:0 };
+    }));
+  }
+  /* 내 첫 번째 자리만 사람이 조종하고, 파트너와 상대는 AI가 맡음 */
+  human(p) { return p.s===0 && p.k===0; }
+  get double() { return this.sides[0].length > 1; }
+  slot(p) { return this.sides[p.s][p.k]; }
+  mon(p) { const sl = this.slot(p); return sl.party[sl.active]; }
+  alive(p) { return this.mon(p).hp > 0; }
+  positions() { return this.sides.flatMap((sd,s) => sd.map((_,k) => ({s,k}))); }
+  foes(p) { return this.sides[1-p.s].map((_,k) => ({s:1-p.s,k})).filter(q => this.alive(q)); }
+  shown(p) { const m = this.mon(p); return m.fake || m; }          // 일루전이면 화면에는 겉모습을 보냄
+  label(p) { return (p.s ? '상대 ' : '') + this.shown(p).name; }
+  chance(pct) { return this.rng()*100 < pct; }
+  say(text) { this.ev.push({t:'msg',text}); }
+  emit(t,p,o) { this.ev.push({t,p:p&&{...p},...o}); }
+  flush() { const e = this.ev; this.ev = []; return e; }
+
+  start() {
+    for (const s of [1,0]) this.sides[s].forEach((_,k) => this.sendOut({s,k}, 0));
+    this.entryAbilities(this.positions());
+    return this.flush();
+  }
+  sendOut(p, idx) {
+    const sl = this.slot(p), old = this.mon(p); if (old.ability!=='shieldsDown') this.form(p, false, true);
+    sl.active = idx; const m = sl.party[idx]; Object.assign(m, freshVol(), {tox:0, fresh:this.running}); m.moves.forEach(x => x.off = 0);
+    if (m.ability==='shieldsDown') this.form(p, m.hp<=m.max/2, true);
+    if (m.ability==='illusion') { const f = sl.party.filter(x => x!==m && x.hp>0).pop(); if (f) m.fake = {id:f.id,name:f.name,types:f.types,dex:f.dex}; }
+    const s = this.shown(p), n = s.name, last = sl.party.length>1 && sl.party.filter(x => x.hp>0).length===1;
+    this.emit('send', p, {idx, last, look:{id:s.id,name:n,types:s.types,dex:s.dex,max:m.max,g:s.g,shiny:s.shiny,alt:s.alt,busted:s.busted}, text: p.s ? `${josa(sl.trainer.name,'은/는')} ${josa(n,'을/를')} 내보냈다!` : `가라! ${n}!`});
+  }
+  /* 모습 바뀜: SPECIES의 alt로 바꾸고 form 사건을 냄(화면이 그림을 갈아 끼움) */
+  form(p, alt, quiet) {
+    const m = this.mon(p), sp = SPECIES[m.id]; if (!sp.alt || m.alt===alt) return;
+    m.alt = alt; m.stats = calcStats(alt?sp.alt.base:sp.base, m.nature, m.level); m.types = alt && sp.alt.types || sp.types; if (!m.fake) this.emit('form', p, {look:{dex:m.dex,name:m.name,types:m.types,g:m.g,shiny:m.shiny,alt:m.alt,busted:m.busted}}); if (quiet) return;
+    const n = alt?sp.alt.on:sp.alt.off; this.emit('ability', p, {name:n}); this.say(`${josa(this.label(p),'은/는')} ${josa(n,'으로/로')} 바뀌었다!`);
+  }
+  autoForm(p) { const m = this.mon(p); if (m.hp<=0) return; if (m.ability==='shieldsDown') this.form(p, m.hp<=m.max/2); if (m.ability==='schooling') this.form(p, m.hp>m.max/4); }
+  entryAbilities(ps) {
+    ps = ps.filter(p => this.alive(p)).sort((a,b) => this.speed(b)-this.speed(a));
+    for (const p of ps) {
+      const m = this.mon(p), show = () => this.emit('ability', p, {name:ABILITIES[m.ability][0]});
+      if (m.ability==='intimidate') { show();
+        for (const q of this.foes(p)) {
+          if (this.mon(q).ability==='innerFocus') this.say(`${josa(this.label(q),'은/는')} 정신력으로 겁먹지 않는다!`);
+          else { this.stage(q, {atk:-1}, true); if (this.mon(q).ability==='rattled') { this.emit('ability', q, {name:ABILITIES.rattled[0]}); this.stage(q, {spe:1}, false); } }
+        } }
+      if (m.ability==='drizzle' && !this.rain) { show(); this.rain = m.item==='dampRock' ? 8 : 5; this.emit('weather', null, {rain:true}); this.say('비가 내리기 시작했다!'); }
+      if (m.ability==='unnerve') { show(); this.say(`${p.s?'우리':'상대'} 편은 긴장해서 나무열매를 먹을 수 없다!`); }
+      if (m.ability==='pressure') { show(); this.say(`${josa(this.label(p),'은/는')} 프레셔를 발산하고 있다!`); }
+      this.autoForm(p);
+    }
+  }
+  /* 지금 이 기술을 고를 수 없는 이유. 쓸 수 있으면 null */
+  blocked(m, x) {
+    const mv = MOVES[x.id];
+    return !x.pp ? ['PP 없음','PP가 남지 않았어요.'] : x.off ? ['봉인됨','지금은 봉인되어 쓸 수 없어요.'] : m.lock && m.lock!==x.id && m.moves.some(y => y.id===m.lock) ? ['고정됨',`${ITEMS[m.item]?ITEMS[m.item][0]:'도구'} 때문에 ${MOVES[m.lock].name}만 쓸 수 있어요.`]
+      : m.taunt && mv.cat==='x' ? ['도발됨','도발당해서 공격 기술만 쓸 수 있어요.'] : m.item==='assaultVest' && mv.cat==='x' ? ['조끼','돌격조끼 때문에 공격 기술만 쓸 수 있어요.']
+      : m.chop && mv.sound ? ['목 아픔','지옥찌르기 때문에 소리 기술을 쓸 수 없어요.'] : mv.first && m.out>0 ? ['첫 턴만','나온 첫 턴에만 쓸 수 있어요.'] : null;
+  }
+  /* 특성 때문에 바뀌는 기술 타입 */
+  adapt(m, mv) { return m.ability==='liquidVoice' && mv.sound ? {...mv, type:'water'} : mv; }
+  priority(m, mv) { return mv.pri + (m.ability==='galeWings' && mv.type==='flying' && m.hp===m.max ? 1 : 0) + (m.ability==='prankster' && mv.cat==='x' ? 1 : 0); }
+  unnerved(p) { return this.foes(p).some(q => this.mon(q).ability==='unnerve'); }
+  /* 상성과 특성을 함께 본 효과 배율. look이면 겉모습(일루전) 기준으로 계산함(AI가 속게 하려는 것) */
+  effect(q, mv, look) {
+    const d = this.mon(q), f = look && d.fake;
+    if (!f && ((mv.type==='ground' && d.ability==='levitate') || (mv.type==='fire' && d.ability==='flashFire') || (mv.type==='water' && d.ability==='waterAbsorb'))) return 0;
+    const t = f ? f.types : typesOf(d); return typeEff(mv.type, t) * (mv.freezeDry && t.includes('water') ? 4 : 1);
+  }
+  stat(m, s, ignoreNeg, ignorePos) {
+    let n = m.stages[s]; if (ignoreNeg && n<0) n = 0; if (ignorePos && n>0) n = 0;
+    return m.stats[s] * (n>=0 ? (2+n)/2 : 2/(2-n));
+  }
+  speed(p) { const m = this.mon(p); return this.stat(m,'spe') * (m.status==='par' ? .5 : 1) * (this.wind[p.s] ? 2 : 1) * (m.ability==='swiftSwim' && this.rain ? 2 : 1) * (m.light ? 2 : 1) * (m.item==='choiceScarf' ? 1.5 : 1); }
+
+  usable(p) { return this.mon(p).moves.filter(x => !this.blocked(this.mon(p), x)); }
+  bench(p) { const sl = this.slot(p); return sl.party.map((m,i) => i).filter(i => i!==sl.active && sl.party[i].hp>0); }
+  /* 기술 대상 후보. 고를 필요가 없으면 빈 배열 */
+  targets(p, mv) { return mv.self || mv.spread ? [] : this.foes(p); }
+
+  /* 피해량. roll·crit을 주면 고정 계산(AI 예측·테스트용) */
+  damage(p, q, mv0, roll, crit, pow = mv0.pow) {
+    const a = this.mon(p), d = this.mon(q), mv = this.adapt(a, mv0), eff = this.effect(q, mv); if (!eff) return {dmg:0, eff};
+    const phy = mv.cat==='p', src = mv.useTargetAtk ? d : a, as = phy?'atk':'spa', ds = phy?'def':'spd';
+    let A = d.ability==='unaware' ? src.stats[as] : this.stat(src, as, crit), D = a.ability==='unaware' ? d.stats[ds] : this.stat(d, ds, false, crit);
+    if (phy && a.ability==='hugePower') A *= 2; if (phy && a.item==='choiceBand') A *= 1.5;
+    if (!phy && d.item==='assaultVest') D *= 1.5; if (d.nfe && d.item==='eviolite') D *= 1.5;
+    if (mv.id==='acrobatics' && !a.item) pow *= 2; if (mv.id==='knockOff' && d.item) pow *= 1.5;
+    let x = Math.floor(Math.floor((Math.floor(2*a.level/5)+2)*pow*A/D)/50)+2;
+    if (mv.spread && (this.many ?? this.hitList(p,mv).length>1)) x *= .75;
+    if (this.rain) x *= mv.type==='water' ? 1.5 : mv.type==='fire' ? .5 : 1;
+    if (crit) x *= a.ability==='sniper' ? 2.25 : 1.5;
+    x = x*roll;
+    if (a.ability==='protean' || typesOf(a).includes(mv.type)) x *= a.ability==='adaptability' ? 2 : 1.5;
+    x *= eff;
+    const pinch = {blaze:'fire',torrent:'water',overgrow:'grass'}[a.ability];
+    if (pinch===mv.type && a.hp*3<=a.max) x *= 1.5;
+    if (a.fire && mv.type==='fire') x *= 1.5;
+    if (d.ability==='thickFat' && (mv.type==='fire'||mv.type==='ice')) x *= .5;
+    if ((d.ability==='multiscale' || d.ability==='shadowShield') && d.hp===d.max) x *= .5;
+    if (phy && a.status==='brn') x *= .5;
+    if (!crit && this.screen[q.s][mv.cat]) x *= this.double ? 2/3 : .5;
+    if (a.item==='lifeOrb') x *= 1.3; if (a.item==='expertBelt' && eff>1) x *= 1.2; if (TYPE_ITEM[a.item]===mv.type) x *= 1.2;
+    return {dmg:Math.max(1,Math.floor(x)), eff};
+  }
+  hitList(p, mv, target) {
+    if (mv.spread) return this.positions().filter(q => this.alive(q) && !(q.s===p.s && q.k===p.k) && (mv.spread==='all' || q.s!==p.s));
+    const foes = this.foes(p);
+    return [foes.find(q => target && q.k===target.k) || foes[0]].filter(Boolean);
+  }
+
+  /* actions: [{p, type:'move', i, target} | {p, type:'switch', idx}]
+     유턴처럼 도중에 교체가 필요하면 this.pending에 자리를 남기고 멈춤. resume(idx)로 이어 감 */
+  turn(actions) {
+    this.turnNo++; this.running = true;
+    for (const p of this.positions()) { const m = this.mon(p); m.flinch = m.protect = m.usedProtect = false; }
+    this.queue = actions.filter(a => this.alive(a.p)).map(a => {
+      const mv = a.type==='move' ? (a.i<0 ? MOVES.struggle : MOVES[this.mon(a.p).moves[a.i].id]) : null;
+      return {...a, mv, pri: mv ? this.priority(this.mon(a.p), mv) : 9, tie:this.rng()};
+    });
+    return this.run();
+  }
+  // 교체 → 우선도 → 스피드 순. 스피드 변화가 턴 중에도 바로 반영되도록 한 명 움직일 때마다 다시 정렬함
+  run() {
+    const q = this.queue;
+    while (q.length && this.winner===null) {
+      q.sort((a,b) => b.pri-a.pri || this.speed(b.p)-this.speed(a.p) || a.tie-b.tie);
+      const a = q.shift(); if (!this.alive(a.p)) continue;
+      if (a.type==='switch') this.doSwitch(a.p, a.idx); else { this.useMove(a); this.afterMove(a.p); }
+      this.checkEnd();
+      if (this.pending && this.winner===null) return this.flush();
+    }
+    this.pending = null;
+    if (this.winner===null) { this.endTurn(); this.checkEnd(); }
+    this.running = false; return this.flush();
+  }
+  resume(idx) { const p = this.pending; this.pending = null; this.doSwitch(p, idx); return this.run(); }
+  afterMove(p) {
+    const m = this.mon(p); if (m.hp<=0) return;
+    if (m.taunt && --m.taunt===0) this.say(`${josa(this.label(p),'은/는')} 도발의 효과가 풀렸다!`);
+  }
+  doSwitch(p, idx) {
+    const m = this.mon(p), n = this.shown(p).name;
+    if (m.hp>0 && m.ability==='naturalCure') m.status = null;
+    if (m.hp>0 && m.ability==='regenerator') m.hp = Math.min(m.max, m.hp+Math.floor(m.max/3));
+    this.emit('recall', p, {text: p.s ? `${josa(this.slot(p).trainer.name,'은/는')} ${josa(n,'을/를')} 넣어버렸다!` : `${n}, 돌아와!`});
+    this.sendOut(p, idx); this.entryAbilities([p]);
+  }
+  /* ---------- 도구 ---------- */
+  useItem(p, text) { const m = this.mon(p), n = ITEMS[m.item][0]; m.item = ''; if (m.ability==='unburden') m.light = true; this.emit('item', p, {name:n}); this.say(text || `${josa(this.label(p),'은/는')} ${josa(n,'을/를')} 썼다!`); }
+  berry(p) {
+    const m = this.mon(p); if (m.hp<=0 || this.unnerved(p)) return; const L = this.label(p);
+    if (m.item==='sitrus' && m.hp<=m.max/2) { this.useItem(p, `${josa(L,'은/는')} 자뭉열매를 먹었다!`); this.heal(p, Math.floor(m.max/4)); }
+    if (m.item==='lum' && (m.status || m.conf)) { this.useItem(p, `${josa(L,'은/는')} 리샘열매를 먹고 나았다!`); if (m.status) { m.status = null; this.emit('status', p, {status:null}); } m.conf = 0; }
+  }
+  useMove(a) {
+    const p = a.p, m = this.mon(p), L = this.label(p), wasBonded = m.bonded; m.bond = m.bonded = false;
+    if (m.status==='slp') {
+      if (m.sleep-- <= 0) { m.status = null; this.emit('status', p, {status:null}); this.say(`${josa(L,'은/는')} 눈을 떴다!`); }
+      else return this.say(`${josa(L,'은/는')} 쿨쿨 잠들어 있다.`);
+    }
+    if (m.status==='frz') {
+      if (a.mv.thaws || this.chance(CONFIG.thaw) || ++m.frozen>=CONFIG.thawMax) { m.status = null; this.emit('status', p, {status:null}); this.say(`${L}의 얼음이 녹았다!`); }
+      else return this.say(`${josa(L,'은/는')} 얼어붙어서 움직일 수 없다!`);
+    }
+    if (m.flinch) return this.say(`${josa(L,'은/는')} 풀이 죽어서 움직일 수 없다!`);
+    if (m.conf) {
+      if (--m.conf===0) this.say(`${josa(L,'은/는')} 혼란이 풀렸다!`);
+      else { this.say(`${josa(L,'은/는')} 혼란에 빠져 있다!`); if (this.rng()<1/3) { this.say('영문도 모른 채 자신을 공격했다!'); this.hurt(p, this.plain(p,p,{pow:40},false).dmg); this.berry(p); return this.faintCheck(p); } }
+    }
+    if (m.status==='par' && this.chance(CONFIG.paraSkip)) return this.say(`${josa(L,'은/는')} 몸이 저려서 움직일 수 없다!`);
+    const mv = this.adapt(m, a.mv), own = a.i>=0 ? m.moves[a.i] : null;
+    if (own && this.blocked(m, own)) return this.say(`${josa(L,'은/는')} ${josa(mv.name,'을/를')} 쓸 수 없다!`);
+    if (own) own.pp--;
+    if (own && m.item.startsWith('choice')) m.lock = own.id;
+    if (m.ability==='stanceChange') { if (mv.cat!=='x') this.form(p, true); else if (mv.protect==='king') this.form(p, false); }
+    this.say(`${L}의 ${mv.name}!`);
+    if (m.ability==='protean' && mv.type!=='none' && typesOf(m).join()!==mv.type) { m.as = [mv.type]; this.emit('ability', p, {name:ABILITIES.protean[0]}); this.say(`${josa(L,'은/는')} ${TYPES[mv.type][0]}타입이 되었다!`); }
+    if (mv.self) return this.selfMove(p, m, mv, L, wasBonded);
+
+    const list = this.hitList(p, mv, a.target);
+    if (!list.length) return this.say('그러나 맞힐 상대가 없었다!');
+    if (own) own.pp = Math.max(0, own.pp - list.filter(q => q.s!==p.s && this.mon(q).ability==='pressure').length);
+    this.emit('attack', p, {to:list, type:mv.type, cat:mv.cat, pow:mv.pow, contact:mv.contact});
+    let total = 0, landed = false; this.many = list.length>1;
+    for (const q of list) { if (m.hp<=0) break; const n = this.strike(p, q, mv, own, list.length>1); if (n>=0) { landed = true; total += n; } }
+    this.many = undefined;
+    if (mv.drain && total && m.hp>0 && m.hp<m.max) { this.heal(p, Math.max(1,Math.floor(total*mv.drain))); this.say(`${josa(L,'은/는')} 체력을 흡수했다!`); }
+    const back = mv.recoilMax ? m.max*mv.recoilMax : mv.recoil && m.ability!=='magicGuard' ? total*mv.recoil : 0;
+    if (back && total && m.hp>0) { this.hurt(p, Math.max(1,Math.floor(back))); this.say(`${josa(L,'은/는')} 반동으로 피해를 입었다!`); }
+    if (mv.after && landed && m.hp>0) this.stage(p, mv.after, false);
+    if (m.item==='lifeOrb' && total && m.hp>0 && m.ability!=='magicGuard') { this.hurt(p, Math.max(1,Math.floor(m.max/10))); this.say(`${josa(L,'은/는')} 생명이 조금 깎였다!`); }
+    this.faintCheck(p); this.berry(p);
+    if (mv.dance && landed && m.hp>0) this.form(p, !m.alt);
+    if (mv.pivot && landed && m.hp>0 && this.bench(p).length && !this.pending) this.pending = {...p};
+  }
+  /* 한 대상에게 기술을 맞힘. 준 피해를 돌려주고, 안 맞았으면 -1. strike는 특성 무시 기술(noAbil)을 위해 strike0을 감싼 것 */
+  strike(p, q, mv, own, many) { if (mv.noAbil) { const t = this.mon(q), ab = t.ability; if (ab!=='shadowShield' || true) { t.ability = ''; try { return this.strike0(p, q, mv, own, many); } finally { if (t.ability==='') t.ability = ab; } } } return this.strike0(p, q, mv, own, many); }
+  strike0(p, q, mv, own, many) {
+    const m = this.mon(p), d = this.mon(q), L = this.label(p), T = this.label(q), foe = q.s!==p.s, before = d.hp;
+    const no = () => { this.emit('miss', q, {text:'효과 없음'}); this.say(`${T}에게는 효과가 없는 것 같다…`); return -1; };
+    if (d.protect && !(d.protect==='king' && mv.cat==='x')) {
+      this.emit('guard', q, {block:true}); this.say(`${josa(T,'은/는')} 공격으로부터 몸을 지켰다!`); if (d.protect==='king' && mv.contact) this.stage(p, {atk:-1}, foe); return -1;
+    }
+    if (mv.cat==='x' && m.ability==='prankster' && foe && typesOf(d).includes('dark')) return no();
+    if (mv.cat==='x' && foe && d.ability==='goodAsGold') return no();
+    if (mv.type==='fire' && d.ability==='flashFire') { this.emit('ability', q, {name:ABILITIES.flashFire[0]}); this.say(d.fire ? `${T}에게는 효과가 없는 것 같다…` : `${T}의 불꽃 기술이 강해졌다!`); d.fire = true; return -1; }
+    if (mv.type==='water' && d.ability==='waterAbsorb') { this.emit('ability', q, {name:ABILITIES.waterAbsorb[0]}); if (d.hp<d.max) this.heal(q, Math.floor(d.max/4)); this.say(d.hp<d.max||before<d.max ? `${josa(T,'은/는')} 물을 빨아들여 회복했다!` : `${T}에게는 효과가 없는 것 같다…`); return -1; }
+    // 변화 기술은 타입 상성 중 '효과 없음'만 봄(전기자석파 ↔ 땅)
+    const eff = mv.type==='none' ? 1 : this.effect(q, mv);
+    if (mv.cat!=='x' ? eff===0 : (mv.type==='electric' && eff===0) || (mv.powder && typesOf(d).includes('grass'))) return no();
+    if (mv.acc && !(mv.rainSure && this.rain) && !this.chance(mv.acc)) { this.emit('miss', q); this.say(`${T}에게는 맞지 않았다!`); return -1; }
+    if (mv.taunt) { if (d.taunt) this.say('그러나 실패했다!'); else { d.taunt = CONFIG.tauntTurns; this.emit('ability', q, {name:'도발'}); this.say(`${josa(T,'은/는')} 도발에 넘어가 버렸다!`); } return 0; }
+    if (mv.cat==='x') { if (mv.drop) this.stage(q, mv.drop, foe); if (mv.status && !this.setStatus(q, mv.status, p)) this.say('그러나 실패했다!'); return 0; }
+
+    const k = this.rng(), max = mv.axel ? 3 : mv.hits ? (k<.35?2:k<.7?3:k<.85?4:5) : 1; let dealt = 0, n = 0, crits = 0;
+    const stage = (mv.highCrit||0)+(m.item==='scopeLens'?1:0), rate = [24,8,2,1][Math.min(3,stage)];
+    while (n<max && d.hp>0) {
+      if (mv.axel && n && !this.chance(mv.acc)) break;
+      if (d.ability==='disguise' && !d.busted) { d.busted = true; n++; if (!d.fake) this.emit('form', q, {look:{dex:d.dex,name:d.name,types:d.types,g:d.g,shiny:d.shiny,alt:d.alt,busted:true}}); this.emit('guard', q, {block:true}); this.say(`${T}의 탈이 대신 맞았다!`); this.hurt(q, Math.floor(d.max/8)); continue; }
+      const crit = this.rng()*rate < 1, r = mv.type==='none' ? this.plain(p,q,mv,crit) : this.damage(p, q, mv, (85+Math.floor(this.rng()*16))/100, crit, mv.axel ? mv.pow*(n+1) : mv.pow);
+      let x = Math.min(d.hp, r.dmg); const sash = x>=d.hp && d.hp===d.max && d.item==='focusSash'; if (sash) x--;
+      d.hp -= x; dealt += x; n++; crits += crit; if (foe) { m.dealt += x; if (d.hp<=0) m.kos++; }
+      this.emit('hit', q, {hp:d.hp, dmg:x, eff, crit, quick:max>1});
+      if (sash) this.useItem(q, `${josa(T,'은/는')} 기합의띠로 버텼다!`);
+      if (d.fake) { d.fake = null; this.emit('look', q, {look:{id:d.id,name:d.name,types:d.types,dex:d.dex,g:d.g,shiny:d.shiny,alt:d.alt,busted:d.busted}}); this.say(`${this.label(q)}의 일루전이 풀렸다!`); }
+      if (mv.cat==='p' && d.ability==='weakArmor' && d.hp>0) { this.emit('ability', q, {name:ABILITIES.weakArmor[0]}); this.stage(q, {def:-1,spe:2}, false); }
+    }
+    const N = this.label(q);
+    if (crits) this.say('급소에 맞았다!');
+    if (dealt && eff>1) this.say(many ? `${N}에게 효과가 굉장했다!` : '효과가 굉장했다!');
+    else if (dealt && eff<1) this.say(many ? `${N}에게는 효과가 별로인 듯하다…` : '효과가 별로인 듯하다…');
+    if (max>1) this.say(`${n}번 맞았다!`);
+    if (d.status==='frz' && (mv.type==='fire'||mv.thaws) && d.hp>0) { d.status = null; this.emit('status', q, {status:null}); this.say(`${N}의 얼음이 녹았다!`); }
+    if (n) for (const sec of [mv.sec, mv.sec2]) if (sec && d.hp>0 && this.chance(sec.ch*(m.ability==='sereneGrace'?2:1))) {
+      if (sec.status) this.setStatus(q, sec.status, p);
+      if (sec.drop) this.stage(q, sec.drop, foe);
+      if (sec.conf) this.confuse(q);
+      if (sec.flinch && d.ability!=='innerFocus') d.flinch = true;
+    }
+    if (mv.chop && d.hp>0) d.chop = 2;
+    if (dealt && d.hp>0) {
+      if (d.ability==='rattled' && ['dark','ghost','bug'].includes(mv.type)) { this.emit('ability', q, {name:ABILITIES.rattled[0]}); this.stage(q, {spe:1}, false); }
+      if (d.item==='weaknessPolicy' && eff>1) { this.useItem(q); this.stage(q, {atk:2,spa:2}, false); }
+    }
+    if (mv.contact) {
+      const st = {static:'par', poisonPoint:'psn'}[d.ability];
+      for (let i=0;i<n;i++) if (st && m.hp>0 && this.chance(30) && this.canStatus(m, st)) { this.emit('ability', q, {name:ABILITIES[d.ability][0]}); this.setStatus(p, st, q); }
+      for (let i=0;i<n;i++) if (d.item==='rockyHelmet' && m.hp>0 && m.ability!=='magicGuard') { this.emit('item', q, {name:ITEMS.rockyHelmet[0]}); this.hurt(p, Math.floor(m.max/6)); this.say(`${josa(L,'은/는')} 울퉁불퉁멧에 다쳤다!`); }
+      if (d.ability==='pickpocket' && d.hp>0 && !d.item && m.item) { const it = m.item; m.item = ''; d.item = it; m.lock = null; if (m.ability==='unburden') m.light = true; this.emit('ability', q, {name:ABILITIES.pickpocket[0]}); this.say(`${josa(N,'은/는')} ${L}의 ${josa(ITEMS[it][0],'을/를')} 훔쳤다!`); }
+    }
+    if (mv.id==='knockOff' && dealt && d.item) { const it = d.item; d.item = ''; d.lock = null; if (d.ability==='unburden') d.light = true; this.emit('item', q, {name:'떨어뜨림'}); this.say(`${josa(N,'은/는')} ${josa(ITEMS[it][0],'을/를')} 떨어뜨렸다!`); }
+    if (dealt && d.ability==='cursedBody' && own && !own.off && this.chance(30)) {
+      own.off = 4; this.emit('ability', q, {name:ABILITIES.cursedBody[0]}); this.say(`${L}의 ${josa(mv.name,'이/가')} 봉인되었다!`);
+    }
+    const bond = d.bond; this.faintCheck(q); this.berry(q);
+    if (bond && d.hp<=0 && foe && m.hp>0) { this.say(`${josa(N,'은/는')} 상대를 길동무로 삼았다!`); this.hurt(p, m.hp); this.faintCheck(p); }
+    if (d.ability==='emergencyExit' && d.hp>0 && before>d.max/2 && d.hp<=d.max/2 && !this.pending && this.bench(q).length) {
+      this.emit('ability', q, {name:ABILITIES.emergencyExit[0]}); this.pending = {...q}; this.queue = this.queue.filter(x => x.p.s!==q.s || x.p.k!==q.k);
+    }
+    return dealt;
+  }
+  confuse(p) { const m = this.mon(p); if (m.conf || m.hp<=0) return; m.conf = 2+Math.floor(this.rng()*4); this.emit('ability', p, {name:'혼란'}); this.say(`${josa(this.label(p),'은/는')} 혼란에 빠졌다!`); this.berry(p); }
+  /* 발버둥: PP가 다 떨어졌을 때 나감. 타입 상성 안 받음 */
+  plain(p, q, mv, crit) { const A = this.stat(this.mon(p),'atk',crit), D = this.stat(this.mon(q),'def',false,crit); return {dmg:Math.max(1,Math.floor((Math.floor(Math.floor((Math.floor(2*this.mon(p).level/5)+2)*mv.pow*A/D)/50)+2)*(crit?1.5:1)*(.85+this.rng()*.15)*(this.mon(p).status==='brn'?.5:1)))}; }
+  selfMove(p, m, mv, L, wasBonded) {
+    if (mv.bond) { if (wasBonded) return this.say('그러나 실패했다!'); m.bond = m.bonded = true; this.emit('ability', p, {name:'길동무'}); return this.say(`${josa(L,'은/는')} 상대를 길동무로 삼으려 한다!`); }
+    if (mv.wind) { if (this.wind[p.s]) return this.say('그러나 실패했다!'); this.wind[p.s] = 4; for (const q of this.positions()) if (q.s===p.s && this.alive(q)) this.emit('stage', q, {up:true}); return this.say(`${p.s?'상대':'우리'} 편에 순풍이 불기 시작했다!`); }
+    if (mv.nothing) return this.say('그러나 아무 일도 일어나지 않았다!');
+    if (mv.pivot) { if (!this.bench(p).length) return this.say('그러나 실패했다!'); this.pending = {...p}; return; }
+    if (mv.screen) { const sc = this.screen[p.s]; if (sc[mv.screen]) return this.say('그러나 실패했다!'); sc[mv.screen] = m.item==='lightClay' ? 8 : 5; this.emit('guard', p); return this.say(`${p.s?'상대':'우리'} 편이 ${mv.screen==='p'?'물리':'특수'} 공격에 강해졌다!`); }
+    if (mv.protect) {
+      m.usedProtect = true;
+      if (this.rng() < Math.pow(1/3, m.protectN)) { m.protect = mv.protect; m.protectN++; this.emit('guard', p); return this.say(`${josa(L,'은/는')} 방어 태세에 들어갔다!`); }
+      m.protectN = 0; return this.say('그러나 실패했다!');
+    }
+    if (mv.heal) {
+      if (m.hp>=m.max) return this.say(`${L}의 HP는 이미 가득하다!`);
+      this.heal(p, Math.ceil(m.max*(mv.sun && this.rain ? .25 : mv.heal))); if (mv.id==='roost') m.roost = true; return this.say(`${L}의 체력이 회복되었다!`);
+    }
+    if (mv.rest) {
+      if (m.hp>=m.max) return this.say(`${L}의 HP는 이미 가득하다!`);
+      m.status = 'slp'; m.sleep = 2; m.tox = 0; this.emit('status', p, {status:'slp'}); this.heal(p, m.max);
+      return this.say(`${josa(L,'은/는')} 잠들어서 건강해졌다!`);
+    }
+    if (mv.boost) this.stage(p, mv.boost, false);
+  }
+  heal(p, n) { const m = this.mon(p); m.hp = Math.min(m.max, m.hp+n); this.emit('hp', p, {hp:m.hp, up:true}); }
+  hurt(p, n) { const m = this.mon(p); m.hp = Math.max(0, m.hp-n); this.emit('hp', p, {hp:m.hp}); }
+  stage(p, obj, byFoe) {
+    const m = this.mon(p);
+    for (const s in obj) {
+      const was = m.stages[s], now = Math.max(-6, Math.min(6, was+obj[s])), up = obj[s]>0;
+      m.stages[s] = now;
+      if (was===now) { this.say(`${L_(this,p)}의 ${josa(STAT_NAME[s],'은/는')} 더 ${up?'오르지':'떨어지지'} 않는다!`); continue; }
+      this.emit('stage', p, {up, stages:{...m.stages}});
+      this.say(`${L_(this,p)}의 ${josa(STAT_NAME[s],'이/가')} ${Math.abs(obj[s])>2?'아주 크게 ':Math.abs(obj[s])>1?'크게 ':''}${up?'올라갔다!':'떨어졌다!'}`);
+    }
+    if (byFoe && m.ability==='competitive' && Object.values(obj).some(n => n<0)) { this.emit('ability', p, {name:ABILITIES.competitive[0]}); this.stage(p, {spa:2}, false); }
+  }
+  canStatus(m, st) {
+    if (m.status || (m.ability==='shieldsDown' && !m.alt)) return false; const t = x => typesOf(m).includes(x);
+    return !((st==='brn'&&t('fire')) || (st==='par'&&t('electric')) || (st==='frz'&&t('ice')) || ((st==='psn'||st==='tox')&&(t('poison')||t('steel'))));
+  }
+  setStatus(p, st, from) {
+    const m = this.mon(p); if (!this.canStatus(m, st)) return false;
+    m.status = st; m.tox = 0; if (st==='slp') m.sleep = CONFIG.sleepTurns[Math.floor(this.rng()*CONFIG.sleepTurns.length)]; m.frozen = 0;
+    this.emit('status', p, {status:st}); this.say(`${josa(this.label(p),'은/는')} ${STATUS[st][1]}`);
+    if (m.ability==='synchronize' && from && ['brn','par','psn','tox'].includes(st) && this.alive(from) && this.canStatus(this.mon(from), st)) { this.emit('ability', p, {name:ABILITIES.synchronize[0]}); this.setStatus(from, st); }
+    this.berry(p); return true;
+  }
+  faintCheck(p) { const m = this.mon(p); if (m.hp<=0 && !m.gone) { m.gone = true; m.status = null; this.emit('faint', p, {text:`${josa(this.label(p),'은/는')} 쓰러졌다!`}); } }
+  endTurn() {
+    [0,1].forEach(s => { if (this.wind[s] && --this.wind[s]===0) this.say(`${s?'상대':'우리'} 편의 순풍이 멎었다.`);
+      for (const k of ['p','s']) if (this.screen[s][k] && --this.screen[s][k]===0) this.say(`${s?'상대':'우리'} 편의 ${k==='p'?'리플렉터가':'빛의장막이'} 사라졌다.`); });
+    if (this.rain && --this.rain===0) { this.emit('weather', null, {rain:false}); this.say('비가 그쳤다.'); }
+    for (const p of this.positions().sort((a,b) => this.speed(b)-this.speed(a))) {
+      const m = this.mon(p); if (m.hp<=0) continue; const L = this.label(p); m.roost = false; if (m.chop) m.chop--; if (m.fresh) m.fresh = false; else m.out++;
+      if (m.item==='leftovers' && m.hp<m.max) { this.heal(p, Math.max(1,Math.floor(m.max/16))); this.say(`${josa(L,'은/는')} 먹다남은음식으로 조금 회복했다.`); }
+      const safe = m.ability==='magicGuard';
+      if (m.status==='brn' && !safe) { this.hurt(p, Math.max(1,Math.floor(m.max/16))); this.say(`${josa(L,'은/는')} 화상 때문에 피해를 입었다!`); }
+      if (!safe && (m.status==='psn' || m.status==='tox')) {
+        m.tox = Math.min(15, m.tox+1);
+        this.hurt(p, Math.max(1,Math.floor(m.status==='tox' ? m.max*m.tox/16 : m.max/8))); this.say(`${josa(L,'은/는')} 독 때문에 피해를 입었다!`);
+      }
+      this.faintCheck(p); this.berry(p); this.autoForm(p);
+      if (!m.usedProtect) m.protectN = 0;
+      for (const x of m.moves) if (x.off && --x.off===0) this.say(`${L}의 ${josa(MOVES[x.id].name,'을/를')} 다시 쓸 수 있다!`);
+      if (this.sides.some(sd => sd.every(sl => sl.party.every(x => x.hp<=0)))) break;
+    }
+  }
+  checkEnd() {
+    if (this.winner!==null) return;
+    const out = this.sides.map(sd => sd.every(sl => sl.party.every(m => m.hp<=0)));
+    if (out[0]||out[1]) this.winner = out[0]&&out[1] ? -1 : out[0] ? 1 : 0;
+  }
+  /* 쓰러진 자리 중 내보낼 포켓몬이 남은 곳 */
+  needReplace() { return this.winner!==null ? [] : this.positions().filter(p => !this.alive(p) && this.bench(p).length); }
+  replace(list) { for (const r of list) this.sendOut(r.p, r.idx); this.entryAbilities(list.map(r => r.p)); return this.flush(); }
+}
+const L_ = (b,p) => b.label(p);
+
+/* ---------- AI (파트너와 상대) ----------
+   외부 서비스 없음. 할 수 있는 행동마다 점수를 매겨 가장 높은 것을 고르는 계산식임.
+   점수에 data.js STYLES 성향을 곱함. 밸런스를 바꾸면 test.js로 승률을 다시 볼 것 */
+const AI = {
+  style(b, p) {   // 숨은 성향이 여러 개면 평균을 냄
+    const l = b.slot(p).trainer.hidden.map(n => STYLES[n]).filter(Boolean); if (!l.length) return STYLES['균형'];
+    const o = {}; for (const k in l[0]) o[k] = l.reduce((n,s) => n+s[k],0)/l.length; return o;
+  },
+  /* ally: 같은 편이 이번 턴에 이미 정한 행동(협공·광역기 피하기에 씀) */
+  score(b, p, mv, q, S, ally) {
+    const m = b.mon(p), hp = m.hp/m.max, foes = b.foes(p);
+    if (mv.cat!=='x') {
+      let v = 0, out = 0;
+      for (const t of b.hitList(p, mv, q)) {
+        const d = b.mon(t), dmg = b.damage(p, t, mv, .92, false).dmg*(mv.aiMul||1), pc = Math.min(1, dmg/d.hp); let w = pc>=1 ? 1.6 : pc; out += Math.min(d.hp,dmg);
+        if (t.s!==p.s && ally && ally.type==='move' && ally.i>=0 && ally.target && ally.target.k===t.k) {   // 파트너가 노리는 상대
+          const am = MOVES[b.mon(ally.p).moves[ally.i].id], ad = am.cat==='x' ? 0 : b.damage(ally.p, t, am, .9, false).dmg*(am.aiMul||1);
+          if (ad>=d.hp) w *= .3; else if (ad+dmg>=d.hp) w += S.focus+.3; else w += S.focus*.5;
+        }
+        v += t.s===p.s ? -S.ally*w : w;
+        if (t.s!==p.s && mv.sec && mv.sec.ch===100 && pc<1 && dmg) v += (mv.sec.status ? (b.canStatus(d,mv.sec.status)?.3:0) : .1)*S.status;
+      }
+      v *= S.hit;
+      if (m.ability==='protean') v += .02;
+      if (b.priority(m,mv)>0 && v>=1.5) v += .3;
+      if (mv.pow>=110) v += S.show*(v>0);
+      if (mv.after) v -= .14*S.risk;
+      if (mv.recoil && m.ability!=='magicGuard') v -= S.risk*.6*Math.min(1, out*mv.recoil/m.hp);
+      if (mv.pivot && b.bench(p).length && v>0) v += this.matchup(b,p,b.slot(p).active)<0 ? .25*S.swap : .03;
+      return v * (mv.acc && !(mv.rainSure && b.rain) ? mv.acc/100 : 1);
+    }
+    if (mv.status) { const d = b.mon(q); if (!b.canStatus(d, mv.status) || (mv.powder&&typesOf(d).includes('grass')) || (['electric','fire'].includes(mv.type)&&!b.effect(q,mv))) return -1; return (.55*(d.hp/d.max)*(mv.acc/100)+.12)*S.status; }
+    if (q && m.ability==='prankster' && typesOf(b.mon(q)).includes('dark')) return -1;
+    if (mv.nothing) return -.5;
+    if (mv.pivot) return b.bench(p).length ? .3 : -1;
+    if (mv.drop) { const d = b.mon(q); return d.stages.atk<=-2 || d.stats.atk<d.stats.spa ? -.2 : .4*S.status*(d.hp/d.max); }
+    if (mv.screen) return b.screen[p.s][mv.screen] ? -1 : .5*S.status*(foes.some(f => b.mon(f).stats[mv.screen==='p'?'atk':'spa'] > b.mon(f).stats[mv.screen==='p'?'spa':'atk']) ? 1.2 : .6);
+    if (mv.taunt) { const d = b.mon(q), n = d.moves.filter(x => MOVES[x.id].cat==='x').length; return d.taunt || !n ? -1 : (.16+.13*n)*S.status*(d.hp/d.max); }
+    if (mv.wind) return b.wind[p.s] ? -1 : (b.double ? .6 : .35)*S.status;
+    if (mv.bond) return m.bonded ? -1 : hp<.4 && foes.some(f => b.speed(f)<b.speed(p)) ? .75*S.status : .04;
+    if (mv.heal || mv.rest) return (hp<.45 ? .9 : hp<.65 ? .4 : -1)*(hp<.65 ? S.heal : 1);
+    if (mv.protect) return m.protectN ? -1 : S.guard*(m.blade ? .4 : foes.some(f => ['tox','psn','brn'].includes(b.mon(f).status)) ? .36 : .08);
+    if (mv.boost) { const s = Object.keys(mv.boost)[0]; return m.stages[s]<2 && hp>.7 ? (s==='def' ? .3 : mv.boost.spe===2 ? .7 : .5)*S.boost : -1; }
+    return 0;
+  },
+  act(b, p, ally) {
+    const m = b.mon(p), S = this.style(b,p), opts = [];
+    m.moves.forEach((x,i) => {
+      if (b.blocked(m,x)) return; const mv = MOVES[x.id], ts = b.targets(p, mv);
+      for (const q of ts.length ? ts : [null]) opts.push({p, type:'move', i, target:q, v:this.score(b,p,mv,q,S,ally)+b.rng()*S.whim});
+    });
+    if (!opts.length) return {p, type:'move', i:-1, target:b.foes(p)[0]};
+    opts.sort((x,y) => y.v-x.v);
+    // 할 수 있는 게 거의 없을 때만 교체함. 신중할수록 기준이 느슨함
+    const stuck = opts[0].v<=.05; if ((stuck || opts[0].v<.28*S.swap) && b.bench(p).length && b.chance(stuck?85:60)) { const idx = this.pick(b,p); if (this.matchup(b,p,idx) > this.matchup(b,p,b.slot(p).active)+(stuck?-.5:.5)) return {p, type:'switch', idx}; }
+    return opts[0];
+  },
+  matchup(b, p, idx) {
+    const m = b.slot(p).party[idx];
+    return b.foes(p).reduce((v,q) => { const d = b.mon(q);
+      return v + Math.max(0,...m.moves.map(x => MOVES[x.id].cat==='x' ? 0 : b.effect(q, b.adapt(m, MOVES[x.id])))) - Math.max(...typesOf(d).map(t => typeEff(t, m.types))); }, m.hp/m.max);
+  },
+  pick(b, p) { return b.bench(p).sort((x,y) => this.matchup(b,p,y)-this.matchup(b,p,x))[0]; },
+  /* 한 편에서 AI가 맡은 자리의 행동을 모두 정함 */
+  team(b, s, done = []) { const acts = [...done]; for (const p of b.positions()) if (p.s===s && b.alive(p) && !acts.some(a => a.p.k===p.k)) acts.push(this.act(b, p, acts[0])); return acts; },
+};

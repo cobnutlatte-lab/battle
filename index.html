@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>단판 승부 (가제)</title>
+<meta name="claude:search" content="캐릭터를 골라 컴퓨터와 겨루는 단판 포켓몬 배틀 팬게임 시제품. 1대1과 2대2 태그 배틀을 지원하고, 캐릭터마다 정해진 엔트리와 도구로 싸운다. 오려 붙인 종이처럼 비스듬한 판과 만화 칸 대결 화면을 쓰는 픽셀 게임이며, 상대 캐릭터마다 전투 배경이 다르다. 캐릭터와 포켓몬 그림은 아직 없다. 턴제 전투, 비영리 팬 게임.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:G;src:url(assets/Galmuri11.woff2);font-weight:400}@font-face{font-family:P;src:url(assets/P-Regular.woff2);font-weight:400 500}@font-face{font-family:P;src:url(assets/P-Bold.woff2);font-weight:600 800}
+@font-face{font-family:G;src:url(assets/Galmuri11-Bold.woff2);font-weight:700}
+:root{color-scheme:light;--nv:#0c1440;--pp:#f7f3e6;--lm:#ffe93b;--sky:#7fd0ff;--red:#ff5d73;--dim:#4c5482;--ink:var(--nv);--paper:var(--pp)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--nv);overflow:hidden}
+body{font:500 12.5px/17px P,G,sans-serif;color:var(--nv);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
+canvas,#stage img{image-rendering:pixelated;display:block}
+#bg,#fx,#slab,#title>canvas,#select>canvas{position:absolute;left:0;top:0}#fx{pointer-events:none}
+#boot{position:absolute;inset:0;display:grid;place-items:center;color:var(--pp);z-index:30}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus{outline:none}button[aria-disabled=true]{cursor:not-allowed}
+.scr{position:absolute;inset:0}
+[hidden]{display:none!important}
+.rd{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* 종이 판 버튼: 모양은 skin.js가 캔버스에 그리고, 글자는 스크린 리더용(투명) */
+.skd{position:relative;display:block;color:transparent!important;white-space:nowrap;overflow:visible}.skd>*:not(.sk){opacity:0;display:inline-block;max-width:100%;max-height:100%;overflow:hidden}
+.sk{position:absolute;pointer-events:none}
+.skd:focus-visible::after{content:"";position:absolute;inset:-5px -14px -5px -8px;border:2px dashed var(--pp);transform:skewX(-14deg)}
+/* 작은 버튼(목록·막대 안) */
+.bt{padding:3px 12px 3px 10px;text-align:left;background:var(--pp);color:var(--nv);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.bt:hover:not([aria-disabled=true]),.bt:focus-visible{background:var(--lm)}
+.bt:active:not([aria-disabled=true]){transform:translate(2px,1px)}
+.bt[aria-disabled=true]{background:#8f97bd;color:#1c2354}.bt[aria-disabled=true]:focus-visible{box-shadow:inset 0 0 0 2px var(--lm)}
+
+#title .lt canvas{position:absolute}
+#title nav{position:absolute;right:26px;bottom:14%;display:grid;gap:14px;justify-items:end}
+.tall #title nav{right:44px;bottom:8%}
+
+#select header{position:absolute;left:14px;top:10px;display:flex;gap:26px;align-items:center;height:26px;z-index:2}
+#select header b{background:var(--nv);color:var(--lm);padding:4px 14px 4px 12px;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);white-space:nowrap}
+#tabs{position:absolute;right:24px;top:12px;display:flex;gap:4px;max-width:58%;overflow-x:auto;scrollbar-width:none;z-index:3}#tabs .bt{flex:0 0 auto;white-space:nowrap;min-height:24px;padding:2px 12px;background:linear-gradient(var(--gc,var(--lm)),var(--gc,var(--lm))) left bottom/100% 3px no-repeat,var(--nv);color:var(--pp)}#tabs .bt[aria-selected=true]{background:var(--gc,var(--lm));color:var(--nv);font-weight:700}
+#tabs.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}#cards.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+.port #tabs{left:12px;right:12px;max-width:none;top:calc(max(160px,37%) + 4px)}
+#cards{position:absolute;right:0;top:44px;bottom:60px;padding:10px 30px 14px 30px;grid-auto-rows:min-content;overflow-y:auto;overflow-x:hidden;display:grid;gap:8px;align-content:safe center;scrollbar-width:thin;scrollbar-color:var(--lm) transparent}
+.card{text-align:left}
+#select footer{position:absolute;right:26px;bottom:14px;display:flex;gap:20px}
+.port #cards{left:0;top:calc(max(160px,37%) + 34px);bottom:64px;padding:12px 30px 12px 20px;align-content:start}.port #select footer{right:20px;left:12px;justify-content:space-between;gap:12px}
+.dot{width:14px;height:14px;border:2px solid var(--nv);transform:skewX(-14deg);flex:none}
+
+/* 전투 */
+#field,#ui{position:absolute;inset:0}#ui{pointer-events:none}#ui>*{pointer-events:auto}
+#slab{transform:translateX(-105%);transition:transform .2s cubic-bezier(.4,0,.8,.4)}#slab[data-on]{transform:none;transition:transform .24s cubic-bezier(.1,.9,.3,1)}
+.move{transition:left .28s cubic-bezier(.2,.8,.3,1),top .28s cubic-bezier(.2,.8,.3,1),opacity .15s}
+.pad{position:absolute;height:14px;border-radius:50%;background:#0c144066;transform:translate(-50%,-50%)}
+.mon{position:absolute;transform:translate(-50%,-100%);transform-origin:0 0}
+.mon .sp{position:relative;width:100%;height:100%;transform-origin:50% 100%}
+.mon .sp canvas,.mon .sp img{width:100%;height:100%}
+/* 포켓몬이 숨 쉬듯 위아래로(그림 칸 단위로 끊어서) */
+@keyframes bob{0%,100%{translate:0 0}30%{translate:0 calc(var(--k,1)*-1px)}50%{translate:0 calc(var(--k,1)*-2px)}70%{translate:0 calc(var(--k,1)*-1px)}}
+.mon .sp img{animation:bob 1.6s steps(1,end) infinite}.calm .mon .sp img{animation:none}
+.who{position:absolute}
+.info{position:absolute;height:34px}.info .sk{left:-6px;top:-20px}
+.info .st{position:absolute;right:8px;top:36px;background:#6b2f8f;color:#fff;padding:0 7px 1px;transform:skewX(-14deg)}
+.info .pips{position:absolute;left:8px;top:38px;background:var(--nv);padding:2px 6px 3px;transform:skewX(-14deg)}
+.bar{height:8px;border:2px solid var(--nv);background:#33418f;position:relative;overflow:hidden;margin-top:1px;display:block}
+.bar i{position:absolute;inset:0;transform-origin:0 0}
+.bar i+i{background:var(--sky);transition:transform .25s}.bar i:first-child{background:var(--pp);transition:transform .5s .35s}
+.bar.mid i+i{background:var(--lm)}.bar.low i+i{background:var(--red)}
+.pips{display:flex;gap:3px;align-items:center}
+.pip{width:7px;height:7px;background:var(--lm)}.pip.x{background:#5b659c}
+.slot{position:absolute}.slot .pl{width:100%;height:100%}
+.aim:focus-visible{outline:2px dashed var(--lm)}.aim{position:absolute;z-index:3}
+.aim span{position:absolute;left:50%;bottom:0;transform:translateX(-50%) skewX(-14deg);background:var(--nv);color:var(--lm);padding:5px 12px;white-space:nowrap;font-weight:700;box-shadow:3px 3px 0 var(--pp)}
+.aim:hover span,.aim:focus-visible span{background:var(--lm);color:var(--nv);box-shadow:3px 3px 0 var(--nv)}
+.port .aim span{bottom:16px}
+#line{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:8px 14px 0 30px;color:var(--pp);line-height:16px;word-break:keep-all;z-index:9}
+#line canvas{position:absolute;left:0;top:0;z-index:-1}#line{isolation:isolate}
+#line p{margin:0;flex:1}#line .bt{min-height:30px;padding:3px 14px 3px 13px;white-space:nowrap}#line i{font-style:normal;color:var(--lm);animation:bl 1s steps(2) infinite}
+.port #line .bt{min-height:36px}
+@keyframes bl{50%{opacity:0}}
+.sheet{position:absolute;left:50%;transform:translateX(-50%);background:var(--nv);color:var(--pp);box-shadow:5px 5px 0 var(--lm);padding:9px;display:grid;gap:5px;overflow-y:auto;z-index:6}
+.sheet.c2{grid-template-columns:1fr 1fr}
+.row{display:grid;grid-template-columns:14px 74px 1fr auto;gap:8px;align-items:center;min-height:36px}
+.opt{display:flex;gap:4px}.opt .bt{flex:1;min-height:36px;text-align:center;padding:2px}
+#log{overflow-y:auto;height:110px;padding:2px 6px;line-height:18px;user-select:text;-webkit-user-select:text;scrollbar-color:var(--lm) transparent}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two .bt{min-height:40px;text-align:center;font-weight:700}
+.pop{position:absolute;transform:translate(-50%,-50%);font:700 24px/24px G;pointer-events:none!important;text-shadow:2px 0 #fff,-2px 0 #fff,0 2px #fff,0 -2px #fff,1px 1px #fff,-1px -1px #fff;white-space:nowrap;z-index:5}
+.fx{position:absolute;width:8px;height:8px;margin:-4px;pointer-events:none;z-index:4}
+#rain{position:absolute;inset:0;background:repeating-linear-gradient(105deg,transparent 0 13px,#dfeaff66 13px 14px),#27406e40;background-size:140px 140px,auto;animation:rain .35s linear infinite;pointer-events:none}@keyframes rain{to{background-position:-38px 140px,0 0}}
+.sx{font-style:normal;font-weight:400;margin-left:2px;color:var(--sky)}.sx.f{color:#ff9ec0}.sx.s{color:var(--lm)}.hp.bt{min-height:28px!important}
+#dim{position:absolute;inset:0;background:#0c1440;opacity:0;transition:opacity .16s;pointer-events:none}
+#top{position:absolute;left:8px;top:6px;display:flex;gap:6px;align-items:center;z-index:7}#top .bt,#line .bt{background:linear-gradient(var(--lm),var(--lm)) left bottom/100% 2px no-repeat,var(--nv);color:var(--pp);font-weight:700}#top .bt:hover,#top .bt:focus-visible,#line .bt:hover,#line .bt:focus-visible{background:var(--lm);color:var(--nv)}#top .bt{min-height:24px;padding:1px 12px}#halt{color:var(--lm)}#turn{margin-left:2px;background:var(--nv);color:var(--lm);padding:4px 11px 4px 10px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}#turn:empty{display:none}
+.port #top .bt{min-height:36px;padding:3px 14px}
+#pause{position:absolute;inset:0;background:#0c1440b3;z-index:12}#pause .sheet{width:min(94%,340px);bottom:auto;top:50%;transform:translate(-50%,-50%);border:2px solid var(--pp)}.ttl{padding:2px 6px;color:var(--lm)}
+#wipe{position:absolute;left:0;top:0;z-index:20}.vsc{position:absolute;left:0;top:0;z-index:8}
+.cut{position:absolute;left:-10%;right:-10%;top:26%;padding:12px 14%;background:radial-gradient(#3b62ff 28%,transparent 30%) 0 0/9px 9px,#2447e8;color:var(--pp);border:solid var(--lm);border-width:5px 0;box-shadow:0 0 0 5px var(--nv);z-index:6}.cut.foe{background:var(--nv);text-align:right}.cut b{display:block;font-size:36px;line-height:42px;color:var(--lm);text-shadow:3px 3px 0 var(--nv)}
+.ty{font-style:normal;color:#fff;padding:0 5px}.dt{padding:1px 4px}.dt>span{float:right}
+.st5{display:grid;grid-template-columns:repeat(5,1fr);text-align:center}.st5 b{display:block;color:var(--lm)}
+.mv4{display:grid;grid-template-columns:1fr 1fr;gap:4px}.mv4 .bt{display:grid;grid-template-columns:auto 1fr;gap:1px 5px;padding:3px 12px}.sw{min-height:38px;text-align:center!important;font-weight:700}
+.sheetrow{display:grid;gap:5px}.fd{padding:4px 6px;border-bottom:1px solid #4a56a0}.fd:last-child{border:0}.fd span{display:block}
+.rh{display:flex;gap:14px;align-items:center;padding:2px 6px}
+.rl{display:grid;gap:3px;padding:2px 6px}.rl>div{display:grid;grid-template-columns:78px 1fr 62px 36px;gap:6px;align-items:center;white-space:nowrap}.rl span:not(.bar){text-align:right}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.three .bt{min-height:42px;text-align:center;font-weight:700;padding:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<main id="stage">
+ <canvas id="bg"></canvas><canvas id="fx" aria-hidden="true"></canvas>
+ <section id="title" class="scr"><canvas></canvas><h1 class="rd">단판 승부</h1><div class="lt" aria-hidden="true"></div><nav></nav></section>
+ <section id="select" class="scr" hidden><canvas></canvas><header><button id="back">뒤로</button><b id="ask" aria-live="polite"></b></header><div id="cards"></div><footer><button id="rand">상대 무작위</button><button id="go">승부 시작</button></footer></section>
+ <section id="battle" class="scr" hidden><div id="rain" hidden></div><canvas id="slab"></canvas><div id="field"></div><div id="dim"></div><div id="ui"></div><div id="top"><button class="bt" id="halt" aria-label="일시 정지">Ⅱ</button><button class="bt" id="speed"></button><b id="turn"></b></div><div id="line"><canvas></canvas><p role="log" aria-live="polite"></p><i>▼</i><button class="bt" id="undo">뒤로</button></div><div id="pause" hidden></div></section>
+ <canvas id="wipe" hidden></canvas>
+</main>
+<div id="boot">불러오는 중</div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="sound.js"></script>
+<script src="skin.js"></script>
+<script src="ui.js"></script>
+</body></html>

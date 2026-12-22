@@ -1,0 +1,473 @@
+/* ===================================================================
+   ui.js — 화면 흐름과 입력. 타이틀 → 캐릭터 선택 → 대결 컷 → 전투 → 결과
+   - 전투 중에는 engine.js가 준 사건을 하나씩 연출하고(show), 사람 입력을 행동으로 바꿔 돌려줌.
+   - 모든 화면은 고정 논리 크기(W×H, 가로형 560×300 기준 / 세로형 320×560 기준)로 그리고 fit()이 통째로 확대함.
+   - 버튼은 진짜 <button>이고 글자는 스크린 리더용으로 남겨 둠. 보이는 모양은 skin()이 버튼 안 캔버스에 그림.
+   - 도트 그림은 정수 배율일 때만 또렷하므로 확대 배율을 건드릴 때는 fit()의 dev 계산을 같이 볼 것.
+   =================================================================== */
+{
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html!=null) e.innerHTML = html; return e; };
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- 설정 ---------- */
+const opt = {fast:false, sound:true, shake:!still, motion:!still};
+try { Object.assign(opt, JSON.parse(localStorage.getItem('duel-opt')||'{}')); } catch {}
+const saveOpt = () => { try { localStorage.setItem('duel-opt', JSON.stringify(opt)); } catch {} };
+const OPTS = [['sound','소리'],['shake','흔들림'],['motion','배경 움직임']]; SFX.on = () => opt.sound; BGM.on = () => opt.sound;
+
+/* ---------- 화면 크기: 창을 가득 채우고, 가로형·세로형 배치를 고름 ---------- */
+let W = 560, H = 300, wide = true;
+let dev = 1;   // 그림 한 칸 = 기기 화소 dev 칸(정수)
+function fit() {
+  const vw = innerWidth, vh = innerHeight; wide = vw/vh > 1.15;
+  const dpr = devicePixelRatio || 1; let s = Math.min(vw/(wide?560:320), vh/(wide?300:560)); if (s>=2) s = Math.floor(s*2)/2;
+  // 계단 현상 방지: 그림 한 칸이 기기 화소 정수 칸에 딱 떨어지도록 배율을 내림
+  if (s*dpr >= 1) s = Math.floor(s*dpr+1e-6)/dpr; dev = Math.round(s*dpr); SK.setR(dev);
+  W = Math.ceil(vw/s); H = Math.ceil(vh/s); const st = $('#stage'); st.style.cssText = `width:${W}px;height:${H}px;transform:scale(${s})`; st.classList.toggle('tall', H>480); st.classList.toggle('port', !wide);
+  if (V) { scenery(); place(); redraw && redraw(); } if (repaint) repaint();
+}
+let repaint = null;      // 타이틀·선택 화면을 창 크기에 맞춰 다시 그리기
+/* 배경 움직임(입자·빛 깜빡임): 전투 화면에서만 돌림. 설정의 '배경 움직임'이나 움직임 줄이기면 끔 */
+setInterval(() => { const cv = $('#fx'); if (!cv) return; $('#stage').classList.toggle('calm', !opt.motion); if (!opt.motion || $('#battle').hidden) { if (cv.width) cv.width = 0; return; } SK.fxStep(cv); }, 83);
+const scenery = (dx = 0) => SK.place($('#bg'), W, H, placeOf(B.sides[1][0].trainer), Math.round(H*(wide?.74:.44)), dx);
+/* 전투 들어갈 때: 깊이 지도대로 가까운 곳만 옆에서 제자리로 미끄러져 들어옴(먼 곳은 고정) */
+const slide = () => { if (!opt.motion) return; const id = runId; tween(1300, t => { if (id===runId && !$('#battle').hidden) scenery(22*(1-t)**3); }); };
+let V = null, redraw = null, focusKey = null, phase = null, T = null;
+addEventListener('resize', fit);
+
+/* ---------- 입력 기다리기 ---------- */
+let skip = null, runId = 0, paused = null, unpause = null;      // skip: 대사 넘기기
+/* 모든 기다림은 여기를 지남. 일시 정지 중이면 풀릴 때까지, 이미 나간 판이면 영원히 멈춤(남은 연출이 새 판을 건드리지 않게) */
+const gate = async id => { while (paused) await paused; if (id!==runId) await new Promise(() => {}); };
+const rate = () => opt.fast ? .5 : 1;
+const wait = async ms => { const id = runId; await new Promise(r => { const t = setTimeout(done, ms*rate()); function done(){ clearTimeout(t); skip = null; r(); } skip = done; }); await gate(id); };
+const pause = async ms => { const id = runId; await new Promise(r => setTimeout(r, ms*rate())); await gate(id); };   // 넘길 수 없는 짧은 연출
+$('#battle').addEventListener('click', ev => { if (skip && !paused && !ev.target.closest('button')) skip(); });
+let cancel = null;
+function buttons() { return [...document.querySelectorAll(paused ? '#pause button' : '.scr:not([hidden]) button:not(#top *)')].filter(b => b.offsetParent); }
+addEventListener('keydown', e => {
+  if (e.key==='Escape' || e.key==='Backspace') { e.preventDefault(); if (paused) resume(); else if (cancel) cancel(); else if (e.key==='Escape') pauseGame(); return; }
+  if (e.key==='p' && B && !paused) return pauseGame();
+  if (skip && !paused && document.activeElement.tagName!=='BUTTON' && ['Enter',' ','z'].includes(e.key)) { e.preventDefault(); if (!e.repeat) skip(); return; }
+  const d = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]; if (!d) return;
+  e.preventDefault(); const bs = buttons(); if (!bs.length) return;
+  const cur = document.activeElement; if (!bs.includes(cur)) return bs[0].focus();
+  const c = r => [r.x+r.width/2, r.y+r.height/2], [x,y] = c(cur.getBoundingClientRect()); let best, bv = 1e9;
+  for (const b of bs) { if (b===cur) continue; const [u,v] = c(b.getBoundingClientRect()), a = (u-x)*d[0]+(v-y)*d[1], o = Math.abs((u-x)*d[1])+Math.abs((v-y)*d[0]); if (a>2 && a+o*2<bv) { bv = a+o*2; best = b; } }
+  if (best) { best.focus(); SFX.move(); }
+});
+let keyMode = false; addEventListener('keydown', () => keyMode = true, true); addEventListener('pointerdown', () => keyMode = false, true);
+const focusFirst = root => { const b = root.querySelector('button:not([aria-disabled=true])'); if (b && keyMode) b.focus(); };
+const show = id => { for (const s of document.querySelectorAll('.scr')) s.hidden = s.id!==id; };
+/* 화면 전환: 판이 덮고 → 화면을 바꾸고 → 판이 빠짐 */
+let wiping = false;
+const tween = (ms, f) => still ? (f(1), Promise.resolve()) : new Promise(r => { const t0 = performance.now(); const go = () => { const t = Math.min(1,(performance.now()-t0)/ms); f(t); t<1 ? requestAnimationFrame(go) : r(); }; go(); });
+async function wipe(f) {
+  if (wiping) return; if (still) return f(); wiping = true; const w = $('#wipe'); w.hidden = false; SFX.wipe(); const d = a => t => SK.on(w,W,H,() => SK.B.wipe(W,H,a+t));
+  await tween(300,d(0)); f(); await tween(340,d(1)); w.hidden = true; wiping = false;
+}
+/* ---------- 종이 판 버튼 ----------
+   글자는 스크린 리더용으로 남기고(투명), 보이는 모양은 버튼 안 캔버스에 그림. 묶음(grp)마다 하나가 '고른 판'으로 튀어나옴.
+   draw(x,y,w,h,q,o): q=지금 고른 판인지, o=눌 수 없는 판인지 */
+const L = 16, TP = 12;      // 판 바깥 여백(왼쪽·위)
+function skin(b, w, h, draw, group, cur) {
+  const c = document.createElement('canvas'); c.className = 'sk'; c.style.cssText = `left:${-L}px;top:${-TP}px`; b.append(c); b.classList.add('skd');
+  b.paint = () => { const q = group && group.cur===b, press = b.matches(':active'), o = b.getAttribute('aria-disabled')==='true'; c.style.transform = q && !press ? 'translateX(-8px)' : press ? 'translateX(4px)' : ''; SK.on(c, w+L+28, h+TP*2, () => draw(L, TP, w, h, q, o)); };
+  const pickMe = () => { if (group && group.cur!==b) { const p = group.cur; group.cur = b; if (p && p.isConnected) p.paint(); if (!still) c.animate([{translate:'10px 0'},{translate:'0 0'}],{duration:130,easing:'cubic-bezier(.2,1.6,.5,1)'}); if (group.on) group.on(b); } b.paint(); };
+  b.addEventListener('pointerenter',pickMe); b.addEventListener('focus',pickMe); for (const e of ['pointerdown','pointerup','pointerleave']) b.addEventListener(e,() => setTimeout(b.paint)); if (cur && group) group.cur = b; b.paint(); return b;
+}
+const label = (s, z) => (x,y,w,h,q,o) => { SK.B.plate(x,y,w,h,q,o); SK.text(s,x+h*.28+8,y+h/2-6*z,q?INK.lm:o?INK.offt:INK.nv,{s:z,kx:.2}); if (q && h>28) SK.poly(SK.star(x+w-h*.3,y+h/2,h*.3,4,.35,.4),INK.lm); };
+
+/* ---------- 포켓몬 그림: 그림 파일이 없으면 타입 색 표식(SK.B.token)으로 대신함 ---------- */
+const grad = m => { const c = m.types.map(t => TYPES[t][1]); return `linear-gradient(135deg,${c[0]} 50%,${c[1]||c[0]} 50%)`; };
+const sex = m => m.g ? `<i class="sx ${m.g}">${m.g==='f'?'♀':'♂'}</i>` : '', star = m => m.shiny ? '<i class="sx s">★</i>' : '';
+const dot = m => `<span class="dot" style="background:${grad(m)}"></span>`;
+/* 그림 파일 이름: 폼은 FORM_DEX 번호로, 암컷은 female/, 이로치는 shiny/ 폴더 */
+const spriteK = (s, back) => Math.min(3, Math.max(1, back ? Math.round(s*2.4/96) : Math.ceil(s*1.7/96)));
+const FORM_DEX = {681:10026, 774:10136, 746:10127, 648:10018};
+const spriteKey = m => ((m.busted && m.dex===778) ? 10143 : (m.alt && FORM_DEX[m.dex]) || m.dex) + (m.g==='f'?'f':'') + (m.shiny?'s':'');
+/* 선택 화면 스티커: 흰 테두리를 두른 앞모습(assets/stickers). 처음 부르면 불러오고, 다 오면 then으로 다시 그림 */
+const stickerC = {};
+function sticker(m, then) { if (!CONFIG.spriteDir) return null; const key = spriteKey(m); const c = stickerC[key]; if (c) return c.ok ? c.im : (c.wait.push(then), null);
+  const im = new Image(), e = stickerC[key] = {im, ok:false, wait:[then]}; im.onload = () => { e.ok = true; e.wait.forEach(f => f && f()); e.wait = []; }; im.onerror = () => { e.bad = true; e.wait.forEach(f => f && f()); e.wait = []; }; im.src = `assets/stickers/${key}.png`; return null; }
+/* 스티커 파일이 없을 때(공개 저장소처럼 그림 폴더를 뺀 경우) true. 그러면 타입 색 표식으로 대신함 */
+const stickerBad = m => !!(stickerC[spriteKey(m)]||{}).bad;
+function sprite(m, back, size) {
+  const d = el('div','sp'), c = document.createElement('canvas'); d.append(c); d.fit = s => { s = Math.round(s); SK.on(c,s,s,() => SK.B.token(m,s/2.62,s/2-1,s/2-1)); }; d.fit(size||88);
+  if (CONFIG.spriteDir) { const i = new Image(); i.alt = m.name; const dl = (Math.random()*1.6).toFixed(2), fit = s => { const k = spriteK(s, back); i.style.cssText = `position:absolute;left:50%;bottom:${-10*k}px;width:${96*k}px;height:${96*k}px;transform:translateX(-50%);--k:${k};animation-delay:-${dl}s;animation-duration:${back?1.8:1.5}s`; }; i.onload = () => { d.replaceChildren(i); d.fit = fit; fit(size||88); }; i.src = `${CONFIG.spriteDir}/${back?'back':'front'}/${spriteKey(m)}.png`; }
+  return d;
+}
+
+/* ---------- 타이틀 ---------- */
+let mode = 1, lastPick = null, B = null, log;
+function title() {
+  BGM.play('title');
+  cancel = null; show('title'); const n = $('#title nav'), g = {}; let first = true;
+  const lab = () => `소리 ${opt.sound?'켜짐':'꺼짐'}`, items = [['1대1','go',() => wipe(() => pick(1))],['2대2','',() => wipe(() => pick(2))],[lab,'set',b => { opt.sound = !opt.sound; saveOpt(); draw(); }]];
+  const draw = () => { const at = g.cur ? [...n.children].indexOf(g.cur) : 0; n.innerHTML = ''; items.forEach(([s,c,f],i) => { const t = typeof s==='function'?s():s, z = wide?[3,3,2][i]:[3,3,2][i], w = wide?[Math.min(230,W*.36),Math.min(206,W*.32),150][i]:[W*.66,W*.58,150][i], h = wide?[54,44,32][i]:[54,48,40][i]; const b = el('button','pl '+c,`<span>${t}</span>`); b.style.cssText = `width:${w}px;height:${h}px;margin-right:${wide?i*21:i*14}px`; b.onclick = () => { SFX.ok(); f(b); }; n.append(b); skin(b,w,h,label(t,z),g,i===at);
+      if (first && !still) b.animate([{translate:'120% 0'},{translate:'0 0'}],{duration:260,delay:160+i*60,easing:'cubic-bezier(.2,1.2,.4,1)',fill:'backwards'}); }); };
+  const art = () => { const cv = $('#title canvas'); SK.on(cv,W,H,() => { SK.pic([[0,0],[W,0],[W,H],[0,H]],'city',W*.72,H*.34); const x1 = wide?W*.64:W*1.3, x2 = wide?W*.41:W*1.0, hh = wide?H:H*.60, p = wide ? [[0,0],[x1+12,0],[x2+12,H],[0,H]] : [[0,0],[W,0],[W,hh-46],[0,hh+10]]; p.inner = wide ? [[0,0],[x1,0],[x2,H],[0,H]] : [[0,0],[W,0],[W,hh-58],[0,hh-4]]; SK.B.slab(p,INK.cb,H*.12,42,INK.cb2);
+      const by = wide?H*.83:hh-30; SK.poly([[0,by],[W,by-(wide?H*.24:52)],[W,by-(wide?H*.18:40)],[0,by+(wide?H*.085:14)]],INK.lm); });
+    const l = $('#title .lt'), z = Math.max(4,Math.min(wide?8:7,Math.floor(Math.min(wide?W*.40:W*.62,(wide?H:hh2())*.72)/27))); l.innerHTML = ''; [['단판',0],['승부',2]].forEach(([s,seed],i) => { const c = document.createElement('canvas'), w = SK.lettersW(s,z)+30, h = 12*z+z*3+44; SK.on(c,w,h,() => SK.letters(s,8,z*2+10,z,seed)); c.style.cssText = `left:${(wide?W*.045:W*.10)+i*z*7}px;top:${(wide?H*.055:50)+i*(13.5*z+8)}px`; l.append(c); if (first && !still) c.animate([{translate:'-120% 0'},{translate:'0 0'}],{duration:320,delay:60+i*110,easing:'cubic-bezier(.2,1.3,.4,1)',fill:'backwards'}); }); };
+  const hh2 = () => H*.60; repaint = () => { art(); draw(); first = false; }; repaint(); focusFirst(n);
+}
+
+/* ---------- 캐릭터 선택 ----------
+   카드를 누르면 빈 자리부터 채우고, 고른 카드를 다시 누르면 취소함.
+   slots: 1대1 [나, 상대] / 2대2 [나, 파트너, 상대1, 상대2]. 앞을 비워도 뒤가 당겨지지 않음(파트너가 저절로 '나'가 되면 헷갈림). */
+let slots = [], lastFoes = '';
+/* 선택 화면 뒤 배경을 흐리고 어둡게 함. 카드·이름판이 먼저 읽히게 하려는 것. 캔버스 픽셀 단위로 처리하므로 기기 배율(R)만큼 흐림 폭을 키움 */
+const soften = c => { const k = c.canvas.width/W; c.save(); c.setTransform(1,0,0,1,0,0); c.filter = `blur(${Math.round(2*k)}px)`; c.drawImage(c.canvas,0,0); c.filter = 'none'; c.fillStyle = 'rgba(10,14,46,.45)'; c.fillRect(0,0,c.canvas.width,c.canvas.height); c.restore(); };
+/* 상대 자리 채우기. 2대2는 같은 소속 둘을 먼저 찾고(사용자 요청), 없으면 아무나. 짝이 여럿이면 직전과 다른 짝이 나오게 함 */
+function foePick(left, s, half) {
+  const g = id => TRAINERS.find(t => t.id===id).group, rnd = a => a[Math.floor(Math.random()*a.length)], fixed = s.slice(half).find(Boolean);
+  if (s.length-half===1) { const o = left.filter(i => i!==lastFoes); s[half] = rnd(o.length?o:left); lastFoes = s[half]; return; }
+  if (fixed) { const same = left.filter(i => g(i)===g(fixed)); s[s.indexOf(null,half)] = rnd(same.length?same:left); return; }
+  const pairs = left.flatMap((a,i) => left.slice(i+1).filter(b => g(a)===g(b)).map(b => [a,b])), all = pairs.length ? pairs : left.flatMap((a,i) => left.slice(i+1).map(b => [a,b])), fresh = all.filter(p => p.slice().sort().join()!==lastFoes), p = rnd(fresh.length?fresh:all);
+  lastFoes = p.slice().sort().join(); if (Math.random()<.5) p.reverse(); s[half] = p[0]; s[half+1] = p[1];
+}
+/* 대사 고르기. 특정 상대에게 하는 말(to)이 있으면 그걸 먼저 쓰고, 여러 개 적어 두면 무작위로 하나 */
+function lineOf(t, k, others = []) { const l = t.lines||{}, hit = others.map(o => l.to && l.to[o.id] && l.to[o.id][k]).find(Boolean), v = hit || l[k]; return Array.isArray(v) ? v[Math.floor(Math.random()*v.length)] : v || ''; }
+function pick(m, keep) {
+  mode = m; show('select'); if (!keep) slots = Array(m===1?2:4).fill(null);
+  const names = m===1 ? ['나','상대'] : ['나','파트너','상대 1','상대 2'], half = slots.length/2;
+  cancel = $('#back').onclick = () => { SFX.no(); cancel = null; wipe(title); };
+  const box = $('#cards'); let rolling = false; const grp = {on:b => info(TRAINERS.find(t => t.id===b.dataset.id))};
+  const pool = TRAINERS.filter(t => m===2 || t.only!=='double');      // 2대2 전용 캐릭터(only:'double')는 1대1에서 숨김
+  const showPick = {};
+  const info = t => { const cv = $('#select>canvas'), n = t.party; SK.on(cv,W,H,() => { SK.pic([[0,0],[W,0],[W,H],[0,H]],placeOf(t),W*.8,H*.4); soften(SK.G.c);
+    const R = wide?W*.56:W, x2 = wide?W*.40:W, h = wide?H:Math.max(158,H*.37), a = wide?[[0,0],[R,0],[x2,H],[0,H]]:[[0,0],[W,0],[W,h-26],[0,h]], yb = wide?H*.40:h*.44; SK.poly(SK.move(a,wide?12:0,wide?0:10),INK.nv); SK.poly(SK.move(a,wide?6:0,wide?0:5),INK.lm); SK.pic(a,placeOf(t),wide?W*.24:W*.5,wide?H*.24:h*.3);
+    const e = y => wide?R+(x2-R)*y/H:W, lo = wide?[[0,yb+24],[e(yb-6),yb-6],[x2,H],[0,H]]:[[0,yb+14],[W,yb-10],[W,h-26],[0,h]]; SK.poly(lo,INK.nv); SK.poly(lo,'#24308a',SK.dots(9,(x,y) => (y-yb)/(wide?46:60)));
+    const z = SK.lettersFit(t.name,wide?W*.38:W*.52,wide?(H>330?5:4):3), y = yb-(wide?z*4:z*3); SK.letters(t.name,wide?18:12,y,z); const y2 = y+12*z+(wide?24:16), pt = PLACES[placeOf(t)][0];
+    SK.text(t.group,18,y2,INK.lm,{kx:.2}); if (wide) SK.text(pt,18,y2+17,INK.pp,{f:'r',kx:.2}); const c0 = 18, cw = wide?Math.min(116,W*.18):Math.floor((W-24)/3), cn = wide?2:3, y3 = wide?y2+40:y2+20;
+    n.forEach((q,i) => { const s = SPECIES[q.sp], X = c0+(i%cn)*cw, Y = y3+Math.floor(i/cn)*(wide?19:18); SK.poly(SK.par(X-3,Y-2,16,15),SK.tcol(s.types[0])); SK.icon(s.types[0],X+7,Y+5.5,1,INK.pp); SK.text(s.name+(q.shiny?'★':''),X+18,Y,q.shiny?INK.lm:INK.pp,{f:'r'}); });
+    // 엔트리 중 하나를 무작위로 골라 판 오른쪽에 스티커로 붙임. 캐릭터마다 이 화면에 있는 동안은 고정(showPick)
+    const q = n[showPick[t.id] ??= Math.floor(Math.random()*n.length)], sp = SPECIES[q.sp], im = sticker({dex:sp.dex,g:q.g,shiny:q.shiny}, () => { if (box.dataset.t===t.id) info(t); });
+    if (im) { const room = wide ? Math.min(H*.5, e(yb)-c0-SK.lettersW(t.name,z)-30) : Math.min(h*.62, W*.4), zz = Math.max(1, Math.min(2, Math.floor(room/Math.max(im.width,im.height*.9)))), iw = im.width*zz, ih = im.height*zz,
+        bx = Math.round(wide ? e(y2)-iw-16 : W-iw-12), by = Math.round((wide ? y2+14 : y3-4)-ih); SK.G.c.imageSmoothingEnabled = false; SK.G.c.drawImage(im, bx, Math.max(wide?34:40, by), iw, ih); }
+    else if (stickerBad({dex:sp.dex,g:q.g,shiny:q.shiny})) { const r = wide?20:18; SK.B.token({types:sp.types}, r, Math.round(wide ? e(y2)-r*1.2-10 : W-r*1.3-12), Math.round(Math.max(wide?34:40, (wide ? y2-20 : y3-4)-r*2.4)+r*1.2)); } }); box.dataset.t = t.id; };
+  let tab = '전체';
+  /* 트레이너의 주/보조 타입: 직접 적은 types가 있으면 그것, 없으면 엔트리에서 많이 나온 순(포켓몬의 첫 타입 2점, 둘째 1점) */
+  const trainerTypes = t => { if (t.types) return t.types; const n = {}; for (const m of t.party) SPECIES[m.sp].types.forEach((ty,i) => n[ty] = (n[ty]||0)+(i?1:2)); return Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,2); };
+  const wrapW = (s,max,o) => { const out = []; let cur = ''; for (const wd of s.split(' ')) { const nx = cur?cur+' '+wd:wd; if (cur && SK.width(nx,o)>max) { out.push(cur); cur = wd; } else cur = nx; } if (cur) out.push(cur); return out; };
+  const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f'};
+  /* 넘길 것이 더 있으면 탭은 오른쪽, 카드는 아래쪽을 흐리게 해서 알려 줌. 마우스 휠로 탭을 옆으로 넘김 */
+  const edges = () => { const tb = $('#tabs'), cd = box; if (!tb) return; const f = () => { tb.classList.toggle('more', tb.scrollLeft+tb.clientWidth < tb.scrollWidth-2); cd.classList.toggle('more', cd.scrollTop+cd.clientHeight < cd.scrollHeight-2); };
+    tb.onscroll = cd.onscroll = f; tb.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tb.scrollLeft += e.deltaY; e.preventDefault(); } }; const s = tb.querySelector('[aria-selected=true]'); if (s) s.scrollIntoView({inline:'nearest', block:'nearest'}); f(); };
+  const build = () => { requestAnimationFrame(edges); box.innerHTML = ''; const cols = 2, cw = wide ? Math.floor((W*.58-56)/cols) : Math.floor((W-40)/cols), ch = wide ? 76 : 84;
+  box.style.gridTemplateColumns = `repeat(${cols},${cw}px)`;
+  // 소속 탭
+  let tabs = $('#tabs'); if (!tabs) { tabs = el('div',''); tabs.id = 'tabs'; tabs.setAttribute('role','tablist'); $('#select').insertBefore(tabs, box); }
+  const groups = ['전체', ...new Set(pool.map(t => t.group))]; tabs.innerHTML = '';
+  for (const g of groups) { const b = el('button','bt tab', g); if (GROUP_COL[g]) b.style.setProperty('--gc', GROUP_COL[g]); b.setAttribute('role','tab'); b.setAttribute('aria-selected', g===tab); b.onclick = () => { tab = g; SFX.move(); for (const x of tabs.children) x.setAttribute('aria-selected', x.textContent===tab); for (const c of box.children) c.hidden = tab!=='전체' && c.dataset.g!==tab; }; tabs.append(b); }
+  pool.forEach((t,i) => {
+    const b = el('button','card tile', `<b>${t.name}</b><small>${t.group}</small><span class="tag"></span>`); b.dataset.id = t.id; b.dataset.g = t.group; b.hidden = tab!=='전체' && t.group!==tab; b.style.cssText = `width:${cw}px;height:${ch}px`; b.setAttribute('aria-description', t.party.map(p => SPECIES[p.sp].name).join(', '));
+    b.onclick = () => { if (rolling) return; const at = slots.indexOf(t.id), free = slots.indexOf(null);
+      if (at>=0) { slots[at] = null; SFX.no(); } else if (free<0) return SFX.no(); else { slots[free] = t.id; SFX.pick(); if (!still) b.animate([{translate:'0 0'},{translate:'0 -6px'},{translate:'0 0'}],{duration:200,easing:'ease-out'}); } draw(); };
+    const m0 = t.party[0], s0 = SPECIES[m0.sp];
+    box.append(b); skin(b,cw,ch,(x,y,w,h,q) => { const at = slots.indexOf(t.id), c = at<0?null:at<half?INK.sk:INK.rd, P = SK.par(x,y,w,h), gc = GROUP_COL[t.group]||INK.pp;
+      // 자격증 카드: 크림색 바탕, 왼쪽 위 소속 색 태그, 이름+별명, 소개(최대 세 줄), 오른쪽 타입 스티커, 바코드(id로 무늬 고정), 고르면 도장
+      const X0 = x, X1 = x+w+Math.round(h*.28)-27, cw2 = X1-X0, R = (a,b,c2,d) => [[a,b],[a+c2,b],[a+c2,b+d],[a,b+d]], no = String(pool.indexOf(t)+1).padStart(2,'0'), g = SK.G.c;
+      if (q) SK.poly(R(X0-3,y-3,cw2+6,h+6),INK.lm); SK.poly(R(X0+3,y+3,cw2,h),INK.nv); SK.poly(R(X0,y,cw2,h),q?'#fffbe8':'#f1ead6');
+      SK.poly(R(X0+6,y+5,14,5),gc); const f1 = wide?9:10.5, f2 = wide?10:11.5, f3 = wide?9.5:11, lh = wide?12:13; SK.text('TRAINER', X0+24, y+2, '#7a725f', {f:'b', fs:f1}); SK.text('No.'+no, X1-5, y+2, '#7a725f', {a:1, f:'r', fs:f1}); SK.poly(R(X0+5,y+14,cw2-10,1),'#cfc4a8');
+      SK.text(t.name, X0+6, y+17, INK.nv); SK.text(t.alias||'별명', X0+10+SK.width(t.name), y+20, t.alias?'#5b6390':'#bdb39a', {f:'r', fs:f2});
+      const tt = trainerTypes(t); if (tt[1]) SK.B.token({types:[tt[1]]}, 9, X1-40, y+38); SK.B.token({types:[tt[0]]}, 12, X1-22, y+30);
+      const lines = wrapW(t.desc||'', cw2-58, {f:'r', fs:f3}).slice(0,3); lines.forEach((s,k) => SK.text(s, X0+6, y+35+k*lh, '#4a5280', {f:'r', fs:f3}));
+      let bx = X1-34, sd = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7); const by = y+h-10; while (bx < X1-6) { sd = sd*1103515245+12345>>>0; const bw = 1+(sd>>>16)%2; SK.poly(R(bx,by,bw,7),INK.nv); bx += bw+1+(sd>>>20)%2; }
+      if (c) { const s = names[at], sc = c===INK.sk?'#2b6fd6':'#e0304f', sw = SK.width(s)+10, sx = X1-sw-6, sy = y+h-22; g.save(); g.globalAlpha = .82; SK.poly(R(sx,sy,sw,17),sc); SK.poly(R(sx+1,sy+1,sw-2,15),'#f1ead6'); SK.poly(R(sx+2,sy+2,sw-4,13),sc); g.restore(); SK.text(s, sx+sw/2, sy+2, '#fff', {a:.5}); } }, grp, (box.dataset.t||pool[0].id)===t.id);
+  }); if (!grp.cur) { grp.cur = box.firstChild; box.firstChild.paint(); } info(TRAINERS.find(t => t.id===grp.cur.dataset.id));
+  for (const [id,s0] of [['back','뒤로'],['rand','상대 무작위'],['go','승부 시작']]) { const b = $('#'+id), lab = () => id==='rand' ? randLabel() : s0, s = s0, w = id==='back'?64:wide?Math.min(130,W*.215):W*.42, h = id==='back'?26:wide?34:42; b.innerHTML = `<span>${s}</span>`; b.style.width = w+'px'; b.style.height = h+'px'; const g = {}; skin(b,w,h,(x,y,w,h,q,o) => { const go = id==='go'&&!o; if (go) { SK.poly(SK.move(SK.par(x,y,w,h),4,4),INK.nv); SK.poly(SK.par(x,y,w,h),q?INK.lm:INK.rd); } else SK.B.plate(x,y,w,h,q&&!o,o); SK.text(lab(),x+w/2+h*.14,y+h/2-6,go?INK.nv:q&&!o?INK.lm:o?INK.offt:INK.nv,{a:.5,kx:.2}); },g); b.onpointerleave = b.onblur = () => { g.cur = null; b.paint(); }; } };
+  const draw = () => {
+    for (const b of box.children) { const i = slots.indexOf(b.dataset.id); b.dataset.s = i<0?'':i<half?'us':'foe'; b.setAttribute('aria-pressed',i>=0); b.querySelector('.tag').textContent = i<0?'':names[i]; b.paint(); }
+    const free = slots.indexOf(null); $('#ask').textContent = free<0 ? '준비 완료! 이름을 다시 누르면 취소돼요.' : m===1 ? (free?'상대는 누구?':'누구로 할까?') : free ? `${names[free]}${['','는','은','는'][free]} 누구?` : '누구로 할까?';
+    const rl = randLabel(); $('#rand').firstChild.textContent = rl; $('#rand').setAttribute('aria-disabled', partnerTurn() ? !slots[0] : slots.slice(0,half).includes(null)); $('#go').setAttribute('aria-disabled', free>=0); $('#rand').paint(); $('#go').paint();
+  };
+  // 무작위 버튼: 2대2에서 파트너 자리가 비어 있으면 '파트너 무작위', 아니면 '상대 무작위'
+  const partnerTurn = () => m===2 && !slots[1], randLabel = () => partnerTurn() ? '파트너 무작위' : '상대 무작위';
+  // 카드 위로 하이라이트를 몇 번 돌려 고르는 느낌을 냄(움직임 줄이기 켜면 생략)
+  const roll = async cards => { if (still || !cards.length) return; for (let i=0;i<9;i++) { const c = cards[i%cards.length], o = grp.cur; grp.cur = c; o.paint(); c.paint(); grp.on(c); SFX.move(); await new Promise(r => setTimeout(r,45+i*9)); } };
+  $('#rand').onclick = async () => {
+    if (rolling) return SFX.no();
+    if (partnerTurn()) {                                                    // 2대2에서 '나'만 골랐으면 파트너부터 무작위로 정함
+      if (!slots[0]) return SFX.no(); rolling = true; const left = pool.map(t => t.id).filter(i => !slots.includes(i)), cards = [...box.children].filter(b => left.includes(b.dataset.id));
+      await roll(cards); slots[1] = left[Math.floor(Math.random()*left.length)]; rolling = false; SFX.pick(); if (!$('#select').hidden) draw(); return; }
+    if (slots.slice(0,half).includes(null)) return SFX.no();
+    const one = m===2 && slots.slice(half).filter(Boolean).length===1;      // 상대 한 명만 골라 뒀으면 그 사람은 두고 짝만 정함
+    rolling = true; if (!one) slots.fill(null,half); draw(); const left = pool.map(t => t.id).filter(i => !slots.includes(i)), cards = [...box.children].filter(b => left.includes(b.dataset.id));
+    await roll(cards); foePick(left, slots, half); rolling = false; SFX.pick(); if (!$('#select').hidden) draw();
+  };
+  $('#go').onclick = () => { if (rolling || slots.includes(null)) return SFX.no(); SFX.ok(); cancel = null; repaint = null; lastPick = [slots.slice(0,half), slots.slice(half)]; wipe(() => run(lastPick)); };
+  repaint = () => { build(); draw(); }; repaint(); focusFirst(box);
+}
+
+/* ---------- 배치 ----------
+   평소(phase 없음): 모두 제자리에 섬.
+   명령을 고를 때(cmd): 캐릭터 이름판이 앞에 서고 옆에 명령 4개가 펼쳐짐. 포켓몬은 뒤로 물러남.
+   기술을 고를 때(move): 이름판이 빠지고 내 포켓몬이 앞으로 나와 옆에 기술 4개가 펼쳐짐.
+   rows()가 자리 좌표를 계산함. 화면비별로 값이 달라서 배치를 바꾸면 가로·세로·2대2를 다 찍어 볼 것(look.py) */
+const key = p => `${p.s}${p.k}`, v = p => V[key(p)];
+const LH = () => wide?46:52;                                             // 아래 대사 띠 높이
+const rows = () => { const base = H-LH()-10; if (wide) { const top = Math.max(92,base-(H>340?186:158)); return {top, h:(base-top)}; } const h = Math.min(4*48+30,base-H*.44), top = base-h; return {top, h}; };      // 판 4개가 들어갈 자리
+function spots() {      // [가운데 x, 발 위치 y, 크기, 표 왼쪽 x, 표 위 y, 표 너비]
+  const o = {}, c = phase==='cmd', f = phase==='move', D = B.double, r = rows().top, tw = D?(wide?Math.min(112,W*.18):Math.min(140,W/2-8)):(wide?146:150);
+  if (c || f) {
+    if (wide) { const s = Math.min(D?70:104,r-14), y = Math.max(s+10, CONFIG.spriteDir ? spriteK(s,false)*64+14 : 0, Math.min(r-2,D?92:122));
+      if (!D) o['10'] = [W*.83,y,s,W*.83-s/2-tw-8,Math.max(24,y-s+14),tw];
+      else { o['11'] = [W*.93,y,s,W*.93-s/2-tw,24,tw]; o['10'] = [W*.62,y,s,W*.62-s/2-tw,40,tw]; o['01'] = [10+tw+34,102,Math.min(44,H*.15),10,52,tw]; }
+      const s0 = Math.min(150,H*.42); o['00'] = [W*.19,c?-20:H-50,s0,12,H-53,Math.min(200,W*.31)];
+    } else { const t = slabP().top, s = Math.min(D?64:100,t-(D?84:46)); if (!D) o['10'] = [W*.78,Math.min(t-2,H*.1+s+16),s,W*.78-s/2-tw-6,62,tw]; else { o['10'] = [W*.25,t-1,s,6,62,tw]; o['11'] = [W*.75,t-1,s,W-tw-10,62,tw]; }
+      const q = slabP(), h = q.bot-q.top, s0 = Math.min(D?92:120,h-4); o['00'] = [W*.21,c?-20:q.bot-6,s0,W*.42,q.bot-44,W*.5]; if (D) { o['01'] = [-40,q.bot,40,W*.42,q.top+(h>96?18:8),W*.5]; } }
+  } else if (!D) { o['10'] = wide?[W*.74,H*.80,92]:[W*.72,H*.50,96]; o['00'] = wide?[W*.27,H*.855,112]:[W*.30,H*.78,116]; }
+  else { o['10'] = wide?[W*.60,H*.79,74]:[W*.27,H*.47,72]; o['11'] = wide?[W*.86,H*.82,78]:[W*.75,H*.52,74]; o['00'] = wide?[W*.14,H*.845,88]:[W*.28,H*.76,88]; o['01'] = wide?[W*.38,H*.86,82]:[W*.74,H*.80,80]; }
+  for (const k in o) if (o[k].length<4) { const [x,y,s] = o[k], kk = CONFIG.spriteDir ? spriteK(s, k[0]==='0') : 0, top = kk ? y-kk*60 : y-s; o[k].push(Math.max(8,Math.min(W-tw-14,x-tw/2)),Math.max(wide?26:62,top-36),tw); }
+  return o;
+}
+const slabP = () => { const r = rows().top, bot = r-10, h = Math.min(H>600?150:B.double?108:84,bot*.5); return {top:bot-h, bot}; };
+/* 왼쪽 큰 종이: 명령 때는 이름, 기술 때는 고른 기술의 타입 색 */
+let slabC = null;
+function slab(c) {
+  slabC = c || slabC || INK.cb; const cv = $('#slab'), T0 = B.sides[0][0].trainer, on1 = phase==='cmd'||phase==='move'; cv.toggleAttribute('data-on',on1); if (!on1) return;
+  SK.on(cv,W,H,() => { const cmd = phase==='cmd', col = cmd?INK.cb:slabC; let p;
+    if (wide) { const a = cmd?1:.86; p = [[0,H*.42],[W*.39*a,H*.21],[W*.515*(cmd?1:.91),H],[0,H]]; p.inner = [[0,H*.46],[W*.375*a,H*.255],[W*.487*(cmd?1:.905),H],[0,H]]; SK.B.slab(p,col,H*.42,40,cmd?INK.cb2:null); }
+    else { const q = slabP(); p = [[0,q.top],[W,q.top-14],[W,q.bot-8],[0,q.bot+6]]; p.inner = [[0,q.top+7],[W,q.top-7],[W,q.bot-15],[0,q.bot-1]]; SK.B.slab(p,col,q.top-20,34,cmd?INK.cb2:null); }
+    if (cmd && !T.img) { const q = wide?null:slabP(), mx = wide?W*.41:B.double?W*.38:W*.44, z = SK.lettersFit(T0.name,mx,wide?(H>330?5:4):3); if (wide) { const y = H-103; SK.poly(SK.par(12,y+16,SK.width(T0.group)+26,18),INK.pp); SK.text(T0.group,26,y+19,INK.nv,{kx:.2}); SK.letters(T0.name,20,y-12*z-6,z); } else { const y = (q.top+q.bot)/2-6*z-(q.bot-q.top>96?14:4); SK.letters(T0.name,10,y,z); if (q.bot-q.top>96 && SK.width(T0.group)<W*.42) { SK.text(T0.group,12,y+12*z+22,INK.lm,{kx:.2}); } } } });
+}
+function place() {
+  const o = spots();
+  for (const k in V) { const q = V[k], [fx,fy,sz,tx,ty,tw] = o[k];
+    q.x = Math.round(fx); q.feet = Math.round(fy); q.y = q.feet-sz/2; q.size = q.base = Math.round(sz); q.tagX = Math.round(tx); q.tagY = Math.round(ty); q.tw = Math.round(tw);
+    q.mon.style.left = q.pad.style.left = q.x+'px'; q.mon.style.top = q.feet+'px'; q.pad.style.top = q.feet-3+'px'; q.mon.style.width = q.mon.style.height = q.size+'px'; q.pad.style.width = sz*1.1+'px'; const b = q.mon.firstChild; if (b && b.fit) b.fit(q.size); q.pad.style.opacity = phase && k==='00' ? 0 : 1; q.mon.style.opacity = phase==='cmd' && k==='00' ? 0 : 1;
+    q.info.style.cssText = `width:${q.tw}px;left:${q.tagX}px;top:${q.tagY}px`; tag(q); q.info.querySelector('.pips').style.display = !wide && phase && k==='01' && H<=600 ? 'none' : ''; }
+  if (T.img) T.img.style.cssText = `left:${wide?W*.04:8}px;top:${wide?H*.46:slabP().top}px;height:${wide?H*.4:slabP().bot-slabP().top}px;display:${phase==='cmd'?'block':'none'}`; slab();
+  const l = $('#line'), side = wide && phase; l.style.cssText = `height:${LH()}px;left:${side?Math.round(W*(phase==='cmd'?.49:.445)):0}px`; const w = W-(side?Math.round(W*(phase==='cmd'?.49:.445)):0); SK.on(l.querySelector('canvas'),w,LH(),(w,h) => { SK.poly([[side?14:0,8],[w,2],[w,h],[0,h]],INK.lm); SK.poly([[side?14:0,11],[w,5],[w,h],[0,h]],INK.nv); });
+}
+/* 체력 표 */
+function tag(q) {
+  const cv = q.info.querySelector('.sk'), w = q.tw, h = 34, own = q.p.s===0 && q.p.k===0; SK.on(cv,w+30,h+34,() => { const x = 6, y = 20, p = SK.par(x,y,w-8,h), on = q.info.classList.contains('on'), al = q.p.s===0; SK.poly(SK.move(p,-4,4),al?INK.sk:INK.lm); SK.poly(p,INK.nv); const n = B.slot(q.p).trainer.name, lab = own?'':q.p.s?n:'파트너 '+n;
+    const r = q.max?q.shown/q.max:1, num = q.max ? (q.p.s?Math.ceil(r*100)+'%':String(Math.round(q.shown))) : '', nm = q.info.querySelector('b').textContent, lw0 = lab?SK.width(lab)+30:0, z = SK.width(num,{s:2})+Math.max(SK.width(nm),lw0)<w-34?2:1;
+    if (lab) { const lw = SK.width(lab)+16; SK.poly(SK.par(x+12,y-13,lw,16),al?INK.sk:INK.pp); SK.text(lab,x+22,y-11,INK.nv,{kx:.2}); }
+    SK.text(nm,x+14,y+6,INK.pp,{kx:.2}); SK.text(num,x+w-6,y+(z>1?-3:6),r<=.2?INK.rd:INK.lm,{s:z,a:1,kx:.2,...(z>1?{ol:INK.nv,on:2}:{})}); const bw = w-28; SK.poly(SK.par(x+8,y+h-11,bw,6),'#33418f'); if (q.ghost>q.shown) SK.poly(SK.par(x+8,y+h-11,bw*q.ghost/q.max,6),INK.pp); SK.poly(SK.par(x+8,y+h-11,bw*r,6),r>.5?INK.sk:r>.2?INK.lm:INK.rd); }); }
+function setFocus(k, ph = null) { if (focusKey===k && phase===ph) return; focusKey = k; phase = ph; for (const x in V) V[x].info.classList.toggle('on', x===k); place(); }
+function setup() {
+  const f = $('#field'); f.innerHTML = ''; $('#ui').innerHTML = ''; V = {}; log = []; focusKey = phase = null; scenery();
+  const me = B.sides[0][0].trainer; T = {img:null};
+  if (CONFIG.trainerDir) { const i = new Image(); i.alt = me.name; i.className = 'who'; i.onload = () => { T.img = i; f.append(i); place(); }; i.src = `${CONFIG.trainerDir}/${me.id}_back.png`; }
+  for (const p of B.positions().sort((a,b) => b.s-a.s || a.k-b.k)) {
+    const pad = el('div','pad move'), mon = el('div','mon move');
+    const info = el('div','info move',`<canvas class="sk"></canvas><div class="n rd"><b></b><span class="num"></span></div><span class="pips"></span><span class="st" hidden></span>`); info.hidden = pad.hidden = true;
+    f.append(pad, mon); V[key(p)] = {p, pad, mon, info, max:0, shown:0, ghost:0};
+  }
+  for (const k in V) f.append(V[k].info);
+  place();
+}
+/* 체력: 줄어든 만큼 흰 자국(ghost)이 남았다가 따라옴 */
+function setHp(q, hp) {
+  const from = q.hp==null ? hp : q.shown, g0 = Math.max(q.ghost,from); q.hp = hp; q.info.querySelector('.num').textContent = q.p.s ? Math.ceil(hp/q.max*100)+'%' : `${hp}/${q.max}`; const id = q.tw_ = (q.tw_||0)+1;
+  if (still || from===hp) { q.shown = q.ghost = hp; return tag(q); } const t0 = performance.now();
+  const go = () => { if (q.tw_!==id || !V || !Object.values(V).includes(q)) return; const t = performance.now()-t0, a = Math.min(1,t/220), b = Math.min(1,Math.max(0,(t-340)/320)); q.shown = from+(hp-from)*a; q.ghost = hp>from ? q.shown : g0+(hp-g0)*b; tag(q); if (b<1) requestAnimationFrame(go); }; go();
+}
+function setStatus(q, st) { const e = q.info.querySelector('.st'); e.hidden = !st; if (st) e.textContent = STATUS[st][0]; }
+const pipHtml = party => party.map(m => `<span class="pip ${m.hp>0?'':'x'}"></span>`).join('');
+function setPips(q) { q.info.querySelector('.pips').innerHTML = pipHtml(B.slot(q.p).party); }
+const anim = async (e, kf, o) => { if (still || !e) return; const id = runId; await e.animate(kf, {...o, duration:(o.duration||200)*rate()}).finished.catch(()=>{}); await gate(id); };
+
+function bar(text, back) { const l = $('#line'); l.querySelector('p').textContent = text; l.querySelector('i').hidden = true; const u = $('#undo'); u.hidden = !back; u.onclick = e => { e.stopPropagation(); cancel && cancel(); }; }
+function clear() { $('#ui').innerHTML = ''; redraw = null; cancel = null; }
+async function say(text) {
+  log.push(text); clear(); setFocus(null); bar('', false); const s = $('#line p'), i = $('#line i');
+  if (!opt.fast && !still) { const id = runId; let done = false; for (let n=1; n<=text.length && !done; n+=2) { s.textContent = text.slice(0,n); await gate(id); await new Promise(r => { const t = setTimeout(() => { skip = null; r(); }, 28); skip = () => { clearTimeout(t); skip = null; done = true; r(); }; }); } }
+  s.textContent = text; i.hidden = false; await wait(520+text.length*24);
+}
+function pop(q, text, color, big, size = 1, slow = 1) { const e = el('div','pop',text); e.style.cssText = `left:${q.x}px;top:${q.y-8}px;color:${color};${big?'':'font-size:12px'}`; $('#field').append(e);
+  still ? setTimeout(() => e.remove(), 700) : e.animate([{transform:`translate(-50%,0) scale(.6)`,opacity:0},{transform:`translate(-50%,-70%) scale(${1.15*size})`,opacity:1,offset:.2},{transform:`translate(-50%,-95%) scale(${size})`,opacity:1,offset:.7},{transform:`translate(-50%,-150%) scale(${size})`,opacity:0}], {duration:850*slow*rate(),easing:'ease-out'}).onfinish = () => e.remove(); }
+function burst(q, color, n) { if (still) return; for (let i=0;i<n;i++) { const e = el('div','fx'); e.style.cssText = `left:${q.x}px;top:${q.y}px;background:${color}`; $('#field').append(e); const a = i/n*6.28+Math.random()*.5, d = 24+Math.random()*30;
+  e.animate([{transform:'none'},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(.2)`}], {duration:300+Math.random()*160,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish = () => e.remove(); } }
+
+/* ---------- 때리는 연출 ([통학열차] 방식) ----------
+   ① 눌림(힘 모으기) → ② 길쭉해지며 돌진 → ③ 번쩍+찌그러짐+숫자 → ④ 히트스톱 → ⑤ 튕기며 복귀
+   막타면 전체가 느려지고 화면이 어두워짐. 위력·상성·급소에 따라 3단계로 세짐.
+   돌진(lunge)은 접촉 기술 한 명 대상일 때만. 그 밖에는 제자리에서 번쩍임 */
+const body = q => q.mon.firstChild, SPRING = 'cubic-bezier(.3,1.6,.5,1)';
+const settle = q => { const b = body(q); if (b) b.getAnimations().forEach(a => a.cancel()); };      // 멈춰 둔 모양을 지우고 원래대로
+let atk = null;      // 지금 공격 중인 쪽 {q, type, heavy, lunge}
+const dim = on => $('#dim').style.opacity = on ? .3 : 0;
+async function retreat() {      // ⑤ 공격한 쪽이 제자리로
+  if (!atk) return; const {q,lunge} = atk; atk = null; dim(false);
+  if (lunge) await anim(body(q), [{transform:lunge},{transform:'none'}], {duration:230,easing:SPRING,fill:'forwards'}); settle(q);
+}
+async function attack(e, q) {
+  const t = v(e.to[0]), k = q.size/q.base, wide1 = e.contact && e.to.length===1; atk = {q, type:e.type, heavy:e.pow>=110, lunge:null};
+  await anim(body(q), [{transform:'none'},{transform:'scale(1.16,.76)'}], {duration:atk.heavy?210:140,easing:'ease-out',fill:'forwards'});     // ①
+  if (wide1) { atk.lunge = `translate(${(t.x-q.x)*.6/k}px,${(t.y-q.y)*.6/k}px) scale(.86,1.22)`; q.mon.style.zIndex = 2; await anim(body(q), [{transform:'scale(1.16,.76)'},{transform:atk.lunge}], {duration:85,easing:'ease-in',fill:'forwards'}); q.mon.style.zIndex = ''; }   // ②
+  else {
+    anim(body(q), [{transform:'scale(1.16,.76)'},{transform:'scale(.9,1.16)'},{transform:'none'}], {duration:260,easing:SPRING,fill:'forwards'}); SFX.shot(); if (still) return;
+    const fall = e.cat==='p' && !e.contact && e.type==='rock';   // 스톤샤워·암석봉인: 상대 머리 위에서 돌이 쏟아짐
+    for (const to of e.to) { const o = v(to), n = fall ? 6 : atk.heavy?7:4; for (let i=0;i<n;i++) { const sx = fall ? o.x+((i*37)%5-2)*9 : q.x, sy = fall ? o.y-120-(i%3)*14 : q.y, b = el('div','fx'); b.style.cssText = `left:${sx}px;top:${sy}px;background:${TYPES[e.type][1]}`; b.hidden = true; $('#field').append(b);
+      setTimeout(() => { b.hidden = false; b.animate([{transform:fall?'scale(1.8)':'scale(2)'},{transform:`translate(${o.x-sx}px,${o.y-sy+(i%3-1)*9}px) scale(1.3)`}], {duration:(fall?260:220)*rate(),easing:fall?'cubic-bezier(.5,0,1,.6)':'ease-in'}).onfinish = () => b.remove(); }, i*(fall?55:32)*rate()); } }
+    await pause(300);
+  }
+}
+async function hit(e, q) {
+  const lv = e.eff>1 || e.crit || (atk && atk.heavy) ? 2 : e.eff<1 ? 0 : 1, ko = e.hp<=0, slow = ko ? 2 : 1, a = atk, dx = a ? Math.sign(q.x-a.q.x)*[3,6,10][lv] : 0, dy = a ? Math.sign(q.y-a.q.y)*[2,3,5][lv] : 0, sq = `translate(${dx}px,${dy}px) scale(${[1.05,1.12,1.2][lv]},${[.95,.84,.74][lv]})`;
+  if (ko) dim(true);
+  anim(body(q), [{filter:'brightness(3) saturate(0)'},{filter:'none'}], {duration:170*slow});                                                  // ③
+  anim(body(q), [{transform:'none'},{transform:sq}], {duration:30,fill:'forwards'});
+  setHp(q,e.hp); pop(q, `${e.dmg}${e.crit?'!':''}`, e.crit?'#b06f00':lv===2?'#c0302b':'#222a45', true, lv===2?1.25:1, slow); burst(q, TYPES[a?a.type:'none'][1], [5,10,16][lv]); (ko?SFX.ko:[SFX.weak,SFX.hit,SFX.strong][lv])();
+  if (opt.shake && lv===2) { anim($('#field'), [[0,0],[-6,4],[5,-3],[-2,2],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})), {duration:210}); try { navigator.vibrate && navigator.vibrate(ko?[40,30,80]:40); } catch {} }
+  await pause(e.quick && !ko ? 60 : [70,95,150][lv]+(ko?240:0));                                                                                // ④
+  await anim(body(q), [{transform:sq},{transform:'none'}], {duration:(e.quick?110:200)*slow,easing:SPRING,fill:'forwards'}); settle(q);          // ⑤
+}
+/* 필살기 컷인 대신, 마지막 포켓몬을 낼 때 띠가 지나감(BGM도 last로 바뀜) */
+async function cutIn(p, m) {
+  BGM.play('last');
+  const t = B.slot(p).trainer, talk = lineOf(t,'last',B.sides[1-p.s].map(x => x.trainer)), c = el('div','cut '+(p.s?'foe':''), `<b></b><span></span>`); c.firstChild.textContent = '마지막 포켓몬!'; c.lastChild.textContent = talk ? `${t.name} — “${talk}”` : `${t.name} · ${m.name}`; $('#field').append(c); SFX.cut(); dim(true); bar('', false); const f = p.s ? 1 : -1;
+  await anim(c, [{transform:`translateX(${f*110}%) skewY(-4deg)`},{transform:'translateX(0) skewY(-4deg)'}], {duration:230,easing:'cubic-bezier(.2,1.3,.5,1)',fill:'forwards'}); await wait(1000);
+  await anim(c, [{transform:'translateX(0) skewY(-4deg)'},{transform:`translateX(${-f*120}%) skewY(-4deg)`}], {duration:240,easing:'ease-in',fill:'forwards'}); c.remove(); dim(false);
+}
+const gone = q => { q.mon.replaceChildren(); q.info.hidden = q.pad.hidden = true; };
+async function play(events) {
+  for (const e of events) {
+    const q = e.p && v(e.p); if (!['hit','miss'].includes(e.t) && !(e.t==='guard' && e.block)) await retreat();
+    switch (e.t) {
+      case 'msg': await say(e.text); break;
+      case 'send': {
+        const m = e.look; if (e.last) await cutIn(e.p, m); q.max = m.max; q.hp = null; q.shown = q.ghost = e.hp0; q.tw_ = (q.tw_||0)+1;
+        const s = say(e.text); await pause(220); SFX.send(); q.mon.replaceChildren(sprite(m, !e.p.s, q.size)); q.dex = m.dex; SFX.cry(m.dex); q.info.querySelector('b').textContent = m.name; setStatus(q, e.st0); setHp(q, e.hp0); setPips(q); q.info.hidden = q.pad.hidden = false;
+        burst(q,'#f2b32a',10); anim(body(q), [{transform:'translateY(-60%) scale(.1)'},{transform:'translateY(0) scale(1.2,.72)',offset:.55},{transform:'scale(.92,1.1)',offset:.78},{transform:'none'}], {duration:380,easing:'ease-out'}); await s; break; }
+      case 'look': q.dex = e.look.dex; q.mon.replaceChildren(sprite(e.look, !e.p.s, q.size)); q.info.querySelector('b').textContent = e.look.name; tag(q); SFX.tag(); burst(q,'#4f4038',12); await anim(body(q), [{transform:'scale(1.2)',filter:'brightness(2)'},{transform:'none',filter:'none'}], {duration:300}); break;
+      case 'form': if (q && q.mon.firstChild) { q.mon.replaceChildren(sprite(e.look, !e.p.s, q.size)); burst(q,'#fff4c0',8); await anim(body(q), [{filter:'brightness(2.2)'},{filter:'none'}], {duration:260}); } break;
+      case 'item': pop(q, e.name, '#24733b'); SFX.tag(); await pause(480); break;
+      case 'weather': $('#rain').hidden = !e.rain; if (e.rain) SFX.shot(); await pause(250); break;
+      case 'recall': { const s = say(e.text); await pause(180); await anim(body(q), [{transform:'none'},{transform:'scale(1.15,.8)',offset:.35},{transform:'translateY(-30%) scale(.05)'}], {duration:240,easing:'ease-in',fill:'forwards'}); gone(q); await s; break; }
+      case 'attack': await attack(e, q); break;
+      case 'hit': await hit(e, q); break;
+      case 'miss': { pop(q, e.text||'빗나감', '#5f667c'); if (!e.text) { SFX.dodge(); const d = q.p.k ? 30 : -30; anim(body(q), [{transform:'none',opacity:1},{transform:`translateX(${d}px) skewX(${-d/4}deg)`,opacity:.4,offset:.3},{transform:`translateX(${d}px)`,opacity:.4,offset:.65},{transform:'none',opacity:1}], {duration:620}); } await pause(320); break; }
+      case 'guard': pop(q, '방어', '#2f66c4', true); SFX.guard(); await anim(body(q), [{transform:'none'},{transform:'scale(1.05,.95)'},{transform:'none'}], {duration:200}); break;
+      case 'hp': { const n = Math.abs(e.hp-(q.hp||0)); setHp(q,e.hp); pop(q, (e.up?'+':'')+n, e.up?'#24733b':'#c0302b', true); if (e.up) SFX.heal(); else SFX.weak(); await anim(body(q), e.up ? [{transform:'none'},{transform:'scale(1.12)'},{transform:'none'}] : [{transform:'none'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}], {duration:e.up?340:220,easing:e.up?SPRING:'ease-out'}); await pause(120); break; }
+      case 'ability': pop(q, e.name, '#8a4b00'); SFX.tag(); await pause(520); break;
+      case 'stage': (e.up?SFX.up:SFX.down)(); pop(q, e.up?'▲':'▼', e.up?'#24733b':'#c0302b', true); anim(body(q), [{transform:'none'},{transform:e.up?'scale(.92,1.1)':'scale(1.08,.9)'},{transform:'none'}], {duration:260,easing:SPRING}); break;
+      case 'status': setStatus(q,e.status); if (e.status) SFX.down(); await pause(120); break;
+      case 'faint': SFX.cry(q.dex, .82); setStatus(q,null); setPips(q); await anim(body(q), [{transform:'none',opacity:1},{transform:'scale(1.4,.08)',opacity:.15}], {duration:520,easing:'ease-in',fill:'forwards'}); gone(q); dim(false); await say(e.text); break;
+    }
+  }
+  await retreat();
+}
+
+/* ---------- 메뉴 ---------- */
+/* 비스듬한 판 4개. 고른 판이 앞으로 튀어나오고, 설명은 아래 띠에 나옴 */
+function plates(items) {
+  const u = $('#ui'); u.innerHTML = ''; const cmd = phase==='cmd', {top,h} = rows(), gap = wide?8:10, ra = cmd?[48,36,31,29]:[1,1,1,1], sum = ra.reduce((a,b) => a+b), g = {on:b => { const it = items[[...u.children].indexOf(b.parentNode)]; if (it.tip) bar(it.tip,true); if (it.color) slab(it.color); }}; let y = top;
+  const at = Math.max(0,items.findIndex(i => !i.off));
+  items.forEach((it,i) => { const ph = Math.floor((h-gap*3)*ra[i]/sum), x = Math.round(wide ? W*(cmd?[.52,.498,.478,.458][i]:.56-i*.02) : [26,20,14,8][i]), pw = Math.round(wide ? W*(cmd?[.385,.30,.265,.235][i]:.365) : W-(cmd?[62,92,112,132][i]:64)); const s = el('div','slot'), b = el('button','pl '+(it.cls||''), it.html); s.style.cssText = `left:${x}px;top:${y}px;width:${pw}px;height:${ph}px`; y += ph+gap;
+    if (it.off) b.setAttribute('aria-disabled',true); b.onclick = it.go; s.append(b); u.append(s); skin(b,pw,ph,it.draw,g,i===at);
+    if (!still) s.animate([{transform:'translateX(110%)'},{transform:'none'}], {duration:190,delay:i*35,easing:'cubic-bezier(.2,1,.4,1)',fill:'backwards'}); });
+  g.on(g.cur); return u;
+}
+function sheet(html, w) { const u = $('#ui'); u.innerHTML = ''; const s = el('div','sheet',html); s.style.width = Math.min(W-12,w||360)+'px'; s.style.maxHeight = H-LH()-24+'px'; s.style.bottom = LH()+12+'px'; u.append(s); return s; }
+const esc = f => () => { SFX.no(); f(); };
+const effOf = (mv,q,me) => { if (mv.cat==='x') return null; const e = B.effect(q, B.adapt(me,mv), true); return e===0?['없음','no']:e>1?['굉장','up']:e<1?['별로','no']:null; };
+
+/* 한 자리의 행동을 정함. 'back'이면 앞 자리로 돌아감 */
+function command(p, canBack) { $('#turn').textContent = `턴 ${B.turnNo+1}`; return new Promise(res => {
+  const m = B.mon(p), done = (x,quiet) => { clear(); if (!quiet) SFX.ok(); res(x); };
+  const root = () => { setFocus(key(p),'cmd'); redraw = root; bar(`${m.name}에게 무엇을 시킬까?`, canBack); cancel = canBack ? esc(() => done('back',true)) : null;
+    const P = (html,cls,go) => ({html:`<b>${html}</b>`, cls, go, draw:label(html,cls?3:2)}), u = plates([
+      P('싸우기','big go',() => { SFX.ok(); B.usable(p).length ? moves() : done({p,type:'move',i:-1,target:B.foes(p)[0]}); }), P('포켓몬','',() => { SFX.ok(); party(p, root, idx => done({p,type:'switch',idx})); }),
+      P('정보','',() => { SFX.ok(); field(root); }), P('항복','',() => { SFX.ok(); quit(); })]);
+    focusFirst(u); };
+  const quit = () => { redraw = quit; cancel = esc(root); bar('항복하면 바로 패배합니다. 항복할까요?', true); const s = sheet('<div class="two"><button class="bt">계속 싸우기</button><button class="bt">항복하기</button></div>',300), y = s.querySelectorAll('.bt'); y[0].onclick = root; y[1].onclick = () => done('quit'); focusFirst(s); };
+  const moves = () => { slabC = SK.tcol(B.adapt(m,MOVES[m.moves[0].id]).type); setFocus(key(p),'move'); redraw = moves; cancel = esc(root); bar(`${m.name}의 기술을 골라 주세요.`, true); const foes = B.foes(p);
+    const u = plates(m.moves.map((x,i) => { const mv = B.adapt(m, MOVES[x.id]), why = B.blocked(m,x), off = !!why, ef = why ? [why[0],'no'] : foes.length===1&&!mv.self ? effOf(mv,foes[0],m) : null, col = SK.tcol(mv.type), pw = mv.pow?`위력 ${mv.pow}`:'변화', pp = `${x.pp}/${x.max}`, acc = +mv.acc && mv.acc<100 && mv.desc.length<25 ? `명중 ${mv.acc}%. ` : '';
+      return { cls:'mv', off, color:col, tip: off ? why[1] : acc+mv.desc, html:`<b>${mv.name}</b> ${TYPES[mv.type][0]} ${pw} PP ${pp} ${ef?'효과 '+ef[0]:''}`,
+      draw:(X,Y,w,h,q) => { SK.B.plate(X,Y,w,h,q,off); const s = h*.28; SK.poly(SK.par(X,Y,h+4,h),off?'#5d6594':col); SK.icon(mv.type,X+(h+4)/2+s/2,Y+h/2,h>40?3:2,INK.pp); const tx = X+h+16, R = X+w-6, up = ef&&ef[1]==='up', z = q&&SK.width(mv.name,{s:2})+tx+62+(up?18:0)<R?2:1;
+        SK.text(mv.name,tx,Y+h/2-6*z,q?INK.lm:off?INK.offt:INK.nv,{s:z,kx:.2}); if (q && !off) { const rr = R-(ef?26:0); SK.text(pw,rr+3,Y+h/2-14,INK.pp,{f:'r',a:1,kx:.2}); SK.text(pp,rr,Y+h/2+1,INK.pp,{f:'r',a:1,kx:.2}); if (ef) { const bx = X+w+4, by = Y+h/2; if (up) SK.poly(SK.burst(bx,by,27,20,9),INK.rd); else SK.poly(SK.par(bx-20,by-9,34,18),INK.off); SK.text(ef[0],bx,by-6,up?INK.pp:INK.nv,{a:.5}); } }
+        else { const t = off?why[0]:pp; SK.text(t,R,Y+h/2-6,q?INK.pp:off?INK.offt:INK.nv,{f:'r',a:1,kx:.2}); if (ef && !off) SK.text(ef[0],R-SK.width(t,{f:'r'})-12,Y+h/2-6,ef[1]==='up'?'#c4203c':'#666c92',{a:1,kx:.2}); } },
+      go:() => { if (off) { SFX.no(); return bar(why[1], true); } const ts = B.targets(p,mv); if (ts.length<2) return done({p,type:'move',i,target:ts[0]||null}); SFX.ok(); aim(i,mv,ts); } }; }));
+    focusFirst(u); };
+  const aim = (i,mv,ts) => { redraw = () => aim(i,mv,ts); cancel = esc(moves); bar(`${josa(mv.name,'을/를')} 누구에게 쓸까?`, true); const u = $('#ui'); u.innerHTML = '';
+    for (const t of ts) { const q = v(t), e = effOf(mv,t,m), b = el('button','aim',`<span>${e?'효과 '+e[0]:mv.cat==='x'?'선택':'효과 보통'}</span>`); b.setAttribute('aria-label', `${B.shown(t).name} ${e?e[0]:''}`); b.style.cssText = (() => { const x0 = Math.max(2,Math.min(q.tagX-6,q.x-q.size/2)), x1 = Math.min(W-2,Math.max(q.tagX+q.tw+6,q.x+q.size/2)), y0 = Math.min(q.tagY-16,q.feet-q.size); return `left:${x0}px;top:${y0}px;width:${x1-x0}px;height:${q.feet-y0+16}px`; })(); b.onclick = () => done({p,type:'move',i,target:t}); u.append(b); }
+    focusFirst(u); };
+  root();
+}); }
+function party(p, back, choose) {
+  redraw = () => party(p, back, choose); const sl = B.slot(p); cancel = back ? esc(back) : null; bar(back?'누구로 바꿀까?':`${sl.trainer.name}: 다음 포켓몬을 골라 주세요.`, !!back);
+  const SH = {atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스핏'};
+  const s = sheet(sl.party.map((m,i) => { const out = m.hp<=0, on = i===sl.active&&!out, r = m.hp/m.max, st = Object.entries(m.stages).filter(x => x[1]).map(([k,n]) => SH[k]+(n>0?'+':'')+n).join(' ');
+    return `<button class="bt row" aria-disabled="${out||on}">${dot(m)}<b>${m.name}</b><span class="bar ${r<=.2?'low':r<=.5?'mid':''}"><i style="transform:scaleX(0)"></i><i style="transform:scaleX(${r})"></i></span><span>${out?'쓰러짐':on?(st||'싸우는 중'):(m.status?STATUS[m.status][0]+' ':'')+m.hp+'/'+m.max}</span></button>`; }).join(''), wide?548:360); s.classList.toggle('c2', wide);
+  s.querySelectorAll('.bt').forEach((b,i) => b.onclick = () => { if (!back) return b.getAttribute('aria-disabled')==='true' ? SFX.no() : choose(i); SFX.ok(); detail(p, i, () => party(p, back, choose), choose); }); focusFirst(s);
+  if (back) s.querySelectorAll('.bt').forEach(b => b.setAttribute('aria-disabled', false));
+}
+/* 내 포켓몬 자세히 보기 + 교체 */
+const types = m => typesOf(m).map(t => `<i class="ty" style="background:${TYPES[t][1]}">${TYPES[t][0]}</i>`).join('');
+const NM = {atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스피드'};
+function detail(p, i, back, choose) {
+  redraw = () => detail(p, i, back, choose); cancel = esc(back); const m = B.slot(p).party[i], out = m.hp<=0, on = i===B.slot(p).active, [ab,abt] = ABILITIES[m.ability]; bar(m.item ? `${ITEMS[m.item][0]}: ${ITEMS[m.item][1]}` : `${ab}: ${abt}`, true);
+  const s = sheet(`<div class="dt"><b>${m.name}</b>${sex(m)}${star(m)} ${types(m)} <span>${out?'쓰러짐':`${m.hp}/${m.max}`}</span></div><div class="dt">Lv.${m.level} · ${ab} · ${NATURES[m.nature][0]} · ${m.item?ITEMS[m.item][0]:'도구 없음'}</div><div class="st5">${Object.keys(NM).map(k => `<span>${NM[k]}<b>${m.stats[k]}</b></span>`).join('')}</div>
+    <div class="mv4">${m.moves.map(x => { const v = MOVES[x.id]; return `<button class="bt" data-d="${v.desc}"><i class="ty" style="background:${TYPES[v.type][1]}">${TYPES[v.type][0]}</i><b>${v.name}</b><span>${v.pow||'변화'}</span><span>PP ${x.pp}</span></button>`; }).join('')}</div>
+    <div class="${H<330?'two':'sheetrow'}"><div class="opt"><button class="bt hp" data-d="${ab}: ${abt}">특성 설명</button>${m.item?`<button class="bt hp" data-d="${ITEMS[m.item][0]}: ${ITEMS[m.item][1]}">도구 설명</button>`:''}</div>
+    <button class="bt sw" aria-disabled="${out||on}">${out?'쓰러져서 나갈 수 없어요':on?'지금 싸우고 있어요':'교체하기'}</button></div>`, wide?500:360);
+  s.querySelectorAll('[data-d]').forEach(b => b.onclick = b.onfocus = b.onmouseenter = () => bar(b.dataset.d, true)); const w = s.querySelector('.sw'); w.onclick = () => out||on ? SFX.no() : choose(i); if (keyMode) w.focus();
+}
+/* 전장 정보: 누가 어떤 상태인지 */
+function field(back) {
+  redraw = () => field(back); cancel = esc(back); bar(B.rain ? `비가 내리고 있어요. 앞으로 ${B.rain}턴 (물 강화, 불꽃 약화)` : '지금 전장에 있는 포켓몬이에요.', true);
+  const s = sheet(B.positions().filter(q => B.alive(q)).map(q => { const m = B.mon(q), fx = Object.entries(m.stages).filter(x => x[1]).map(([k,n]) => `${NM[k]} ${n>0?'+':''}${n}`); if (m.status) fx.push(STATUS[m.status][0]); if (m.taunt) fx.push('도발'); if (m.chop) fx.push('소리 기술 봉인'); if (m.fire) fx.push('불꽃 강화'); if (m.conf) fx.push('혼란'); for (const [k,n] of [['p','리플렉터'],['s','빛의장막']]) if (B.screen[q.s][k]) fx.push(`${n} ${B.screen[q.s][k]}턴`); if (B.wind[q.s]) fx.push(`순풍 ${B.wind[q.s]}턴`);
+    return `<div class="fd"><b>${q.s?'상대 ':q.k?'파트너 ':''}${B.shown(q).name}</b> Lv.${m.level} ${types(q.s && m.fake ? m.fake : m)}<span>${fx.join(' · ')||'변화 없음'}</span></div>`; }).join(''), wide?500:360); s.tabIndex = 0;
+}
+/* ---------- 일시 정지 ---------- */
+let halted = [];
+function pauseGame() {
+  if (paused || $('#battle').hidden || !B) return; paused = new Promise(r => unpause = r); halted = document.getAnimations().filter(a => a.playState==='running'); halted.forEach(a => a.pause());
+  const w = $('#pause'); w.hidden = false; const draw = () => { w.innerHTML = `<div class="sheet"><b class="ttl">일시 정지</b><div id="log" tabindex="0"></div><div class="opt">${OPTS.map(([k,n]) => `<button class="bt" data-k="${k}" aria-pressed="${opt[k]}">${n} <b>${opt[k]?'켬':'끔'}</b></button>`).join('')}</div><div class="two"><button class="bt" data-g="sel">캐릭터 선택</button><button class="bt" data-g="go">계속하기</button></div></div>`;
+    const l = w.querySelector('#log'); for (const t of log.slice(-60)) { const d = el('div'); d.textContent = t; l.append(d); } l.scrollTop = 1e6;
+    w.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opt[b.dataset.k] = !opt[b.dataset.k]; saveOpt(); draw(); SFX.ok(); BGM.sync(); });
+    w.querySelector('[data-g=go]').onclick = resume; w.querySelector('[data-g=sel]').onclick = () => { SFX.ok(); leave(() => pick(mode, true)); }; if (keyMode) w.querySelector('[data-g=go]').focus(); };
+  draw();
+}
+function resume() { if (!paused) return; $('#pause').hidden = true; halted.forEach(a => { try { a.play(); } catch {} }); halted = []; const u = unpause; paused = null; u(); SFX.ok(); }
+/* 판에서 나가기: 판 번호(gen)를 바꿔 남은 연출을 멈춤 */
+async function leave(to) { runId++; skip = null; resume(); while (wiping) await new Promise(r => setTimeout(r,30)); wipe(() => { clear(); V = null; B = null; atk = null; repaint = null; dim(false); document.querySelectorAll('.vsc').forEach(e => e.remove()); to(); }); }
+addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+$('#halt').onclick = pauseGame;
+const speed = () => $('#speed').textContent = `${opt.fast?2:1}배속`; speed(); $('#speed').onclick = () => { opt.fast = !opt.fast; saveOpt(); speed(); SFX.ok(); };
+
+/* ---------- 한 판 ---------- */
+async function intro() {
+  const names = B.sides[1].map(s => s.trainer.name), last = names[names.length-1], cv = el('canvas','vsc'), id = runId; clear(); bar('', false); log.push('— 승부 시작 —'); $('#battle').append(cv);
+  const us = B.sides[0].map(s => s.trainer), foe = B.sides[1].map(s => s.trainer), says = [[us,foe],[foe,us]].map(([a,b]) => a.map(t => ({who:t.name, text:lineOf(t,'vs',b)})).find(x => x.text)||''), k = t => 1-(1-Math.max(0,Math.min(1,t)))**3; let now = 0; const draw = t => { now = t; SK.on(cv,W,H-LH()+6,(w,h) => SK.versus(w,h,us,foe,k(t/.34),k((t-.2)/.34),t<.62?0:t<.86?1.5-(t-.62)/.24*.6:Math.min(1,.9+(t-.86)),says)); }; repaint = () => draw(now);
+  setTimeout(() => { if (id===runId) SFX.vs(); },still?0:560); await tween(900,draw); await gate(id); draw(1); if (opt.shake) anim(cv,[[0,0],[-5,3],[4,-2],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:160});
+  await say(`${names.join(', ')}${josa(last,'이/가').slice(last.length)} 승부를 걸어왔다!`); await wait(500); while (wiping) await pause(30); await gate(id); repaint = null; await wipe(() => { cv.remove(); slide(); }); cv.remove();
+}
+/* 등장 순간의 HP·상태를 사건에 적어 둠(같은 턴에 이후 맞은 피해가 화면에 미리 보이지 않게) */
+const rawSend = Battle.prototype.sendOut;
+Battle.prototype.sendOut = function (p, idx) { const m = this.slot(p).party[idx]; rawSend.call(this,p,idx); Object.assign(this.ev[this.ev.length-1], {hp0:m.hp, st0:m.status}); };
+
+/* 사건을 보여주고, 유턴으로 멈췄으면 교체할 포켓몬을 정해 이어 감 */
+const choose = p => new Promise(r => { const b = B.bench(p); if (!B.human(p)) return r(AI.pick(B,p)); if (b.length===1) return r(b[0]); party(p, null, i => { SFX.ok(); clear(); r(i); }); });
+async function playAll(ev) { await play(ev); while (B.pending) { const i = await choose(B.pending); await play(B.resume(i)); } }
+async function run(sides) {
+  const id = ++runId; clear(); B = new Battle(sides); atk = null; $('#line').hidden = $('#top').hidden = false; $('#turn').textContent = ''; $('#rain').hidden = true; show('battle'); setup();
+  SFX.preload([...new Set(B.sides.flatMap(sd => sd.flatMap(sl => sl.party.map(m => m.dex))))]); BGM.play('battle');
+  await intro(); await playAll(B.start()); let quit = false;
+  while (B.winner===null && id===runId) {
+    const me = {s:0,k:0}, mine = [];                       // 파트너는 AI가 알아서 움직임
+    if (B.alive(me)) { const r = await command(me, false); if (r==='quit') { quit = true; break; } mine.push(r); }
+    setFocus(null);
+    await playAll(B.turn([...AI.team(B,0,mine), ...AI.team(B,1)]));
+    while (B.needReplace().length) { const list = []; for (const p of B.needReplace()) list.push({p, idx: await choose(p)}); await play(B.replace(list)); }
+  }
+  if (id===runId) result(quit ? 1 : B.winner, quit);
+}
+async function result(w, quit) {
+  const win = w===0; setFocus(null); for (const k in V) gone(V[k]); $('#top').hidden = true;
+  const nm = B.sides[1].map(s => s.trainer.name), last = nm[nm.length-1]; BGM.play(win ? 'win' : 'lose');
+  await say(quit ? '승부를 포기했다…' : w<0 ? '양쪽 모두 쓰러졌다!' : win ? `${nm.join(', ')}${josa(last,'과/와').slice(last.length)}의 승부에서 이겼다!` : '눈앞이 캄캄해졌다…');
+  $('#line').hidden = true; const side = B.sides[w<0?0:w], all = side.flatMap(s => s.party.map(m => ({m,t:s.trainer}))).sort((a,b) => b.m.dealt-a.m.dealt||b.m.kos-a.m.kos), mvp = all[0], us = B.sides.map(sd => sd.map(x => x.trainer)), talk = w<0 ? [] : [[mvp.t,lineOf(mvp.t,'win',us[1-w])], ...(t => [[t,t?lineOf(t,'lose',us[w]):'']])(w ? us[0][0] : us[1].find(t => lineOf(t,'lose',us[0])))].filter(x => x[1]);
+  const rows = B.sides.flatMap((sd,s) => sd.map(sl => ({n:sl.trainer.name, s, d:sl.party.reduce((n,m) => n+m.dealt,0), k:sl.party.reduce((n,m) => n+m.kos,0), l:sl.party.filter(m => m.hp>0).length}))), top = Math.max(1,...rows.map(x => x.d));
+  const s = sheet(`<div class="rh"><canvas></canvas><b class="rd">${w<0?'무승부':win?'승리':'패배'}</b><div>${B.turnNo}턴${w<0||!(mvp.m.dealt||mvp.m.kos)?'':`<br>최고 활약: ${mvp.t.name}의 ${mvp.m.name}<br>${mvp.m.dealt} 피해 · ${mvp.m.kos}마리 쓰러뜨림`}</div></div>${talk.map(([t,x]) => `<div class="dt"><b>${t.name}</b> “${x}”</div>`).join('')}<div class="rl">${rows.map(x => `<div><b>${x.n}</b><span class="bar"><i style="transform:scaleX(0)"></i><i style="transform:scaleX(${x.d/top});background:${x.s?'var(--red)':'var(--sky)'}"></i></span><span>${x.d} 피해</span><span>${x.k}마리</span></div>`).join('')}</div><div class="three"><button class="bt">다시 하기</button><button class="bt">캐릭터 선택</button><button class="bt">처음으로</button></div>`, 420); s.style.bottom = wide?(H<340?'10px':'20px'):'22%'; s.style.maxHeight = (wide?H-24:H*.72)+'px'; { const t = w<0?'무승부':win?'승리':'패배', z = wide?4:3; SK.on(s.querySelector('canvas'),SK.lettersW(t,z)+14,12*z+z*2+30,() => SK.letters(t,5,z*2+4,z,win?1:2)); }
+  anim(s, [{transform:'translateX(-50%) scale(.9)',opacity:0},{transform:'translateX(-50%)',opacity:1}], {duration:240,easing:SPRING});
+  redraw = null; const b = s.querySelectorAll('.bt'), go = g => () => { SFX.ok(); leave(g); }; b[0].onclick = go(() => run(lastPick)); b[1].onclick = go(() => pick(mode, true)); b[2].onclick = go(title); focusFirst(s);
+}
+Promise.all([document.fonts.load('700 12px G','가A'), document.fonts.load('400 12px G','가A'), SK.load()]).catch(() => {}).then(() => { fit(); title(); $('#boot').remove(); });
+}
