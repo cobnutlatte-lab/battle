@@ -59,7 +59,7 @@ python3 -m http.server 8148   # 저장소 맨 위에서
 고친 뒤에는 최소한 앞의 셋을 돌릴 것. 다 저장소 맨 위에서 실행함.
 
 ```sh
-node tests/rules.js       # 규칙 366개. 하나라도 실패하면 안 됨
+node tests/rules.js       # 규칙 367개. 하나라도 실패하면 안 됨
 node tests/sync.js        # 화면이 받는 사건만으로 계산한 HP·상태가 실제와 같은지
 node tests/battles.js     # AI끼리 8000판. 캐릭터별 승률과 안 쓰인 기술·특성이 나옴(밸런스 확인용)
 node tests/audit.mjs      # PokéRogue 소스와 종족값·기술·상성 대조. POKEROGUE_SRC=<pokerogue 폴더>/src 필요

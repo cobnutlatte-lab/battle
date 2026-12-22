@@ -131,6 +131,7 @@ class Battle {
   /* 피해량. roll·crit을 주면 고정 계산(AI 예측·테스트용) */
   damage(p, q, mv0, roll, crit, pow = mv0.pow) {
     const a = this.mon(p), d = this.mon(q), mv = this.adapt(a, mv0), eff = this.effect(q, mv); if (!eff) return {dmg:0, eff};
+    if (mv0.fixed) return {dmg:a.level, eff:1};   // 지구던지기: 상성(고스트 무효)만 보고 레벨만큼 고정 피해
     const phy = mv.cat==='p', src = mv.useTargetAtk ? d : a, as = phy?'atk':'spa', ds = phy?'def':'spd';
     let A = d.ability==='unaware' ? src.stats[as] : this.stat(src, as, crit), D = a.ability==='unaware' ? d.stats[ds] : this.stat(d, ds, false, crit);
     if (phy && a.ability==='hugePower') A *= 2; if (phy && a.item==='choiceBand') A *= 1.5;
@@ -460,6 +461,10 @@ const AI = {
       for (const q of ts.length ? ts : [null]) opts.push({p, type:'move', i, target:q, v:this.score(b,p,mv,q,S,ally)+b.rng()*S.whim});
     });
     if (!opts.length) return {p, type:'move', i:-1, target:b.foes(p)[0]};
+    /* 포켓로그 '똑똑함' AI에서 가져온 규칙: 상대를 이번에 쓰러뜨릴 수 있는 공격이 있으면 그 기술들 중에서만 고름.
+       (포켓로그는 성격 없이 이 규칙 + 효과 점수로 고르고, 우리는 그 뒤를 성격 가중치로 고름) */
+    const ko = opts.filter(o => { const mv = MOVES[m.moves[o.i].id]; if (mv.cat==='x' || !o.target || o.target.s===p.s) return false; const d = b.mon(o.target); return b.damage(p, o.target, mv, .92, false).dmg*(mv.aiMul||1) >= d.hp && (mv.acc||100) >= 85; });
+    if (ko.length) { opts.length = 0; opts.push(...ko); }
     opts.sort((x,y) => y.v-x.v);
     // 할 수 있는 게 거의 없을 때만 교체함. 신중할수록 기준이 느슨함
     const stuck = opts[0].v<=.05; if ((stuck || opts[0].v<.28*S.swap) && b.bench(p).length && b.chance(stuck?85:60)) { const idx = this.pick(b,p); if (this.matchup(b,p,idx) > this.matchup(b,p,b.slot(p).active)+(stuck?-.5:.5)) return {p, type:'switch', idx}; }
