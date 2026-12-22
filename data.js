@@ -5,6 +5,7 @@
    - 화면 문구(기술 설명 desc 등)도 여기 있음. 로직은 engine.js, 그리기는 ui.js·skin.js.
    =================================================================== */
 const CONFIG = {
+  secretRate: .25,      // 2대2 '상대 무작위'에서 숨은 캐릭터(secret) 둘이 상대로 나올 확률
   level: 50,
   // 포켓몬 그림 폴더. front/도감번호.png, back/도감번호.png로 찾음(폼·성별·이로치 규칙은 ui.js spriteKey). 비우면 타입 색 표식으로 대신함
   spriteDir: 'assets/sprites',
@@ -37,13 +38,19 @@ const STYLES = {
   '능숙':   {hit:1.05,status:1.1, heal:1.1, boost:1,   guard:1,   swap:1.4, risk:1,   ally:2,   focus:.3, whim:.02, show:0},   // 실수가 거의 없고 교체·협공을 잘함
   '승부욕': {hit:1.2, status:.7,  heal:.7,  boost:1.3, guard:.4,  swap:.4,  risk:.2,  ally:1,   focus:.2, whim:.06, show:.05}, // 물러서지 않고 끝장을 보려 함
   '타산적': {hit:1,   status:1.4, heal:1.1, boost:.9,  guard:1.2, swap:1.6, risk:2.2, ally:1.6, focus:.3, whim:.03, show:0},   // 손해 보는 기술을 싫어하고 유리한 쪽으로 갈아탐
+  '호전적': {hit:1.3, status:.5,  heal:.5,  boost:1.1, guard:.3,  swap:.3,  risk:0,   ally:.9,  focus:.35,whim:.06, show:.08}, // 먼저 때리고 몰아붙임. 둘이서 한 상대를 노리는 편
+  '승리지향':{hit:1.1, status:1.2, heal:1,   boost:1,   guard:1.2, swap:1.5, risk:1.6, ally:2.4, focus:.4, whim:.02, show:0},   // 이기는 수만 고름. 협공·교체·보조를 아끼지 않음
+  '런앤히트':{hit:1.1, status:.8,  heal:.8,  boost:.7,  guard:.6,  swap:1.6, risk:.8,  ally:1.4, focus:.3, whim:.06, show:.02}, // 치고 빠짐. 유턴·볼트체인지 같은 교체 기술과 교체를 즐겨 씀
+  '생존지향':{hit:.9,  status:1.3, heal:1.8, boost:.8,  guard:1.6, swap:1.3, risk:2.2, ally:2.6, focus:.2, whim:.03, show:0},   // 끝까지 살아남는 게 먼저. 회복·방어·같은 편 돌보기를 아끼지 않음
+  '악당':   {hit:1.15,status:1.4, heal:.8,  boost:1.15,guard:.8,  swap:1.0, risk:.5,  ally:1.0, focus:.5, whim:.08, show:.12}, // 상대를 괴롭히고 약한 쪽을 끝까지 노림
   '재미':   {hit:1,   status:1.3, heal:.7,  boost:1.4, guard:.7,  swap:.9,  risk:0,   ally:1,   focus:.1, whim:.35, show:.25}, // 화려한 큰 기술과 뜻밖의 선택을 좋아함
 };
 
 /* 트레이너
    id    : 영문 고유 키. 저장·대사 to·짝 찾기에 씀. 바꾸면 기존 대사 연결이 끊김
-   alias : 선택 카드의 별명. 비우면 연한 '별명' 자리 표시만 나옴
-   desc  : 선택 카드의 소개(최대 세 줄). 사용자가 준 문구만 넣음. 비우면 칸이 빔
+   alias : 선택 카드의 별명. ''이면 아직 안 받은 것이라 연한 '별명' 자리 표시가 나오고, null이면 별명이 없는 캐릭터라 아무것도 안 나옴
+   desc  : 선택 카드의 소개(최대 세 줄, 넘치면 …). 사용자가 준 문구만 넣음. 비우면 칸이 빔.
+           띄어쓰기 단위로 자동 줄바꿈함. 원하는 자리에서 끊으려면 \n을 넣음(예: '편지 가방을 맨 트레이너.\n머리 위를 조심.')
    types : 선택 카드의 주/보조 타입 스티커를 직접 정할 때 ['dragon','flying']. 없으면 엔트리에서 자동 계산(ui.js trainerTypes)
    group : 소속. 탭·카드 색·2대2 상대 짝 찾기(같은 소속 우선)·장소에 씀
    place : 전투 장소(skin.js PLACES 키). 없으면 소속 장소
@@ -51,7 +58,7 @@ const STYLES = {
    lines : 대사. 비워 두면 안 나옴. {vs:'등장', last:'마지막 포켓몬', win:'승리', lose:'패배'}
            여러 개면 무작위: vs:['하나','둘'] / 특정 상대에게만: to:{ kim:{vs:'김평안에게 하는 말'} }
    level : 이 캐릭터만 레벨을 다르게 할 때. 없으면 CONFIG.level
-   only  : 'double'이면 2대2에만 나옴
+   secret: true면 선택 화면에 안 나옴. 2대2에서 '상대 무작위'를 누르면 CONFIG.secretRate 확률로 같은 소속 둘이 상대로 깜짝 등장함
    party : 1~6마리 */
 const F = {g:'f'}, Ma = {g:'m'};
 const TRAINERS = [
@@ -71,7 +78,7 @@ const TRAINERS = [
     mon('aegislash','stanceChange','quiet',['kingsShield','shadowBall','flashCannon','shadowSneak'],'leftovers'),
     mon('froslass','cursedBody','timid',['icyWind','thunderWave','taunt','destinyBond'],'focusSash'),
   ]},
-  { id:'dohyun', alias:'', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, hidden:['능숙'], lines:{}, party:[
+  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, hidden:['능숙'], lines:{}, party:[
     mon('minior','shieldsDown','jolly',['shellSmash','acrobatics','rockSlide','earthquake'],'sitrus'),
     mon('clefable','magicGuard','modest',['moonblast','flamethrower','calmMind','moonlight'],'lifeOrb'),
     mon('lunala','shadowShield','timid',['moongeistBeam','moonblast','calmMind','roost'],'leftovers'),
@@ -95,15 +102,15 @@ const TRAINERS = [
     mon('gholdengo','goodAsGold','modest',['makeItRain','shadowBall','nastyPlot','recover'],'leftovers'),
     mon('gardevoir','synchronize','modest',['moonblast','psychic','thunderbolt','calmMind'],'sitrus',F),
   ]},
-  { id:'cheongryu', alias:'편지배달부', desc:'편지 가방을 맨 트레이너. 머리 위를 조심.', name:'이청류', group:'살아있는 시체들의 밤', place:'fog', hidden:['승부욕'], lines:{}, party:[
+  { id:'cheongryu', alias:'편지배달부', desc:'편지 가방을 맨 트레이너.\n머리 위를 조심.', name:'이청류', group:'살아있는 시체들의 밤', place:'fog', hidden:['승부욕'], lines:{}, party:[
     mon('altaria','naturalCure','calm',['dragonPulse','moonblast','cottonGuard','roost'],'leftovers'),
     mon('chatot','keenEye','timid',['chatter','hyperVoice','heatWave','nastyPlot'],'focusSash'),
     mon('lapras','waterAbsorb','modest',['surf','freezeDry','thunderbolt','iceShard'],'assaultVest'),
-    mon('meloetta','sereneGrace','timid',['relicSong','psychic','closeCombat','shadowBall'],'lifeOrb'),
+    mon('meloetta','sereneGrace','timid',['relicSong','hyperVoice','closeCombat','shadowBall'],'expertBelt'),   // 노래 둘(옛노래·하이퍼보이스)로 특수 공격, 옛노래로 스텝폼이 되면 인파이트. 도구는 여러 타입을 치는 달인의띠
     mon('dragonite','multiscale','adamant',['dragonDance','dragonClaw','extremeSpeed','earthquake'],'weaknessPolicy'),
     mon('togekiss','sereneGrace','timid',['airSlash','dazzlingGleam','nastyPlot','roost'],'sitrus',{g:'f',shiny:true}),
   ]},
-  { id:'sunset', alias:'', desc:'', name:'SUNSET', group:'REVEL HEART', place:'sea', only:'double', hidden:['재미'], lines:{}, party:[
+  { id:'sunset', alias:'', desc:'', name:'SUNSET', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
     mon('pelipper','drizzle','modest',['hurricane','scald','tailwind','protect'],'dampRock',F),
     mon('swampert','torrent','adamant',['waterfall','earthquake','icePunch','rockSlide'],'assaultVest',Ma),
     mon('greninja','torrent','timid',['waterShuriken','iceBeam','darkPulse','protect'],'lifeOrb',Ma),
@@ -111,7 +118,51 @@ const TRAINERS = [
     mon('golisopod','emergencyExit','adamant',['firstImpression','aquaJet','leechLife','poisonJab'],'rockyHelmet',Ma),
     mon('azumarill','hugePower','adamant',['aquaJet','playRough','waterfall','knockOff'],'choiceBand',F),
   ]},
-  { id:'morning', alias:'', desc:'', name:'모닝', group:'REVEL HEART', place:'sea', only:'double', hidden:['재미'], lines:{}, party:[
+  { id:'shin', alias:'확성기', desc:'', name:'신유청', group:'통학열차', place:'train', hidden:['호전적'], lines:{}, party:[
+    mon('lucario','innerFocus','timid',['auraSphere','flashCannon','darkPulse','nastyPlot'],'lifeOrb'),
+    mon('coalossal','flashFire','quiet',['heatWave','rockSlide','willOWisp','protect'],'sitrus'),
+    mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','thunderbolt','destinyBond'],'focusSash'),
+    mon('arcanineH','intimidate','adamant',['flareBlitz','rockSlide','extremeSpeed','closeCombat'],'choiceBand'),
+    mon('umbreon','synchronize','bold',['foulPlay','toxic','moonlight','protect'],'leftovers'),
+    mon('salamence','intimidate','jolly',['dragonDance','dragonClaw','earthquake','roost'],'lum'),
+  ]},
+  /* 아즈마: 신유청의 2대2 파트너를 상정한 짜임. 신유청 쪽 약점(물·땅·얼음·페어리)을 메우고 순풍으로 속도를 받쳐 줌.
+     저수·부유로 아군 범위기를 받아 낼 수 있고, 어흥염의 위협·유턴으로 판을 돌림. 혼자일 때도 굴러가게 공격 범위를 넓게 잡음.
+     초전설·준전설은 캐릭터 작가들에게 자제를 부탁하는 중이라 쓰지 않음(이도현만 예외) */
+  { id:'azuma', alias:null, desc:'', name:'아즈마 유타카', group:'통학열차', place:'train', hidden:['승리지향'], lines:{}, party:[
+    mon('whimsicott','prankster','timid',['tailwind','moonblast','energyBall','taunt'],'focusSash'),
+    mon('gyarados','intimidate','adamant',['waterfall','iceFang','dragonDance','protect'],'sitrus'),
+    mon('seismitoad','waterAbsorb','modest',['scald','earthPower','sludgeBomb','protect'],'leftovers'),
+    mon('incineroar','intimidate','careful',['flareBlitz','knockOff','uTurn','closeCombat'],'assaultVest'),
+    mon('rotomWash','levitate','bold',['hydroPump','thunderbolt','voltSwitch','willOWisp'],'lum'),
+    mon('mamoswine','thickFat','adamant',['earthquake','iceShard','rockSlide','iceFang'],'lifeOrb'),
+  ]},
+  { id:'yeonung', alias:'더 노토리어스', desc:'', name:'주연웅', group:'비밀 내레이터 클럽', hidden:['악당'], lines:{}, party:[
+    mon('kingambit','supremeOverlord','adamant',['swordsDance','kowtowCleave','suckerPunch','ironHead'],'blackGlasses'),
+    mon('gholdengo','goodAsGold','timid',['makeItRain','shadowBall','thunderbolt','dazzlingGleam'],'assaultVest'),
+    mon('gliscor','poisonHeal','impish',['earthquake','knockOff','protect','toxic'],'toxicOrb'),
+    mon('dragapult','cursedBody','timid',['dracoMeteor','shadowBall','flamethrower','uTurn'],'lifeOrb'),
+    mon('toxtricity','punkRock','modest',['overdrive','boomburst','sludgeBomb','voltSwitch'],'expertBelt'),
+    mon('tyranitar','unnerve','jolly',['dragonDance','rockSlide','crunch','earthquake'],'weaknessPolicy'),
+  ]},
+  /* 백악사(절). 이삭은 달마·원기탁을 받쳐 주는 엔트리로 짬: 같은 편 회복(꽃가루경단·플로럴힐링), 버섯포자로 재우기, 맹독·포이즌힐로 '독을 약으로' */
+  { id:'dalma', alias:'아금강역사', desc:'', name:'이달마', group:'백악사', hidden:['승리지향'], lines:{}, party:[
+    mon('darmanitan','sheerForce','jolly',['flareBlitz','rockSlide','earthquake','uTurn'],'choiceScarf'),
+    mon('hariyama','thickFat','adamant',['fakeOut','closeCombat','knockOff','icePunch'],'assaultVest'),
+    mon('gallade','sharpness','jolly',['swordsDance','psychoCut','sacredSword','leafBlade'],'lum'),
+    mon('ursaring','guts','adamant',['facade','closeCombat','crunch','protect'],'flameOrb'),
+    mon('lycanroc','keenEye','jolly',['accelerock','rockSlide','closeCombat','swordsDance'],'focusSash'),
+    mon('ceruledge','flashFire','adamant',['bitterBlade','shadowClaw','shadowSneak','swordsDance'],'lifeOrb'),
+  ]},
+  { id:'isak', alias:'약사', desc:'', name:'이삭', group:'백악사', hidden:['생존지향'], lines:{}, party:[
+    mon('amoonguss','regenerator','calm',['pollenPuff','spore','sludgeBomb','protect'],'sitrus'),
+    mon('breloom','poisonHeal','jolly',['spore','drainPunch','seedBomb','machPunch'],'toxicOrb'),
+    mon('toxapex','regenerator','bold',['scald','toxic','recover','sludgeBomb'],'blackSludge'),
+    mon('clodsire','unaware','careful',['poisonJab','earthquake','recover','protect'],'leftovers'),
+    mon('florges','flowerVeil','calm',['moonblast','floralHealing','dazzlingGleam','synthesis'],'lightClay'),
+    mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','sleepPowder','toxic'],'focusSash'),
+  ]},
+  { id:'morning', alias:'', desc:'', name:'모닝', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
     mon('corsola','regenerator','bold',['scald','powerGem','recover','lightScreen'],'leftovers',{g:'m',shiny:true}),
     mon('primarina','liquidVoice','modest',['hyperVoice','moonblast','psychic','protect'],'mysticWater',F),
@@ -123,6 +174,8 @@ const TRAINERS = [
 
 /* 도구: [이름, 설명]. 효과 처리는 engine.js 도구 부분. PokéRogue에 같은 도구가 없어 본가 효과를 따름 */
 const ITEMS = {
+  flameOrb:['화염구슬','턴이 끝날 때 지닌 포켓몬을 화상 상태로 만든다.'], blackSludge:['검은진흙','독 타입이면 매 턴 조금 회복, 아니면 피해를 입는다.'],
+  blackGlasses:['검은안경','악 기술의 위력이 1.2배가 된다.'], toxicOrb:['맹독구슬','턴이 끝날 때 지닌 포켓몬을 맹독 상태로 만든다.'],
   lifeOrb:['생명의구슬','위력이 1.3배, 쓸 때마다 HP 1/10 감소.'], leftovers:['먹다남은음식','턴이 끝날 때 HP를 1/16 회복한다.'],
   focusSash:['기합의띠','HP가 가득할 때 한 번만 HP 1로 버틴다.'], sitrus:['자뭉열매','HP가 절반 이하가 되면 1/4을 회복한다.'],
   lum:['리샘열매','상태이상과 혼란을 한 번 회복한다.'], choiceScarf:['구애스카프','스피드가 1.5배, 같은 기술만 쓸 수 있다.'], choiceBand:['구애머리띠','공격이 1.5배, 같은 기술만 쓸 수 있다.'],
@@ -131,10 +184,37 @@ const ITEMS = {
   expertBelt:['달인의띠','효과 굉장인 기술의 위력이 1.2배가 된다.'], sharpBeak:['예리한부리','비행 기술의 위력이 1.2배가 된다.'], mysticWater:['신비의물방울','물 기술의 위력이 1.2배가 된다.'],
   scopeLens:['초점렌즈','급소에 맞히기 쉬워진다.'], lightClay:['빛의점토','리플렉터와 빛의장막이 8턴 이어진다.'], dampRock:['축축한바위','비가 8턴 이어진다.'],
 };
-const TYPE_ITEM = {sharpBeak:'flying', mysticWater:'water'};
+const TYPE_ITEM = {sharpBeak:'flying', mysticWater:'water', blackGlasses:'dark'};
 
 /* 포켓몬: 도감번호, 이름, 타입, 종족값[HP,공,방,특공,특방,스피드]. alt는 폼 변화(메테노·따라큐 등). 도감번호는 그림·울음소리 파일 이름도 됨 */
 const SPECIES = {
+  lucario:   { dex:448, name:'루카리오',   types:['fighting','steel'],   base:[70,110,70,115,70,90] },
+  coalossal: { dex:839, name:'석탄산',     types:['rock','fire'],        base:[110,80,120,80,90,30] },
+  gengar:    { dex:94,  name:'팬텀',       types:['ghost','poison'],     base:[60,65,60,130,75,110] },
+  arcanineH: { dex:10230, name:'윈디',     types:['fire','rock'],        base:[95,115,80,95,80,90], ref:'HISUI_ARCANINE' },   // 히스이 모습. 그림·울음소리 번호가 10230
+  salamence: { dex:373, name:'보만다',     types:['dragon','flying'],    base:[95,135,80,110,80,100] },
+  whimsicott:{ dex:547, name:'엘풍',       types:['grass','fairy'],      base:[60,67,85,77,75,116] },
+  gyarados:  { dex:130, name:'갸라도스',   types:['water','flying'],     base:[95,125,79,60,100,81] },
+  seismitoad:{ dex:537, name:'두빅굴',     types:['water','ground'],     base:[105,95,75,85,75,74] },
+  incineroar:{ dex:727, name:'어흥염',     types:['fire','dark'],        base:[95,115,90,80,90,60] },
+  rotomWash: { dex:10009, name:'워시로토무', types:['electric','water'], base:[50,65,107,105,107,86], ref:'ROTOM', form:'wash' },   // 그림·울음소리 번호가 10009
+  mamoswine: { dex:473, name:'맘모꾸리',   types:['ice','ground'],       base:[110,130,80,70,60,80] },
+  kingambit: { dex:983, name:'대도각참',   types:['dark','steel'],       base:[100,135,120,60,85,50] },
+  gliscor:   { dex:472, name:'글라이온',   types:['ground','flying'],    base:[75,95,125,45,75,95] },
+  dragapult: { dex:887, name:'드래펄트',   types:['dragon','ghost'],     base:[88,120,75,100,75,142] },
+  toxtricity:{ dex:849, name:'스트린더',   types:['electric','poison'],  base:[75,98,70,114,70,75] },
+  tyranitar: { dex:248, name:'마기라스',   types:['rock','dark'],        base:[100,134,110,95,100,61] },
+  darmanitan:{ dex:555, name:'불비달마',   types:['fire'],               base:[105,140,55,30,55,95] },
+  hariyama:  { dex:297, name:'하리뭉',     types:['fighting'],           base:[144,120,60,40,60,50] },
+  gallade:   { dex:475, name:'엘레이드',   types:['psychic','fighting'], base:[68,125,65,65,115,80] },
+  ursaring:  { dex:217, name:'링곰',       types:['normal'],             base:[90,130,75,75,75,55], nfe:true },
+  lycanroc:  { dex:745, name:'루가루암',   types:['rock'],               base:[75,115,65,55,65,112] },   // 한낮의 모습
+  amoonguss: { dex:591, name:'뽀록나',     types:['grass','poison'],     base:[114,85,70,85,80,30] },
+  breloom:   { dex:286, name:'버섯모',     types:['grass','fighting'],   base:[60,130,80,60,60,70] },
+  toxapex:   { dex:748, name:'더시마사리', types:['poison','water'],     base:[50,63,152,53,142,35] },
+  clodsire:  { dex:980, name:'토오',       types:['poison','ground'],    base:[130,75,60,45,100,20] },
+  florges:   { dex:671, name:'플라제스',   types:['fairy'],              base:[78,65,68,112,154,75] },
+  roserade:  { dex:407, name:'로즈레이드', types:['grass','poison'],     base:[60,70,65,125,105,90] },
   umbreon:  { dex:197, name:'블래키',   types:['dark'],              base:[95,65,110,60,130,65] },
   ampharos: { dex:181, name:'전룡',     types:['electric'],          base:[90,75,85,115,90,55] },
   greninja:  { dex:658, name:'개굴닌자',     types:['water','dark'],     base:[72,95,67,103,71,122] },
@@ -212,7 +292,7 @@ const MOVES = {
   quickAttack: M('전광석화','normal','p',40,100,30,{pri:1,desc:'먼저 공격하기 쉽다.'}),
   flamethrower:M('화염방사','fire','s',90,100,15,{sec:{ch:10,status:'brn'},desc:'가끔 화상을 입힌다.'}),
   heatWave:    M('열풍','fire','s',95,90,10,{thaws:true,spread:'foes',sec:{ch:10,status:'brn'},desc:'상대 모두를 공격한다. 가끔 화상을 입힌다.'}),
-  airSlash:    M('에어슬래시','flying','s',75,95,15,{sec:{ch:30,flinch:true},desc:'가끔 풀죽게 한다.'}),
+  airSlash:    M('에어슬래시','flying','s',75,95,15,{slice:true,sec:{ch:30,flinch:true},desc:'가끔 풀죽게 한다.'}),
   dragonPulse: M('용의파동','dragon','s',85,100,10,{desc:'강한 충격파로 공격한다.'}),
   waterfall:   M('폭포오르기','water','p',80,100,15,{contact:true,sec:{ch:20,flinch:true},desc:'가끔 풀죽게 한다.'}),
   iceFang:     M('얼음엄니','ice','p',65,95,15,{contact:true,sec:{ch:10,status:'frz'},sec2:{ch:10,flinch:true},desc:'가끔 얼리거나 풀죽게 한다.'}),
@@ -234,7 +314,7 @@ const MOVES = {
   overheat:    M('오버히트','fire','s',130,90,5,{thaws:true,after:{spa:-2},desc:'강력하지만 쓰고 나면 특수공격이 크게 떨어진다.'}),
   knockOff:    M('탁쳐서떨구기','dark','p',65,100,20,{desc:'도구를 가진 상대에게 1.5배. 도구를 떨어뜨린다.'}),
   drainPunch:  M('드레인펀치','fighting','p',75,100,10,{drain:.5,desc:'준 피해의 절반만큼 회복한다.'}),
-  bitterBlade: M('원념의칼','fire','p',90,100,10,{drain:.5,desc:'준 피해의 절반만큼 회복한다.'}),
+  bitterBlade: M('원념의칼','fire','p',90,100,10,{slice:true,drain:.5,desc:'준 피해의 절반만큼 회복한다.'}),
   taunt:       M('도발','dark','x',0,100,20,{taunt:true,desc:'한동안 공격 기술만 쓰게 만든다.'}),
   rockTomb:    M('암석봉인','rock','p',60,95,15,{sec:{ch:100,drop:{spe:-1}},desc:'상대의 스피드를 떨어뜨린다.'}),
   tripleAxel:  M('트리플악셀','ice','p',20,90,10,{axel:true,aiMul:5.4,desc:'3번 연달아 찬다. 맞을수록 강해지고, 빗나가면 멈춘다.'}),
@@ -277,6 +357,22 @@ const MOVES = {
   psychic:     M('사이코키네시스','psychic','s',90,100,10,{sec:{ch:10,drop:{spd:-1}},desc:'가끔 특수방어를 떨어뜨린다.'}),
   astonish:    M('놀래키기','ghost','p',30,100,15,{sec:{ch:30,flinch:true},desc:'가끔 풀죽게 한다.'}),
   chatter:     M('수다','flying','s',65,100,20,{sound:true,sec:{ch:100,conf:true},desc:'맞은 상대를 혼란에 빠뜨린다.'}),
+  kowtowCleave:M('엎드려베기','dark','p',85,0,10,{slice:true,contact:true,desc:'반드시 맞는다.'}),
+  suckerPunch: M('기습','dark','p',70,100,5,{contact:true,pri:1,sucker:true,desc:'먼저 공격한다. 상대가 공격하려 할 때만 성공한다.'}),
+  ironHead:    M('아이언헤드','steel','p',80,100,15,{contact:true,sec:{ch:20,flinch:true},desc:'가끔 상대를 풀죽게 한다.'}),
+  overdrive:   M('오버드라이브','electric','s',80,100,10,{sound:true,spread:'foes',desc:'상대 모두를 공격하는 소리 기술.'}),
+  boomburst:   M('폭음파','normal','s',140,100,10,{sound:true,spread:'all',desc:'자기 말고 모두를 공격하는 강한 소리 기술.'}),
+  fakeOut:     M('속이다','normal','p',40,100,10,{contact:true,pri:3,first:true,sec:{ch:100,flinch:true},desc:'먼저 공격해 풀죽게 한다. 나온 첫 턴에만 쓸 수 있다.'}),
+  psychoCut:   M('사이코커터','psychic','p',70,100,20,{highCrit:1,slice:true,desc:'급소에 맞기 쉽다.'}),
+  sacredSword: M('성스러운칼','fighting','p',90,100,15,{contact:true,slice:true,desc:'베는 기술.'}),
+  leafBlade:   M('리프블레이드','grass','p',90,100,15,{contact:true,highCrit:1,slice:true,desc:'급소에 맞기 쉽다.'}),
+  facade:      M('객기','normal','p',70,100,20,{contact:true,desc:'독·마비·화상 상태면 위력이 두 배. 화상이어도 약해지지 않는다.'}),
+  accelerock:  M('엑셀록','rock','p',40,100,20,{contact:true,pri:1,desc:'먼저 공격한다.'}),
+  spore:       M('버섯포자','grass','x',0,100,15,{status:'slp',powder:true,desc:'상대를 반드시 잠들게 한다. 풀 타입에게는 안 통한다.'}),
+  seedBomb:    M('씨폭탄','grass','p',80,100,15,{desc:'씨앗을 터뜨려 공격한다.'}),
+  machPunch:   M('마하펀치','fighting','p',40,100,30,{contact:true,pri:1,desc:'먼저 공격한다.'}),
+  pollenPuff:  M('꽃가루경단','bug','s',90,100,15,{allyHeal:true,desc:'상대에게는 공격, 같은 편에게 쓰면 HP를 절반 회복시킨다.'}),
+  floralHealing:M('플로럴힐링','fairy','x',0,0,10,{allyHeal:true,desc:'같은 편의 HP를 절반 회복시킨다.'}),
   hyperVoice:  M('하이퍼보이스','normal','s',90,100,10,{sound:true,spread:'foes',desc:'상대 모두를 공격하는 소리 기술.'}),
   freezeDry:   M('프리즈드라이','ice','s',70,100,20,{freezeDry:true,desc:'물타입에게도 효과가 굉장하다.'}),
   relicSong:   M('옛노래','normal','s',75,100,10,{sound:true,spread:'foes',sec:{ch:10,status:'slp'},dance:true,desc:'상대 모두를 공격한다. 메로엣타의 모습이 바뀐다.'}),
@@ -292,11 +388,18 @@ const MOVES = {
   struggle:    M('발버둥','none','p',50,0,1,{contact:true,recoilMax:.25,desc:'쓸 수 있는 기술이 없을 때 나온다.'}),
 };
 // 물리 기술은 아래 목록만 빼고 모두 접촉 기술로 처리함(접촉 여부로 특성·도구 발동과 돌진 연출이 갈림)
-for (const k in MOVES) { MOVES[k].id = k; MOVES[k].contact = MOVES[k].cat==='p' && !['earthquake','rockTomb','iceShard','rockSlide'].includes(k); }
+for (const k in MOVES) { MOVES[k].id = k; MOVES[k].contact = MOVES[k].cat==='p' && !['earthquake','rockTomb','iceShard','rockSlide','psychoCut','seedBomb'].includes(k); }
 MOVES.extremeSpeed.desc = '대부분의 기술보다 먼저 공격한다.';
 MOVES.quickAttack.desc = '보통 기술보다 먼저 공격한다.';
 
 const ABILITIES = {
+  sheerForce:['우격다짐','추가 효과가 있는 기술이 1.3배 세지는 대신 추가 효과가 없어진다.'],
+  sharpness:['예리함','베는 기술이 1.5배 세진다.'],
+  guts:['근성','상태 이상이면 공격이 1.5배. 화상이어도 약해지지 않는다.'],
+  flowerVeil:['플라워베일','같은 편 풀 타입의 능력이 상대 때문에 떨어지지 않는다.'],
+  supremeOverlord:['총대장','쓰러진 같은 편 수만큼(최대 5) 기술 위력이 10%씩 오른다.'],
+  poisonHeal:['포이즌힐','독 상태면 매 턴 끝에 HP를 1/8 회복한다.'],
+  punkRock:['펑크록','소리 기술이 1.3배 세지고, 소리 기술에 맞으면 피해가 반으로 준다.'],
   innerFocus:['정신력','풀죽지 않고, 위협도 통하지 않는다.'],
   cursedBody:['저주받은바디','맞으면 30%로 그 기술을 잠시 봉인한다.'],
   blaze:['맹화','HP가 1/3 이하일 때 불꽃 기술이 강해진다.'],

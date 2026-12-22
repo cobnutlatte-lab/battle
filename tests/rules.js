@@ -21,6 +21,7 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
  const dt=mv.type==='normal'||mv.type==='fighting'?['normal']:mv.type==='electric'?['water']:['normal'];const types=typeEff(mv.type,dt)?dt:['water'];
  const run=(rng=R,o={},u={})=>{const a=mk('eevee',[id],{big:1,types:['normal'],...u}),b=tgt({types,...o});const B=bt(a,b,rng);if(u.pre)u.pre(B,a,b);const ev=go(B,0,0);return{B,a,b,ev}};
  if(mv.cat!=='x'){
+  if(mv.sucker){const B1=bt(mk('eevee',[id],{big:1}),mk('eevee',['bodySlam'],{big:1}),R),e1=go(B1,0,0),B2=bt(mk('eevee',[id],{big:1}),dummy(),R),e2=go(B2,0,0);T(N(id)+' 상대가 공격할 때만 성공',e1.some(e=>e.t==='hit'&&e.p.s===1)&&!e2.some(e=>e.t==='hit'&&e.p.s===1));continue;}
   const acc=rate(()=>{const {ev}=run();return ev.some(e=>e.t==='hit'&&e.p.s===1)},3000);T(N(id)+' 명중 '+mv.acc,near(acc,mv.acc||100,3),acc.toFixed(1));
   if(mv.sec){const s=mv.sec,chk=x=>s.status?x.b.status===s.status:s.drop?Object.entries(s.drop).every(([k,n])=>x.b.stages[k]===n):s.flinch?x.b.flinch:s.conf?x.b.conf>0:false;
    const hitOnly=rate(()=>{let x;do x=run();while(!x.ev.some(e=>e.t==='hit'&&e.p.s===1));return chk(x)},4000);T(N(id)+' 추가 효과 '+s.ch+'%',near(hitOnly,s.ch),hitOnly.toFixed(1));}
@@ -140,5 +141,15 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
 {const a=mk('eevee',['quickAttack','bite'],{big:1,stats:{spe:1}}),b=mk('eevee',['bite'],{big:1,stats:{spe:300}});let B=bt(a,b,()=>.5);let e=go(B,0,0).filter(x=>x.t==='attack');T('우선도가 스피드보다 먼저',e[0].p.s===0);e=go(B,1,0).filter(x=>x.t==='attack');T('빠른 쪽 먼저',e[0].p.s===1)}
 /* 9. 알려진 피해 계산과 비교: Lv50 개굴닌자(C 103, 겁쟁이, 노력 0) 냉동빔 → 망나뇽(D 100, 고집) */
 {const a=makeMon({sp:'greninja',ability:'keenEye',nature:'timid',moves:['iceBeam'],item:''}),b=makeMon({sp:'dragonite',ability:'keenEye',nature:'adamant',moves:['roost'],item:''});const B=bt(a,b,hi);const base=Math.floor(Math.floor(22*90*a.stats.spa/b.stats.spd)/50)+2;T('냉동빔 4배 피해',B.damage(me,en,MOVES.iceBeam,1,false).dmg===base*4,[B.damage(me,en,MOVES.iceBeam,1,false).dmg,base*4,a.stats.spa,b.stats.spd])}
+/* 10. 주연웅 추가분: 총대장·펑크록·포이즌힐·맹독구슬 */
+{const a=mk('kingambit',['kowtowCleave'],{ability:'supremeOverlord'}),B=bt(a,dummy(),()=>.5),x=B.damage(me,en,MOVES.kowtowCleave,1,false).dmg;const z=()=>Object.assign(mk('eevee',['splash']),{hp:0});B.slot(me).party.push(z(),z());const y=B.damage(me,en,MOVES.kowtowCleave,1,false).dmg;T('총대장 쓰러진 둘 → 1.2배',Math.abs(y/x-1.2)<.03,(y/x).toFixed(2))}
+{const x=bt(mk('toxtricity',['boomburst'],{ability:'punkRock'}),dummy(),()=>.5).damage(me,en,MOVES.boomburst,1,false).dmg,y=bt(mk('toxtricity',['boomburst']),dummy(),()=>.5).damage(me,en,MOVES.boomburst,1,false).dmg;T('펑크록 소리 기술 1.3배',Math.abs(x/y-1.3)<.03,(x/y).toFixed(2))}
+{const a=mk('gliscor',['protect'],{ability:'poisonHeal',item:'toxicOrb'}),B=bt(a,dummy(),R);go(B,0,0);T('맹독구슬로 맹독',a.status==='tox',a.status);a.hp=a.max-60;go(B,0,0);T('포이즌힐 1/8 회복',a.hp===Math.min(a.max,a.max-60+Math.floor(a.max/8)),a.hp+'/'+a.max)}
+/* 11. 백악사 추가분: 우격다짐·예리함·근성·객기·화염구슬·검은진흙·플로럴힐링 */
+{const r=(o,mv)=>bt(mk('darmanitan',[mv],o),dummy(),()=>.5).damage(me,en,MOVES[mv],1,false).dmg;T('우격다짐 추가효과 기술 1.3배',Math.abs(r({ability:'sheerForce'},'flareBlitz')/r({},'flareBlitz')-1.3)<.03);T('우격다짐 추가효과 없는 기술 그대로',r({ability:'sheerForce'},'uTurn')===r({},'uTurn'))}
+{const r=o=>bt(mk('gallade',['psychoCut'],o),dummy(),()=>.5).damage(me,en,MOVES.psychoCut,1,false).dmg;T('예리함 베는 기술 1.5배',Math.abs(r({ability:'sharpness'})/r({})-1.5)<.03)}
+{const a=mk('ursaring',['facade'],{ability:'guts',item:'flameOrb'}),B=bt(a,dummy(),()=>.5),x=B.damage(me,en,MOVES.facade,1,false).dmg;go(B,0,0);T('화염구슬로 화상',a.status==='brn',a.status);const y=B.damage(me,en,MOVES.facade,1,false).dmg;T('근성+객기 화상이면 3배',Math.abs(y/x-3)<.05,(y/x).toFixed(2))}
+{const a=mk('toxapex',['protect'],{item:'blackSludge'}),B=bt(a,dummy(),R);a.hp=a.max-50;go(B,0,0);T('검은진흙 독 타입 회복',a.hp>a.max-50,a.hp);const c=mk('eevee',['protect'],{item:'blackSludge'}),B2=bt(c,dummy(),R);go(B2,0,0);T('검은진흙 다른 타입 피해',c.hp<c.max,c.hp)}
+{const a=mk('florges',['floralHealing']),B=bt(a,dummy(),R);T('1대1에서 플로럴힐링은 대상 없음',B.targets(me,MOVES.floralHealing).length===0)}
 OUT(ok,fail);
 `)((ok,f)=>{console.log('통과',ok,'· 실패',f.length);f.forEach(x=>console.log('  ✗',x))});

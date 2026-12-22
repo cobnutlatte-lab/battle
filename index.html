@@ -3,12 +3,13 @@
 <title>단판 승부 (가제)</title>
 <meta name="claude:search" content="캐릭터를 골라 컴퓨터와 겨루는 단판 포켓몬 배틀 팬게임 시제품. 1대1과 2대2 태그 배틀을 지원하고, 캐릭터마다 정해진 엔트리와 도구로 싸운다. 오려 붙인 종이처럼 비스듬한 판과 만화 칸 대결 화면을 쓰는 픽셀 게임이며, 상대 캐릭터마다 전투 배경이 다르다. 캐릭터와 포켓몬 그림은 아직 없다. 턴제 전투, 비영리 팬 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1440">
 <style>
 @font-face{font-family:G;src:url(assets/Galmuri11.woff2);font-weight:400}@font-face{font-family:P;src:url(assets/P-Regular.woff2);font-weight:400 500}@font-face{font-family:P;src:url(assets/P-Bold.woff2);font-weight:600 800}
 @font-face{font-family:G;src:url(assets/Galmuri11-Bold.woff2);font-weight:700}
 :root{color-scheme:light;--nv:#0c1440;--pp:#f7f3e6;--lm:#ffe93b;--sky:#7fd0ff;--red:#ff5d73;--dim:#4c5482;--ink:var(--nv);--paper:var(--pp)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;background:var(--nv);overflow:hidden}
+html,body{height:100%;margin:0;background:var(--nv);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{font:500 12.5px/17px P,G,sans-serif;color:var(--nv);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
 canvas,#stage img{image-rendering:pixelated;display:block}
@@ -25,7 +26,8 @@ button:focus{outline:none}button[aria-disabled=true]{cursor:not-allowed}
 .skd:focus-visible::after{content:"";position:absolute;inset:-5px -14px -5px -8px;border:2px dashed var(--pp);transform:skewX(-14deg)}
 /* 작은 버튼(목록·막대 안) */
 .bt{padding:3px 12px 3px 10px;text-align:left;background:var(--pp);color:var(--nv);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
-.bt:hover:not([aria-disabled=true]),.bt:focus-visible{background:var(--lm)}
+.bt:focus-visible{background:var(--lm)}
+@media (hover:hover) and (pointer:fine){.bt:hover:not([aria-disabled=true]){background:var(--lm)}}
 .bt:active:not([aria-disabled=true]){transform:translate(2px,1px)}
 .bt[aria-disabled=true]{background:#8f97bd;color:#1c2354}.bt[aria-disabled=true]:focus-visible{box-shadow:inset 0 0 0 2px var(--lm)}
 
@@ -68,7 +70,7 @@ button:focus{outline:none}button[aria-disabled=true]{cursor:not-allowed}
 .slot{position:absolute}.slot .pl{width:100%;height:100%}
 .aim:focus-visible{outline:2px dashed var(--lm)}.aim{position:absolute;z-index:3}
 .aim span{position:absolute;left:50%;bottom:0;transform:translateX(-50%) skewX(-14deg);background:var(--nv);color:var(--lm);padding:5px 12px;white-space:nowrap;font-weight:700;box-shadow:3px 3px 0 var(--pp)}
-.aim:hover span,.aim:focus-visible span{background:var(--lm);color:var(--nv);box-shadow:3px 3px 0 var(--nv)}
+.aim:focus-visible span,.aim:active span{background:var(--lm);color:var(--nv);box-shadow:3px 3px 0 var(--nv)}
 .port .aim span{bottom:16px}
 #line{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:8px 14px 0 30px;color:var(--pp);line-height:16px;word-break:keep-all;z-index:9}
 #line canvas{position:absolute;left:0;top:0;z-index:-1}#line{isolation:isolate}
@@ -86,7 +88,7 @@ button:focus{outline:none}button[aria-disabled=true]{cursor:not-allowed}
 #rain{position:absolute;inset:0;background:repeating-linear-gradient(105deg,transparent 0 13px,#dfeaff66 13px 14px),#27406e40;background-size:140px 140px,auto;animation:rain .35s linear infinite;pointer-events:none}@keyframes rain{to{background-position:-38px 140px,0 0}}
 .sx{font-style:normal;font-weight:400;margin-left:2px;color:var(--sky)}.sx.f{color:#ff9ec0}.sx.s{color:var(--lm)}.hp.bt{min-height:28px!important}
 #dim{position:absolute;inset:0;background:#0c1440;opacity:0;transition:opacity .16s;pointer-events:none}
-#top{position:absolute;left:8px;top:6px;display:flex;gap:6px;align-items:center;z-index:7}#top .bt,#line .bt{background:linear-gradient(var(--lm),var(--lm)) left bottom/100% 2px no-repeat,var(--nv);color:var(--pp);font-weight:700}#top .bt:hover,#top .bt:focus-visible,#line .bt:hover,#line .bt:focus-visible{background:var(--lm);color:var(--nv)}#top .bt{min-height:24px;padding:1px 12px}#halt{color:var(--lm)}#turn{margin-left:2px;background:var(--nv);color:var(--lm);padding:4px 11px 4px 10px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}#turn:empty{display:none}
+#top{position:absolute;left:8px;top:6px;display:flex;gap:6px;align-items:center;z-index:7}#top .bt,#line .bt{background:linear-gradient(var(--lm),var(--lm)) left bottom/100% 2px no-repeat,var(--nv);color:var(--pp);font-weight:700}#top .bt:focus-visible,#line .bt:focus-visible,#top .bt:active,#line .bt:active{background:var(--lm);color:var(--nv)}#top .bt{min-height:24px;padding:1px 12px}#halt{color:var(--lm)}#turn{margin-left:2px;background:var(--nv);color:var(--lm);padding:4px 11px 4px 10px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}#turn:empty{display:none}
 .port #top .bt{min-height:36px;padding:3px 14px}
 #pause{position:absolute;inset:0;background:#0c1440b3;z-index:12}#pause .sheet{width:min(94%,340px);bottom:auto;top:50%;transform:translate(-50%,-50%);border:2px solid var(--pp)}.ttl{padding:2px 6px;color:var(--lm)}
 #wipe{position:absolute;left:0;top:0;z-index:20}.vsc{position:absolute;left:0;top:0;z-index:8}
@@ -99,6 +101,10 @@ button:focus{outline:none}button[aria-disabled=true]{cursor:not-allowed}
 .rl{display:grid;gap:3px;padding:2px 6px}.rl>div{display:grid;grid-template-columns:78px 1fr 62px 36px;gap:6px;align-items:center;white-space:nowrap}.rl span:not(.bar){text-align:right}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.three .bt{min-height:42px;text-align:center;font-weight:700;padding:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 휴대폰 대응: 호버는 마우스처럼 정밀한 포인터에서만(터치는 누르면 :hover가 붙은 채 남음). 터치는 :active로 눌림 표시 */
+@media (hover:hover) and (pointer:fine){.aim:hover span{background:var(--lm);color:var(--nv);box-shadow:3px 3px 0 var(--nv)}#top .bt:hover,#line .bt:hover{background:var(--lm);color:var(--nv)}}
+button{-webkit-touch-callout:none}
+#tabs,#cards,#log,.sheet{overscroll-behavior:contain}
 </style></head>
 <body>
 <main id="stage">

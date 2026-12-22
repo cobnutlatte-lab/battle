@@ -123,7 +123,10 @@ class Battle {
   usable(p) { return this.mon(p).moves.filter(x => !this.blocked(this.mon(p), x)); }
   bench(p) { const sl = this.slot(p); return sl.party.map((m,i) => i).filter(i => i!==sl.active && sl.party[i].hp>0); }
   /* 기술 대상 후보. 고를 필요가 없으면 빈 배열 */
-  targets(p, mv) { return mv.self || mv.spread ? [] : this.foes(p); }
+  targets(p, mv) {
+    if (mv.allyHeal) { const al = this.allyOf(p); return mv.cat==='x' ? (al ? [al] : []) : [...this.foes(p), ...(al ? [al] : [])]; }   // 꽃가루경단·플로럴힐링: 같은 편도 고를 수 있음
+    return mv.self || mv.spread ? [] : this.foes(p); }
+  allyOf(p) { const k = 1-p.k; return this.sides[p.s].length>1 && this.alive({s:p.s,k}) ? {s:p.s,k} : null; }
 
   /* 피해량. roll·crit을 주면 고정 계산(AI 예측·테스트용) */
   damage(p, q, mv0, roll, crit, pow = mv0.pow) {
@@ -145,12 +148,17 @@ class Battle {
     if (a.fire && mv.type==='fire') x *= 1.5;
     if (d.ability==='thickFat' && (mv.type==='fire'||mv.type==='ice')) x *= .5;
     if ((d.ability==='multiscale' || d.ability==='shadowShield') && d.hp===d.max) x *= .5;
-    if (phy && a.status==='brn') x *= .5;
+    if (phy && a.status==='brn' && a.ability!=='guts' && mv.id!=='facade') x *= .5;   // 근성·객기는 화상 반감 없음
+    if (a.ability==='sheerForce' && (mv.sec||mv.sec2)) x *= 1.3; if (a.ability==='sharpness' && mv.slice) x *= 1.5; if (phy && a.ability==='guts' && a.status) x *= 1.5;
+    if (mv.id==='facade' && a.status) x *= 2;
     if (!crit && this.screen[q.s][mv.cat]) x *= this.double ? 2/3 : .5;
+    if (a.ability==='supremeOverlord') x *= 1 + .1*Math.min(5, this.slot(p).party.filter(z => z.hp<=0).length);   // 총대장: 쓰러진 같은 편 수
+    if (mv.sound && a.ability==='punkRock') x *= 1.3; if (mv.sound && d.ability==='punkRock') x *= .5;
     if (a.item==='lifeOrb') x *= 1.3; if (a.item==='expertBelt' && eff>1) x *= 1.2; if (TYPE_ITEM[a.item]===mv.type) x *= 1.2;
     return {dmg:Math.max(1,Math.floor(x)), eff};
   }
   hitList(p, mv, target) {
+    if (mv.allyHeal && target && target.s===p.s) return this.alive(target) ? [target] : [];
     if (mv.spread) return this.positions().filter(q => this.alive(q) && !(q.s===p.s && q.k===p.k) && (mv.spread==='all' || q.s!==p.s));
     const foes = this.foes(p);
     return [foes.find(q => target && q.k===target.k) || foes[0]].filter(Boolean);
@@ -227,6 +235,11 @@ class Battle {
 
     const list = this.hitList(p, mv, a.target);
     if (!list.length) return this.say('그러나 맞힐 상대가 없었다!');
+    if (mv.allyHeal) { const q = list[0];   // 같은 편에게 쓰면 피해 대신 HP 절반 회복. 상대에게 쓰는 변화 기술(플로럴힐링)은 실패
+      if (q && q.s===p.s) { const t = this.mon(q); if (t.hp>=t.max) return this.say('그러나 실패했다!'); this.heal(q, Math.floor(t.max/2)); return this.say(`${josa(this.label(q),'은/는')} 체력을 회복했다!`); }
+      if (mv.cat==='x') return this.say('그러나 실패했다!'); }
+    if (mv.sucker) { const q = list[0], ta = this.queue.find(x => x.p.s===q.s && x.p.k===q.k);   // 기습: 상대가 이번 턴 아직 안 움직였고 공격 기술을 고른 경우만
+      if (!ta || ta.type!=='move' || ta.mv.cat==='x') { if (own) {} return this.say('그러나 실패했다!'); } }
     if (own) own.pp = Math.max(0, own.pp - list.filter(q => q.s!==p.s && this.mon(q).ability==='pressure').length);
     this.emit('attack', p, {to:list, type:mv.type, cat:mv.cat, pow:mv.pow, contact:mv.contact});
     let total = 0, landed = false; this.many = list.length>1;
@@ -236,7 +249,7 @@ class Battle {
     const back = mv.recoilMax ? m.max*mv.recoilMax : mv.recoil && m.ability!=='magicGuard' ? total*mv.recoil : 0;
     if (back && total && m.hp>0) { this.hurt(p, Math.max(1,Math.floor(back))); this.say(`${josa(L,'은/는')} 반동으로 피해를 입었다!`); }
     if (mv.after && landed && m.hp>0) this.stage(p, mv.after, false);
-    if (m.item==='lifeOrb' && total && m.hp>0 && m.ability!=='magicGuard') { this.hurt(p, Math.max(1,Math.floor(m.max/10))); this.say(`${josa(L,'은/는')} 생명이 조금 깎였다!`); }
+    if (m.item==='lifeOrb' && total && m.hp>0 && m.ability!=='magicGuard' && !(m.ability==='sheerForce' && (mv.sec||mv.sec2))) { this.hurt(p, Math.max(1,Math.floor(m.max/10))); this.say(`${josa(L,'은/는')} 생명이 조금 깎였다!`); }
     this.faintCheck(p); this.berry(p);
     if (mv.dance && landed && m.hp>0) this.form(p, !m.alt);
     if (mv.pivot && landed && m.hp>0 && this.bench(p).length && !this.pending) this.pending = {...p};
@@ -279,7 +292,7 @@ class Battle {
     else if (dealt && eff<1) this.say(many ? `${N}에게는 효과가 별로인 듯하다…` : '효과가 별로인 듯하다…');
     if (max>1) this.say(`${n}번 맞았다!`);
     if (d.status==='frz' && (mv.type==='fire'||mv.thaws) && d.hp>0) { d.status = null; this.emit('status', q, {status:null}); this.say(`${N}의 얼음이 녹았다!`); }
-    if (n) for (const sec of [mv.sec, mv.sec2]) if (sec && d.hp>0 && this.chance(sec.ch*(m.ability==='sereneGrace'?2:1))) {
+    if (n && m.ability!=='sheerForce') for (const sec of [mv.sec, mv.sec2]) if (sec && d.hp>0 && this.chance(sec.ch*(m.ability==='sereneGrace'?2:1))) {
       if (sec.status) this.setStatus(q, sec.status, p);
       if (sec.drop) this.stage(q, sec.drop, foe);
       if (sec.conf) this.confuse(q);
@@ -336,6 +349,7 @@ class Battle {
   hurt(p, n) { const m = this.mon(p); m.hp = Math.max(0, m.hp-n); this.emit('hp', p, {hp:m.hp}); }
   stage(p, obj, byFoe) {
     const m = this.mon(p);
+    if (byFoe && typesOf(m).includes('grass') && Object.values(obj).some(v => v<0) && [p, this.allyOf(p)].some(x => x && this.mon(x).ability==='flowerVeil')) { this.emit('ability', p, {name:ABILITIES.flowerVeil[0]}); return this.say(`${L_(this,p)}의 능력은 떨어지지 않는다!`); }
     for (const s in obj) {
       const was = m.stages[s], now = Math.max(-6, Math.min(6, was+obj[s])), up = obj[s]>0;
       m.stages[s] = now;
@@ -363,14 +377,18 @@ class Battle {
     if (this.rain && --this.rain===0) { this.emit('weather', null, {rain:false}); this.say('비가 그쳤다.'); }
     for (const p of this.positions().sort((a,b) => this.speed(b)-this.speed(a))) {
       const m = this.mon(p); if (m.hp<=0) continue; const L = this.label(p); m.roost = false; if (m.chop) m.chop--; if (m.fresh) m.fresh = false; else m.out++;
+      if (m.item==='blackSludge') { if (typesOf(m).includes('poison')) { if (m.hp<m.max) { this.heal(p, Math.max(1,Math.floor(m.max/16))); this.say(`${josa(L,'은/는')} 검은진흙으로 조금 회복했다.`); } } else if (m.ability!=='magicGuard') { this.hurt(p, Math.max(1,Math.floor(m.max/8))); this.say(`${josa(L,'은/는')} 검은진흙 때문에 피해를 입었다!`); } }
       if (m.item==='leftovers' && m.hp<m.max) { this.heal(p, Math.max(1,Math.floor(m.max/16))); this.say(`${josa(L,'은/는')} 먹다남은음식으로 조금 회복했다.`); }
       const safe = m.ability==='magicGuard';
       if (m.status==='brn' && !safe) { this.hurt(p, Math.max(1,Math.floor(m.max/16))); this.say(`${josa(L,'은/는')} 화상 때문에 피해를 입었다!`); }
-      if (!safe && (m.status==='psn' || m.status==='tox')) {
+      if ((m.status==='psn' || m.status==='tox') && m.ability==='poisonHeal') { if (m.hp<m.max) { this.emit('ability', p, {name:ABILITIES.poisonHeal[0]}); this.heal(p, Math.max(1,Math.floor(m.max/8))); } }
+      else if (!safe && (m.status==='psn' || m.status==='tox')) {
         m.tox = Math.min(15, m.tox+1);
         this.hurt(p, Math.max(1,Math.floor(m.status==='tox' ? m.max*m.tox/16 : m.max/8))); this.say(`${josa(L,'은/는')} 독 때문에 피해를 입었다!`);
       }
       this.faintCheck(p); this.berry(p); this.autoForm(p);
+      if (m.hp>0 && m.item==='flameOrb' && !m.status && this.canStatus(m,'brn')) { this.emit('item', p, {name:ITEMS.flameOrb[0]}); this.setStatus(p, 'brn'); }   // 화염구슬: 턴 끝에 스스로 화상
+      if (m.hp>0 && m.item==='toxicOrb' && !m.status && this.canStatus(m,'tox')) { this.emit('item', p, {name:ITEMS.toxicOrb[0]}); this.setStatus(p, 'tox'); }   // 맹독구슬: 턴 끝에 스스로 맹독
       if (!m.usedProtect) m.protectN = 0;
       for (const x of m.moves) if (x.off && --x.off===0) this.say(`${L}의 ${josa(MOVES[x.id].name,'을/를')} 다시 쓸 수 있다!`);
       if (this.sides.some(sd => sd.every(sl => sl.party.every(x => x.hp<=0)))) break;
@@ -398,6 +416,8 @@ const AI = {
   /* ally: 같은 편이 이번 턴에 이미 정한 행동(협공·광역기 피하기에 씀) */
   score(b, p, mv, q, S, ally) {
     const m = b.mon(p), hp = m.hp/m.max, foes = b.foes(p);
+    if (mv.allyHeal && q && q.s===p.s) { const d = b.mon(q), r = d.hp/d.max; return r<.6 ? (1.1-r)*1.4*S.heal*Math.min(2,S.ally) : -1; }   // 같은 편 회복: 많이 깎였을 때만
+    if (mv.allyHeal && mv.cat==='x') return -1;
     if (mv.cat!=='x') {
       let v = 0, out = 0;
       for (const t of b.hitList(p, mv, q)) {

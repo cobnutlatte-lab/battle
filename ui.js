@@ -57,7 +57,7 @@ addEventListener('keydown', e => {
   for (const b of bs) { if (b===cur) continue; const [u,v] = c(b.getBoundingClientRect()), a = (u-x)*d[0]+(v-y)*d[1], o = Math.abs((u-x)*d[1])+Math.abs((v-y)*d[0]); if (a>2 && a+o*2<bv) { bv = a+o*2; best = b; } }
   if (best) { best.focus(); SFX.move(); }
 });
-let keyMode = false; addEventListener('keydown', () => keyMode = true, true); addEventListener('pointerdown', () => keyMode = false, true);
+let keyMode = false, lastPT = 'mouse'; addEventListener('keydown', () => keyMode = true, true); addEventListener('pointerdown', e => lastPT = e.pointerType, true);   // lastPT: 마지막 입력이 터치인지(기술 두 번 누르기에 씀) addEventListener('pointerdown', () => keyMode = false, true);
 const focusFirst = root => { const b = root.querySelector('button:not([aria-disabled=true])'); if (b && keyMode) b.focus(); };
 const show = id => { for (const s of document.querySelectorAll('.scr')) s.hidden = s.id!==id; };
 /* 화면 전환: 판이 덮고 → 화면을 바꾸고 → 판이 빠짐 */
@@ -134,7 +134,7 @@ function pick(m, keep) {
   const names = m===1 ? ['나','상대'] : ['나','파트너','상대 1','상대 2'], half = slots.length/2;
   cancel = $('#back').onclick = () => { SFX.no(); cancel = null; wipe(title); };
   const box = $('#cards'); let rolling = false; const grp = {on:b => info(TRAINERS.find(t => t.id===b.dataset.id))};
-  const pool = TRAINERS.filter(t => m===2 || t.only!=='double');      // 2대2 전용 캐릭터(only:'double')는 1대1에서 숨김
+  const pool = TRAINERS.filter(t => !t.secret);      // 숨은 캐릭터(secret)는 카드로 안 보임. 2대2 상대 무작위에서만 나옴
   const showPick = {};
   const info = t => { const cv = $('#select>canvas'), n = t.party; SK.on(cv,W,H,() => { SK.pic([[0,0],[W,0],[W,H],[0,H]],placeOf(t),W*.8,H*.4); soften(SK.G.c);
     const R = wide?W*.56:W, x2 = wide?W*.40:W, h = wide?H:Math.max(158,H*.37), a = wide?[[0,0],[R,0],[x2,H],[0,H]]:[[0,0],[W,0],[W,h-26],[0,h]], yb = wide?H*.40:h*.44; SK.poly(SK.move(a,wide?12:0,wide?0:10),INK.nv); SK.poly(SK.move(a,wide?6:0,wide?0:5),INK.lm); SK.pic(a,placeOf(t),wide?W*.24:W*.5,wide?H*.24:h*.3);
@@ -150,8 +150,15 @@ function pick(m, keep) {
   let tab = '전체';
   /* 트레이너의 주/보조 타입: 직접 적은 types가 있으면 그것, 없으면 엔트리에서 많이 나온 순(포켓몬의 첫 타입 2점, 둘째 1점) */
   const trainerTypes = t => { if (t.types) return t.types; const n = {}; for (const m of t.party) SPECIES[m.sp].types.forEach((ty,i) => n[ty] = (n[ty]||0)+(i?1:2)); return Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,2); };
-  const wrapW = (s,max,o) => { const out = []; let cur = ''; for (const wd of s.split(' ')) { const nx = cur?cur+' '+wd:wd; if (cur && SK.width(nx,o)>max) { out.push(cur); cur = wd; } else cur = nx; } if (cur) out.push(cur); return out; };
-  const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f'};
+  /* 소개 줄바꿈: 직접 넣은 \n은 그대로 지키고, 나머지는 띄어쓰기 단위로만 끊음(한국어 어절이 중간에서 안 잘리게).
+     한 어절이 칸보다 길 때만 글자 단위로 끊음 */
+  const wrapW = (s,max,o) => { const out = []; for (const para of String(s).split('\n')) { let cur = ''; for (let wd of para.split(' ')) {
+      while (SK.width(wd,o) > max) { let k = wd.length; while (k > 1 && SK.width(wd.slice(0,k),o) > max) k--; if (cur) { out.push(cur); cur = ''; } out.push(wd.slice(0,k)); wd = wd.slice(k); }
+      const nx = cur ? cur+' '+wd : wd; if (cur && SK.width(nx,o) > max) { out.push(cur); cur = wd; } else cur = nx; }
+    out.push(cur); } return out; };
+  // 칸에 들어가는 줄 수를 넘으면 마지막 줄 끝을 '…'로 줄임
+  const clip = (ls,n,max,o) => { if (ls.length <= n) return ls; const r = ls.slice(0,n); let t = r[n-1]; while (t && SK.width(t+'…',o) > max) t = t.slice(0,-1); r[n-1] = t.replace(/\s+$/,'')+'…'; return r; };
+  const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f','통학열차':'#2fd0b0','백악사':'#e8504a'};
   /* 넘길 것이 더 있으면 탭은 오른쪽, 카드는 아래쪽을 흐리게 해서 알려 줌. 마우스 휠로 탭을 옆으로 넘김 */
   const edges = () => { const tb = $('#tabs'), cd = box; if (!tb) return; const f = () => { tb.classList.toggle('more', tb.scrollLeft+tb.clientWidth < tb.scrollWidth-2); cd.classList.toggle('more', cd.scrollTop+cd.clientHeight < cd.scrollHeight-2); };
     tb.onscroll = cd.onscroll = f; tb.onwheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tb.scrollLeft += e.deltaY; e.preventDefault(); } }; const s = tb.querySelector('[aria-selected=true]'); if (s) s.scrollIntoView({inline:'nearest', block:'nearest'}); f(); };
@@ -163,7 +170,7 @@ function pick(m, keep) {
   for (const g of groups) { const b = el('button','bt tab', g); if (GROUP_COL[g]) b.style.setProperty('--gc', GROUP_COL[g]); b.setAttribute('role','tab'); b.setAttribute('aria-selected', g===tab); b.onclick = () => { tab = g; SFX.move(); for (const x of tabs.children) x.setAttribute('aria-selected', x.textContent===tab); for (const c of box.children) c.hidden = tab!=='전체' && c.dataset.g!==tab; }; tabs.append(b); }
   pool.forEach((t,i) => {
     const b = el('button','card tile', `<b>${t.name}</b><small>${t.group}</small><span class="tag"></span>`); b.dataset.id = t.id; b.dataset.g = t.group; b.hidden = tab!=='전체' && t.group!==tab; b.style.cssText = `width:${cw}px;height:${ch}px`; b.setAttribute('aria-description', t.party.map(p => SPECIES[p.sp].name).join(', '));
-    b.onclick = () => { if (rolling) return; const at = slots.indexOf(t.id), free = slots.indexOf(null);
+    b.onclick = () => { if (rolling) return; bump(b); const at = slots.indexOf(t.id), free = slots.indexOf(null);
       if (at>=0) { slots[at] = null; SFX.no(); } else if (free<0) return SFX.no(); else { slots[free] = t.id; SFX.pick(); if (!still) b.animate([{translate:'0 0'},{translate:'0 -6px'},{translate:'0 0'}],{duration:200,easing:'ease-out'}); } draw(); };
     const m0 = t.party[0], s0 = SPECIES[m0.sp];
     box.append(b); skin(b,cw,ch,(x,y,w,h,q) => { const at = slots.indexOf(t.id), c = at<0?null:at<half?INK.sk:INK.rd, P = SK.par(x,y,w,h), gc = GROUP_COL[t.group]||INK.pp;
@@ -171,18 +178,21 @@ function pick(m, keep) {
       const X0 = x, X1 = x+w+Math.round(h*.28)-27, cw2 = X1-X0, R = (a,b,c2,d) => [[a,b],[a+c2,b],[a+c2,b+d],[a,b+d]], no = String(pool.indexOf(t)+1).padStart(2,'0'), g = SK.G.c;
       if (q) SK.poly(R(X0-3,y-3,cw2+6,h+6),INK.lm); SK.poly(R(X0+3,y+3,cw2,h),INK.nv); SK.poly(R(X0,y,cw2,h),q?'#fffbe8':'#f1ead6');
       SK.poly(R(X0+6,y+5,14,5),gc); const f1 = wide?9:10.5, f2 = wide?10:11.5, f3 = wide?9.5:11, lh = wide?12:13; SK.text('TRAINER', X0+24, y+2, '#7a725f', {f:'b', fs:f1}); SK.text('No.'+no, X1-5, y+2, '#7a725f', {a:1, f:'r', fs:f1}); SK.poly(R(X0+5,y+14,cw2-10,1),'#cfc4a8');
-      SK.text(t.name, X0+6, y+17, INK.nv); SK.text(t.alias||'별명', X0+10+SK.width(t.name), y+20, t.alias?'#5b6390':'#bdb39a', {f:'r', fs:f2});
+      SK.text(t.name, X0+6, y+17, INK.nv); if (t.alias !== null) SK.text(t.alias||'별명', X0+10+SK.width(t.name), y+20, t.alias?'#5b6390':'#bdb39a', {f:'r', fs:f2});   // null = 별명 없음(빈칸 표시도 안 함), '' = 아직 안 받음
       const tt = trainerTypes(t); if (tt[1]) SK.B.token({types:[tt[1]]}, 9, X1-40, y+38); SK.B.token({types:[tt[0]]}, 12, X1-22, y+30);
-      const lines = wrapW(t.desc||'', cw2-58, {f:'r', fs:f3}).slice(0,3); lines.forEach((s,k) => SK.text(s, X0+6, y+35+k*lh, '#4a5280', {f:'r', fs:f3}));
+      const dw = cw2-58, lines = t.desc ? clip(wrapW(t.desc, dw, {f:'r', fs:f3}), 3, dw, {f:'r', fs:f3}) : []; lines.forEach((s,k) => SK.text(s, X0+6, y+35+k*lh, '#4a5280', {f:'r', fs:f3}));
       let bx = X1-34, sd = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7); const by = y+h-10; while (bx < X1-6) { sd = sd*1103515245+12345>>>0; const bw = 1+(sd>>>16)%2; SK.poly(R(bx,by,bw,7),INK.nv); bx += bw+1+(sd>>>20)%2; }
       if (c) { const s = names[at], sc = c===INK.sk?'#2b6fd6':'#e0304f', sw = SK.width(s)+10, sx = X1-sw-6, sy = y+h-22; g.save(); g.globalAlpha = .82; SK.poly(R(sx,sy,sw,17),sc); SK.poly(R(sx+1,sy+1,sw-2,15),'#f1ead6'); SK.poly(R(sx+2,sy+2,sw-4,13),sc); g.restore(); SK.text(s, sx+sw/2, sy+2, '#fff', {a:.5}); } }, grp, (box.dataset.t||pool[0].id)===t.id);
   }); if (!grp.cur) { grp.cur = box.firstChild; box.firstChild.paint(); } info(TRAINERS.find(t => t.id===grp.cur.dataset.id));
   for (const [id,s0] of [['back','뒤로'],['rand','상대 무작위'],['go','승부 시작']]) { const b = $('#'+id), lab = () => id==='rand' ? randLabel() : s0, s = s0, w = id==='back'?64:wide?Math.min(130,W*.215):W*.42, h = id==='back'?26:wide?34:42; b.innerHTML = `<span>${s}</span>`; b.style.width = w+'px'; b.style.height = h+'px'; const g = {}; skin(b,w,h,(x,y,w,h,q,o) => { const go = id==='go'&&!o; if (go) { SK.poly(SK.move(SK.par(x,y,w,h),4,4),INK.nv); SK.poly(SK.par(x,y,w,h),q?INK.lm:INK.rd); } else SK.B.plate(x,y,w,h,q&&!o,o); SK.text(lab(),x+w/2+h*.14,y+h/2-6,go?INK.nv:q&&!o?INK.lm:o?INK.offt:INK.nv,{a:.5,kx:.2}); },g); b.onpointerleave = b.onblur = () => { g.cur = null; b.paint(); }; } };
   const draw = () => {
     for (const b of box.children) { const i = slots.indexOf(b.dataset.id); b.dataset.s = i<0?'':i<half?'us':'foe'; b.setAttribute('aria-pressed',i>=0); b.querySelector('.tag').textContent = i<0?'':names[i]; b.paint(); }
-    const free = slots.indexOf(null); $('#ask').textContent = free<0 ? '준비 완료! 이름을 다시 누르면 취소돼요.' : m===1 ? (free?'상대는 누구?':'누구로 할까?') : free ? `${names[free]}${['','는','은','는'][free]} 누구?` : '누구로 할까?';
+    // 안내 문구는 넓은 화면에서 탭과 겹치지 않게 짧게 씀
+    const free = slots.indexOf(null); $('#ask').textContent = free<0 ? (slots.some(id => (TRAINERS.find(t => t.id===id)||{}).secret) ? '상대는 비밀! 준비 완료' : '준비 완료!') : m===1 ? (free?'상대는 누구?':'누구로 할까?') : free ? `${names[free]}${['','는','은','는'][free]} 누구?` : '누구로 할까?';
     const rl = randLabel(); $('#rand').firstChild.textContent = rl; $('#rand').setAttribute('aria-disabled', partnerTurn() ? !slots[0] : slots.slice(0,half).includes(null)); $('#go').setAttribute('aria-disabled', free>=0); $('#rand').paint(); $('#go').paint();
   };
+  // 카드를 누르면 살짝 눌렸다 튀어 오름(도장 찍는 느낌). 회전은 도트가 깨져서 안 씀. 움직임 줄이기면 생략
+  const bump = b => { const c = b.querySelector('canvas.sk'); if (still || !c) return; c.animate([{translate:'0 0', scale:'1'},{translate:'2px 4px', scale:'.96'},{translate:'0 -3px', scale:'1.03'},{translate:'0 0', scale:'1'}],{duration:260, easing:'cubic-bezier(.3,1.4,.5,1)'}); };
   // 무작위 버튼: 2대2에서 파트너 자리가 비어 있으면 '파트너 무작위', 아니면 '상대 무작위'
   const partnerTurn = () => m===2 && !slots[1], randLabel = () => partnerTurn() ? '파트너 무작위' : '상대 무작위';
   // 카드 위로 하이라이트를 몇 번 돌려 고르는 느낌을 냄(움직임 줄이기 켜면 생략)
@@ -195,7 +205,11 @@ function pick(m, keep) {
     if (slots.slice(0,half).includes(null)) return SFX.no();
     const one = m===2 && slots.slice(half).filter(Boolean).length===1;      // 상대 한 명만 골라 뒀으면 그 사람은 두고 짝만 정함
     rolling = true; if (!one) slots.fill(null,half); draw(); const left = pool.map(t => t.id).filter(i => !slots.includes(i)), cards = [...box.children].filter(b => left.includes(b.dataset.id));
-    await roll(cards); foePick(left, slots, half); rolling = false; SFX.pick(); if (!$('#select').hidden) draw();
+    await roll(cards);
+    const hide = TRAINERS.filter(t => t.secret && !slots.includes(t.id)), pair = hide.filter(t => t.group===(hide[0]||{}).group).map(t => t.id);
+    if (m===2 && !one && pair.length>=2 && Math.random()<CONFIG.secretRate) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); }
+    else foePick(left, slots, half);
+    rolling = false; SFX.pick(); if (!$('#select').hidden) draw();
   };
   $('#go').onclick = () => { if (rolling || slots.includes(null)) return SFX.no(); SFX.ok(); cancel = null; repaint = null; lastPick = [slots.slice(0,half), slots.slice(half)]; wipe(() => run(lastPick)); };
   repaint = () => { build(); draw(); }; repaint(); focusFirst(box);
@@ -358,9 +372,9 @@ async function play(events) {
 /* 비스듬한 판 4개. 고른 판이 앞으로 튀어나오고, 설명은 아래 띠에 나옴 */
 function plates(items) {
   const u = $('#ui'); u.innerHTML = ''; const cmd = phase==='cmd', {top,h} = rows(), gap = wide?8:10, ra = cmd?[48,36,31,29]:[1,1,1,1], sum = ra.reduce((a,b) => a+b), g = {on:b => { const it = items[[...u.children].indexOf(b.parentNode)]; if (it.tip) bar(it.tip,true); if (it.color) slab(it.color); }}; let y = top;
-  const at = Math.max(0,items.findIndex(i => !i.off));
+  const at = Math.max(0,items.findIndex(i => !i.off)); let armed = null;   // 두 번 누르기: 터치로 처음 누른 판은 설명만 띄우고 '장전'해 둠
   items.forEach((it,i) => { const ph = Math.floor((h-gap*3)*ra[i]/sum), x = Math.round(wide ? W*(cmd?[.52,.498,.478,.458][i]:.56-i*.02) : [26,20,14,8][i]), pw = Math.round(wide ? W*(cmd?[.385,.30,.265,.235][i]:.365) : W-(cmd?[62,92,112,132][i]:64)); const s = el('div','slot'), b = el('button','pl '+(it.cls||''), it.html); s.style.cssText = `left:${x}px;top:${y}px;width:${pw}px;height:${ph}px`; y += ph+gap;
-    if (it.off) b.setAttribute('aria-disabled',true); b.onclick = it.go; s.append(b); u.append(s); skin(b,pw,ph,it.draw,g,i===at);
+    if (it.off) b.setAttribute('aria-disabled',true); b.onclick = () => { if (it.two && lastPT==='touch' && armed!==b && !it.off) { armed = b; if (it.tip) bar(it.tip+'  ▶ 한 번 더 누르면 사용', true); SFX.move(); return; } it.go(); }; s.append(b); u.append(s); skin(b,pw,ph,it.draw,g,i===at);
     if (!still) s.animate([{transform:'translateX(110%)'},{transform:'none'}], {duration:190,delay:i*35,easing:'cubic-bezier(.2,1,.4,1)',fill:'backwards'}); });
   g.on(g.cur); return u;
 }
@@ -377,9 +391,9 @@ function command(p, canBack) { $('#turn').textContent = `턴 ${B.turnNo+1}`; ret
       P('정보','',() => { SFX.ok(); field(root); }), P('항복','',() => { SFX.ok(); quit(); })]);
     focusFirst(u); };
   const quit = () => { redraw = quit; cancel = esc(root); bar('항복하면 바로 패배합니다. 항복할까요?', true); const s = sheet('<div class="two"><button class="bt">계속 싸우기</button><button class="bt">항복하기</button></div>',300), y = s.querySelectorAll('.bt'); y[0].onclick = root; y[1].onclick = () => done('quit'); focusFirst(s); };
-  const moves = () => { slabC = SK.tcol(B.adapt(m,MOVES[m.moves[0].id]).type); setFocus(key(p),'move'); redraw = moves; cancel = esc(root); bar(`${m.name}의 기술을 골라 주세요.`, true); const foes = B.foes(p);
+  const moves = () => { slabC = SK.tcol(B.adapt(m,MOVES[m.moves[0].id]).type); setFocus(key(p),'move'); redraw = moves; cancel = esc(root); bar(lastPT==='touch' ? '기술을 누르면 설명, 한 번 더 누르면 사용해요.' : `${m.name}의 기술을 골라 주세요.`, true); const foes = B.foes(p);
     const u = plates(m.moves.map((x,i) => { const mv = B.adapt(m, MOVES[x.id]), why = B.blocked(m,x), off = !!why, ef = why ? [why[0],'no'] : foes.length===1&&!mv.self ? effOf(mv,foes[0],m) : null, col = SK.tcol(mv.type), pw = mv.pow?`위력 ${mv.pow}`:'변화', pp = `${x.pp}/${x.max}`, acc = +mv.acc && mv.acc<100 && mv.desc.length<25 ? `명중 ${mv.acc}%. ` : '';
-      return { cls:'mv', off, color:col, tip: off ? why[1] : acc+mv.desc, html:`<b>${mv.name}</b> ${TYPES[mv.type][0]} ${pw} PP ${pp} ${ef?'효과 '+ef[0]:''}`,
+      return { cls:'mv', two:true, off, color:col, tip: off ? why[1] : acc+mv.desc, html:`<b>${mv.name}</b> ${TYPES[mv.type][0]} ${pw} PP ${pp} ${ef?'효과 '+ef[0]:''}`,
       draw:(X,Y,w,h,q) => { SK.B.plate(X,Y,w,h,q,off); const s = h*.28; SK.poly(SK.par(X,Y,h+4,h),off?'#5d6594':col); SK.icon(mv.type,X+(h+4)/2+s/2,Y+h/2,h>40?3:2,INK.pp); const tx = X+h+16, R = X+w-6, up = ef&&ef[1]==='up', z = q&&SK.width(mv.name,{s:2})+tx+62+(up?18:0)<R?2:1;
         SK.text(mv.name,tx,Y+h/2-6*z,q?INK.lm:off?INK.offt:INK.nv,{s:z,kx:.2}); if (q && !off) { const rr = R-(ef?26:0); SK.text(pw,rr+3,Y+h/2-14,INK.pp,{f:'r',a:1,kx:.2}); SK.text(pp,rr,Y+h/2+1,INK.pp,{f:'r',a:1,kx:.2}); if (ef) { const bx = X+w+4, by = Y+h/2; if (up) SK.poly(SK.burst(bx,by,27,20,9),INK.rd); else SK.poly(SK.par(bx-20,by-9,34,18),INK.off); SK.text(ef[0],bx,by-6,up?INK.pp:INK.nv,{a:.5}); } }
         else { const t = off?why[0]:pp; SK.text(t,R,Y+h/2-6,q?INK.pp:off?INK.offt:INK.nv,{f:'r',a:1,kx:.2}); if (ef && !off) SK.text(ef[0],R-SK.width(t,{f:'r'})-12,Y+h/2-6,ef[1]==='up'?'#c4203c':'#666c92',{a:1,kx:.2}); } },

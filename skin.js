@@ -9,10 +9,10 @@ const INK = { nv:'#0c1440', pp:'#f7f3e6', lm:'#ffe93b', cb:'#2447e8', cb2:'#3b62
 /* 장소: 파일 키: [화면에 쓰는 이름, 보여줄 중심 x, y]. 그림은 720×405, 바닥선은 y 308 */
 const PLACES = {
   city:['밤 도시',360,150], revel:['지하도시',360,190], sea:['심해',360,170], ruin:['무너진 학교',360,180], plane:['비행기 객실',360,190],
-  floaty:['떠다니는 교실',330,170], cinema:['우주로 열린 극장 로비',420,200], undead:['한밤의 폐허',380,190], fog:['구름 사이 허공',360,220], asadal:['해와 달과 다섯 봉우리',360,180], bamboo:['대나무 숲 저택',360,190],
+  floaty:['떠다니는 교실',330,170], cinema:['우주로 열린 극장 로비',420,200], train:['노을 지는 통학열차',360,205], temple:['연등 켜진 백악사',360,215], undead:['한밤의 폐허',380,190], fog:['구름 사이 허공',360,220], asadal:['해와 달과 다섯 봉우리',360,180], bamboo:['대나무 숲 저택',360,190],
 };
 /* 캐릭터에 place가 없으면 소속 장소를 씀 */
-const GROUP_PLACE = { 'REVEL HEART':'revel', '이방의 묵시록':'ruin', '까투리사냥':'plane', '비밀 내레이터 클럽':'floaty', '살아있는 시체들의 밤':'undead', '아사달의 계승자들':'asadal' };
+const GROUP_PLACE = { 'REVEL HEART':'revel', '이방의 묵시록':'ruin', '까투리사냥':'plane', '비밀 내레이터 클럽':'floaty', '살아있는 시체들의 밤':'undead', '아사달의 계승자들':'asadal', '통학열차':'train', '백악사':'temple' };
 const placeOf = t => PLACES[t.place] ? t.place : GROUP_PLACE[t.group] || 'city';
 
 const SK = (() => {
@@ -121,6 +121,8 @@ const FXP = {
   undead: {glow:'neon', p:[{t:'drift',n:4,box:[0,230,720,330],c:['#cfe8d8'],v:.25},{t:'blink',n:9,box:[0,220,720,330],c:['#d8ff8a'],s:2,v:.25}]},
   fog:    {p:[{t:'drift',n:3,box:[0,150,720,250],c:['#f4f0ff'],v:.18},{t:'mote',n:14,box:[60,0,700,300],c:['#ffe8b0'],s:1,v:.1}]},
   asadal: {p:[{t:'fall',n:16,box:[0,0,720,330],c:['#ffb8d0','#ffd8e4'],s:2,h:1,v:.55,sw:2.2},{t:'blink',n:12,box:[0,245,720,285],c:['#f4fcff'],s:1,v:0}]},
+  train:  {glow:'pulse', p:[{t:'mote',n:20,box:[0,170,720,380],c:['#fff0d0','#ffd8a0'],s:1,v:.12},{t:'blink',n:10,box:[0,190,250,300],c:['#ffe8a0'],s:1,v:.2}]},   // 햇빛 속 먼지와 창밖 불빛
+  temple: {glow:'pulse', p:[{t:'fall',n:10,box:[0,0,720,330],c:['#ffb8d0','#ffd8a0'],s:2,h:1,v:.4,sw:2},{t:'mote',n:12,box:[60,60,660,300],c:['#fff0c0'],s:1,v:.1}]},   // 꽃잎과 연등 불빛 먼지
   bamboo: {glow:'pulse', p:[{t:'blink',n:16,box:[0,150,720,340],c:['#e8ff7a','#c8ff8a'],s:2,v:.3},{t:'fall',n:5,box:[0,0,720,320],c:['#7ab84a','#a8d060'],s:2,h:1,v:.4,sw:2.5}]},
 };
 const fxState = {k:null, P:[], t:0, a:[0,0]};

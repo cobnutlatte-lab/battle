@@ -32,7 +32,7 @@ b=at(S('drifblim'),S('rookidee'));M_(b).hp=60;b.berry(me);assert(M_(b).item==='s
 assert(MOVES.throatChop.contact&&!MOVES.rockSlide.contact&&!MOVES.surf.contact);
 b=at(S('primarina'),S('chandelure'));assert(b.adapt(M_(b),MOVES.hyperVoice).type==='water'&&b.damage(me,en,MOVES.hyperVoice,1,false).eff===2,'촉촉보이스');
 let used={},abil={};
-for(const mode of [1,2]){let T=[],W=[0,0,0],by={};const pool=TRAINERS.filter(t=>mode===2||t.only!=='double').map(t=>t.id);
+for(const mode of [1,2]){let T=[],W=[0,0,0],by={};const pool=TRAINERS.filter(t=>mode===2||!t.secret).map(t=>t.id);
  for(let g=0;g<4000;g++){const ids=[...pool].sort(()=>R()-.5);const s=mode===1?[[ids[0]],[ids[1]]]:[[ids[0],ids[1]],[ids[2],ids[3]]];
   const b=new Battle(s,R);let n=0;const chk=ev=>{for(const e of ev){assert(!('hp'in e)||(e.hp>=0&&Number.isInteger(e.hp)),'hp '+JSON.stringify(e));assert(!/undefined|NaN/.test(JSON.stringify(e)),JSON.stringify(e));if(e.t==='msg'){const m=e.text.match(/의 (.+)!$/);if(m)used[m[1]]=1}if(e.name)abil[e.name]=(abil[e.name]||0)+1}};chk(b.start());
   while(b.winner===null){assert(++n<600,'무한 전투 '+s);chk(b.turn([...AI.team(b,0),...AI.team(b,1)]));let z=0;while(b.pending){assert(++z<20);assert(b.alive(b.pending)&&b.bench(b.pending).length,'교체 불가 pending');chk(b.resume(AI.pick(b,b.pending)))}
