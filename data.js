@@ -183,6 +183,13 @@ const TRAINERS = [
     mon('talonflame','galeWings','jolly',['braveBird','flareBlitz','uTurn','protect'],'sharpBeak'),
     mon('zoroarkH','illusion','timid',['shadowBall','hyperVoice','flamethrower','uTurn'],'choiceScarf'),
     mon('corviknight','pressure','adamant',['braveBird','ironHead','uTurn','roost'],'sitrus'),
+  ], party2:[      // 2대2 전용: 포켓몬은 같고 기술만 이삭(분노가루·순풍)에 맞춤. 유턴을 줄이고 방어와 상대 전체 공격을 늘려 이삭이 버는 턴에 피해를 쌓음
+    mon('annihilape','innerFocus','jolly',['closeCombat','shadowClaw','rockSlide','icePunch'],'choiceBand'),
+    mon('talonflame','galeWings','jolly',['braveBird','heatWave','tailwind','protect'],'sharpBeak'),
+    mon('murkrow','prankster','careful',['tailwind','snarl','foulPlay','protect'],'eviolite'),
+    mon('honchkrow','moxie','adamant',['braveBird','suckerPunch','nightSlash','protect'],'lifeOrb'),
+    mon('zoroarkH','illusion','timid',['hyperVoice','shadowBall','snarl','flamethrower'],'choiceScarf'),
+    mon('corviknight','pressure','adamant',['braveBird','ironHead','roost','protect'],'sitrus'),
   ]},
   { id:'morning', alias:'', desc:'', name:'모닝', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
