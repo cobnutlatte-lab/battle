@@ -104,11 +104,13 @@ function warped(k, A) {
   for (let y=0, r=0; y<405; y++, r+=720) for (let x=0; x<720; x++) { let s = Math.round(x-a*D[r+x]); s = s<0?0:s>719?719:s; s = Math.round(x-a*D[r+s]); s = s<0?0:s>719?719:s; O[r+x] = S[r+s]; }
   ox.putImageData(buf,0,0); return out; } catch { warpC[k] = false; return im; }
 }
-function place(cv, W, H, k, hz, dx = 0) { on(cv,W,H,() => { const im = warped(k, Math.round(dx)); if (!im) return rect(0,0,W,H,INK.cb); const z = Math.max(1,Math.ceil(W/720)), oy = Math.min(0,rnd(hz-308*z)), ox = -rnd(Math.max(0,Math.min(720*z-W,PLACES[k][1]*z-W*.5))); view = {k,z,ox,oy,W,H}; G.c.drawImage(im,ox,oy,720*z,405*z); let y = 405*z+oy, flip = true;
+function place(cv, W, H, k, hz, dx = 0) { on(cv,W,H,() => { const im = warped(k, Math.round(dx)); if (!im) return rect(0,0,W,H,INK.cb); const z = Math.max(1,Math.ceil(W/720)), oy = Math.min(0,rnd(hz-308*z)), ox = -rnd((720*z-W)/2); view = {k,z,ox,oy,W,H}; G.c.drawImage(im,ox,oy,720*z,405*z); let y = 405*z+oy, flip = true;
   // 그림 아래가 모자라면 바닥 띠(아래 85줄)를 거울처럼 번갈아 이어 붙임 — 늘려서 번지지 않게
   while (y<H) { const h = 85*z; G.c.save(); if (flip) { G.c.translate(0,y+h); G.c.scale(1,-1); G.c.drawImage(im,0,320,720,85,ox,0,720*z,h); } else G.c.drawImage(im,0,320,720,85,ox,y,720*z,h); G.c.restore(); y += h; flip = !flip; } }); }
 
 
+/* 가로 자르기는 늘 그림 가운데 기준(창 폭을 줄이면 양쪽이 같이 잘림). 예전엔 장소마다 초점 x로 맞췄는데, 초점이 가운데가 아니면 한쪽 끝에 붙어서 한쪽만 잘려 나갔음.
+   PLACES의 두 번째 값(초점 x)은 이제 배경 입자 위치 계산 등에서만 씀 */
 /* ---------- 배경 움직임: 빛 깜빡임 + 장소별 작은 입자 (그림 좌표 720×405, 그림 한 칸 단위로 움직임) ---------- */
 const FXP = {
   city:   {glow:'twinkle', p:[{t:'blink',n:14,box:[0,0,720,140],c:['#fff6d0','#c8d8ff'],s:1,v:.05}]},

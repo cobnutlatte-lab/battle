@@ -40,7 +40,7 @@ const STYLES = {
   '타산적': {hit:1,   status:1.4, heal:1.1, boost:.9,  guard:1.2, swap:1.6, risk:2.2, ally:1.6, focus:.3, whim:.03, show:0},   // 손해 보는 기술을 싫어하고 유리한 쪽으로 갈아탐
   '호전적': {hit:1.3, status:.5,  heal:.5,  boost:1.1, guard:.3,  swap:.3,  risk:0,   ally:.9,  focus:.35,whim:.06, show:.08}, // 먼저 때리고 몰아붙임. 둘이서 한 상대를 노리는 편
   '승리지향':{hit:1.1, status:1.2, heal:1,   boost:1,   guard:1.2, swap:1.5, risk:1.6, ally:2.4, focus:.4, whim:.02, show:0},   // 이기는 수만 고름. 협공·교체·보조를 아끼지 않음
-  '런앤히트':{hit:1.1, status:.8,  heal:.8,  boost:.7,  guard:.6,  swap:1.6, risk:.8,  ally:1.4, focus:.3, whim:.06, show:.02}, // 치고 빠짐. 유턴·볼트체인지 같은 교체 기술과 교체를 즐겨 씀
+  '런앤히트':{hit:1.25,status:.8,  heal:.8,  boost:.7,  guard:.6,  swap:1.1, risk:.8,  ally:1.4, focus:.3, whim:.06, show:.02}, // 치고 빠짐. 유턴·볼트체인지 같은 교체 기술과 교체를 즐겨 씀
   '생존지향':{hit:.9,  status:1.3, heal:1.8, boost:.8,  guard:1.6, swap:1.3, risk:2.2, ally:2.6, focus:.2, whim:.03, show:0},   // 끝까지 살아남는 게 먼저. 회복·방어·같은 편 돌보기를 아끼지 않음
   '악당':   {hit:1.15,status:1.4, heal:.8,  boost:1.15,guard:.8,  swap:1.0, risk:.5,  ally:1.0, focus:.5, whim:.08, show:.12}, // 상대를 괴롭히고 약한 쪽을 끝까지 노림
   '재미':   {hit:1,   status:1.3, heal:.7,  boost:1.4, guard:.7,  swap:.9,  risk:0,   ally:1,   focus:.1, whim:.35, show:.25}, // 화려한 큰 기술과 뜻밖의 선택을 좋아함
@@ -149,9 +149,9 @@ const TRAINERS = [
   { id:'dalma', alias:'아금강역사', desc:'', name:'이달마', group:'백악사', hidden:['승리지향'], lines:{}, party:[
     mon('darmanitan','sheerForce','jolly',['flareBlitz','rockSlide','earthquake','uTurn'],'choiceScarf'),
     mon('hariyama','thickFat','adamant',['fakeOut','closeCombat','knockOff','icePunch'],'assaultVest'),
-    mon('gallade','sharpness','jolly',['swordsDance','psychoCut','sacredSword','leafBlade'],'lum'),
-    mon('ursaring','guts','adamant',['facade','closeCombat','crunch','protect'],'flameOrb'),
-    mon('lycanroc','keenEye','jolly',['accelerock','rockSlide','closeCombat','swordsDance'],'focusSash'),
+    mon('gallade','sharpness','jolly',['protect','psychoCut','sacredSword','leafBlade'],'lum'),
+    mon('ursaring','guts','adamant',['facade','closeCombat','crunch','protect'],'leftovers'),
+    mon('lycanroc','keenEye','jolly',['accelerock','rockSlide','closeCombat','swordsDance'],'sitrus'),
     mon('ceruledge','flashFire','adamant',['bitterBlade','shadowClaw','shadowSneak','swordsDance'],'lifeOrb'),
   ]},
   { id:'isak', alias:'약사', desc:'약과 독은 통한다.', name:'이삭', group:'백악사', hidden:['생존지향'], lines:{}, party:[
@@ -159,21 +159,21 @@ const TRAINERS = [
     mon('breloom','poisonHeal','jolly',['spore','drainPunch','seedBomb','machPunch'],'toxicOrb'),
     mon('toxapex','regenerator','bold',['scald','toxic','recover','sludgeBomb'],'blackSludge'),
     mon('clodsire','unaware','careful',['poisonJab','earthquake','recover','protect'],'leftovers'),
-    mon('florges','flowerVeil','calm',['moonblast','floralHealing','dazzlingGleam','synthesis'],'lightClay'),
-    mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','sleepPowder','toxic'],'focusSash'),
+    mon('florges','flowerVeil','calm',['moonblast','calmMind','dazzlingGleam','synthesis'],'lum'),
+    mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','sleepPowder','shadowBall'],'focusSash'),
   ]},
   /* 원기탁: 어른들 때문에 잘못된 길로 들어선 아이, 영원히 떠도는 까마귀.
      니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 화강돌은 잘못을 저질러 묶인 108개의 혼, 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
      런앤히트: 거의 모두가 유턴·버티기 교체(막말내뱉기)를 들고 치고 빠짐.
      달마 서포트: 니로우(장난꾸러기 순풍)로 빠른 판을 깔아 불비달마·루가루암이 먼저 치게 하고, 오롱털 벽(리플렉터·빛의장막)으로 하리뭉·다투곰이 버티게 함.
      이삭 서포트: 막말내뱉기로 상대 공격·특수공격을 깎고 빠져서 뽀록나·더시마사리가 재생력으로 돌아올 자리를 만듦. 도깨비불로 물리 공격수를 묶음 */
-  { id:'gitak', alias:'홈금강역', desc:'', name:'원기탁', group:'백악사', hidden:['런앤히트'], lines:{}, party:[
+  { id:'gitak', alias:'홈금강역사', desc:'', name:'원기탁', group:'백악사', hidden:['런앤히트'], lines:{}, party:[
     mon('murkrow','prankster','careful',['tailwind','foulPlay','uTurn','taunt'],'eviolite'),
-    mon('honchkrow','moxie','adamant',['braveBird','suckerPunch','nightSlash','uTurn'],'choiceBand'),
-    mon('grimmsnarl','prankster','careful',['reflect','lightScreen','partingShot','playRough'],'lightClay'),
-    mon('spiritomb','pressure','impish',['willOWisp','foulPlay','suckerPunch','shadowSneak'],'leftovers'),
+    mon('honchkrow','moxie','adamant',['braveBird','suckerPunch','nightSlash','uTurn'],'lifeOrb'),
+    mon('grimmsnarl','prankster','adamant',['reflect','partingShot','playRough','suckerPunch'],'lightClay'),
+    mon('spiritomb','pressure','calm',['shadowBall','darkPulse','willOWisp','suckerPunch'],'leftovers'),
     mon('zoroarkH','illusion','timid',['shadowBall','hyperVoice','flamethrower','uTurn'],'choiceScarf'),
-    mon('corviknight','pressure','impish',['braveBird','ironHead','uTurn','roost'],'rockyHelmet'),
+    mon('corviknight','pressure','impish',['braveBird','ironHead','uTurn','roost'],'sitrus'),
   ]},
   { id:'morning', alias:'', desc:'', name:'모닝', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),

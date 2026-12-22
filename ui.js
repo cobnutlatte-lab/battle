@@ -192,7 +192,7 @@ function pick(m, keep) {
       if (q) SK.poly(R(X0-3,y-3,cw2+6,h+6),INK.lm); SK.poly(R(X0+3,y+3,cw2,h),INK.nv); SK.poly(R(X0,y,cw2,h),q?'#fffbe8':'#f1ead6');
       const tc = c ? (c===INK.sk?'#2b6fd6':'#e0304f') : null; if (!tc) delete inked[t.id]; if (tc) { SK.poly(R(X0+1,y+1,cw2-2,h-2),tc); SK.poly(R(X0+3,y+3,cw2-6,h-6),q?'#fffbe8':'#f1ead6'); }   // 고른 카드: 안쪽에 팀 색 테두리(우리 편 파랑, 상대 빨강)
       SK.poly(R(X0+8,y+8,14,5),gc); const f1 = wide?9:10.5, f2 = wide?10:11.5, f3 = wide?9.5:11, lh = wide?12:13; SK.text('TRAINER', X0+24, y+4, '#7a725f', {f:'b', fs:f1}); SK.text('No.'+no, X1-7, y+4, '#7a725f', {a:1, f:'r', fs:f1}); SK.poly(R(X0+5,y+14,cw2-10,1),'#cfc4a8');
-      SK.text(t.name, X0+6, y+17, INK.nv); if (t.alias !== null) SK.text(t.alias||'별명', X0+10+SK.width(t.name), y+20, t.alias?'#5b6390':'#bdb39a', {f:'r', fs:f2});   // null = 별명 없음(빈칸 표시도 안 함), '' = 아직 안 받음
+      const fn = wide?16:16.5, fa = f2-1; SK.text(t.name, X0+6, y+16, INK.nv, {f:'b', fs:fn}); if (t.alias !== null) SK.text(t.alias||'별명', X0+12+SK.width(t.name,{f:'b',fs:fn}), y+16+fn-fa-2, t.alias?'#7d82a6':'#c9c0a8', {f:'r', fs:fa});   // 위계: 이름은 굵고 크게, 별명은 작고 연하게 이름 아랫줄에 맞춤. null = 별명 없음(빈칸 표시도 안 함), '' = 아직 안 받음
       const tt = trainerTypes(t); if (tt[1]) SK.B.token({types:[tt[1]]}, 9, X1-40, y+38); SK.B.token({types:[tt[0]]}, 12, X1-22, y+30);
       const dw = cw2-58, lines = t.desc ? clip(wrapW(t.desc, dw, {f:'r', fs:f3}), 3, dw, {f:'r', fs:f3}) : []; lines.forEach((s,k) => SK.text(s, X0+6, y+35+k*lh, tc ? '#c4bfae' : '#4a5280', {f:'r', fs:f3}));   // 고르면 설명은 연하게(도장이 위에 찍힘)
       let bx = X1-34, sd = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7); const by = y+h-10; while (bx < X1-6) { sd = sd*1103515245+12345>>>0; const bw = 1+(sd>>>16)%2; SK.poly(R(bx,by,bw,7),INK.nv); bx += bw+1+(sd>>>20)%2; }
@@ -253,14 +253,15 @@ function spots() {      // [가운데 x, 발 위치 y, 크기, 표 왼쪽 x, 표
   return o;
 }
 const slabP = () => { const r = rows().top, bot = r-10, h = Math.min(H>600?150:B.double?108:84,bot*.5); return {top:bot-h, bot}; };
-/* 왼쪽 큰 종이: 명령 때는 이름, 기술 때는 고른 기술의 타입 색 */
+/* 왼쪽 큰 종이: 명령 때는 이름(+소속 태그 옆에 별명), 기술 때는 고른 기술의 타입 색.
+   세로 화면에서 별명이 포켓몬 이름표와 겹치면 큰 이름 위로 올림. 자리가 없으면 안 그림 */
 let slabC = null;
 function slab(c) {
   slabC = c || slabC || INK.cb; const cv = $('#slab'), T0 = B.sides[0][0].trainer, on1 = phase==='cmd'||phase==='move'; cv.toggleAttribute('data-on',on1); if (!on1) return;
   SK.on(cv,W,H,() => { const cmd = phase==='cmd', col = cmd?INK.cb:slabC; let p;
     if (wide) { const a = cmd?1:.86; p = [[0,H*.42],[W*.39*a,H*.21],[W*.515*(cmd?1:.91),H],[0,H]]; p.inner = [[0,H*.46],[W*.375*a,H*.255],[W*.487*(cmd?1:.905),H],[0,H]]; SK.B.slab(p,col,H*.42,40,cmd?INK.cb2:null); }
     else { const q = slabP(); p = [[0,q.top],[W,q.top-14],[W,q.bot-8],[0,q.bot+6]]; p.inner = [[0,q.top+7],[W,q.top-7],[W,q.bot-15],[0,q.bot-1]]; SK.B.slab(p,col,q.top-20,34,cmd?INK.cb2:null); }
-    if (cmd && !T.img) { const q = wide?null:slabP(), mx = wide?W*.41:B.double?W*.38:W*.44, z = SK.lettersFit(T0.name,mx,wide?(H>330?5:4):3); if (wide) { const y = H-103; SK.poly(SK.par(12,y+16,SK.width(T0.group)+26,18),INK.pp); SK.text(T0.group,26,y+19,INK.nv,{kx:.2}); SK.letters(T0.name,20,y-12*z-6,z); } else { const y = (q.top+q.bot)/2-6*z-(q.bot-q.top>96?14:4); SK.letters(T0.name,10,y,z); if (q.bot-q.top>96 && SK.width(T0.group)<W*.42) { SK.text(T0.group,12,y+12*z+22,INK.lm,{kx:.2}); } } } });
+    if (cmd && !T.img) { const q = wide?null:slabP(), mx = wide?W*.41:B.double?W*.38:W*.44, z = SK.lettersFit(T0.name,mx,wide?(H>330?5:4):3); if (wide) { const y = H-103; SK.poly(SK.par(12,y+16,SK.width(T0.group)+26,18),INK.pp); SK.text(T0.group,26,y+19,INK.nv,{kx:.2}); if (T0.alias) SK.text(T0.alias,SK.width(T0.group)+48,y+19,INK.lm,{kx:.2,f:'b'}); SK.letters(T0.name,20,y-12*z-6,z); } else { const y = (q.top+q.bot)/2-6*z-(q.bot-q.top>96?14:4); SK.letters(T0.name,10,y,z); if (q.bot-q.top>96 && SK.width(T0.group)<W*.42) { SK.text(T0.group,12,y+12*z+22,INK.lm,{kx:.2}); if (T0.alias && SK.width(T0.group)+26+SK.width(T0.alias,{f:'b'}) < W*.42-8) SK.text(T0.alias,SK.width(T0.group)+26,y+12*z+22,INK.pp,{kx:.2,f:'b'}); else if (T0.alias && y-16 > q.top+6) SK.text(T0.alias,12,y-16,INK.pp,{kx:.2,f:'b'}); } } } });
 }
 function place() {
   const o = spots();
