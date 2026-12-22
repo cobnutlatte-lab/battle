@@ -41,7 +41,7 @@ function typesOf(m) { const t = m.as || m.types; if (!m.roost) return t; const n
 class Battle {
   /* sides: [[내 트레이너 id...], [상대 트레이너 id...]]. 트레이너 한 명이 자리 하나를 맡음(2대2면 편마다 둘) */
   constructor(sides, rng = Math.random) {
-    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
+    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}], swC:[0,0]});   // swC: 편별 AI 자진 교체 횟수(포켓로그식 감쇠)
     this.sides = sides.map(ts => ts.map(tid => {
       const tr = TRAINERS.find(t => t.id===tid);
       return { trainer:tr, party:tr.party.map(s => makeMon(s, tr.level)), active:0 };
@@ -361,12 +361,12 @@ class Battle {
     }
     if (byFoe && m.ability==='competitive' && Object.values(obj).some(n => n<0)) { this.emit('ability', p, {name:ABILITIES.competitive[0]}); this.stage(p, {spa:2}, false); }
   }
-  canStatus(m, st) {
+  canStatus(m, st, src) {   // src: 거는 쪽 포켓몬. 부식이면 독·강철도 독에 걸림
     if (m.status || (m.ability==='shieldsDown' && !m.alt)) return false; const t = x => typesOf(m).includes(x);
-    return !((st==='brn'&&t('fire')) || (st==='par'&&t('electric')) || (st==='frz'&&t('ice')) || ((st==='psn'||st==='tox')&&(t('poison')||t('steel'))));
+    return !((st==='brn'&&t('fire')) || (st==='par'&&t('electric')) || (st==='frz'&&t('ice')) || ((st==='psn'||st==='tox')&&(t('poison')||t('steel'))&&!(src&&src.ability==='corrosion')));
   }
   setStatus(p, st, from) {
-    const m = this.mon(p); if (!this.canStatus(m, st)) return false;
+    const m = this.mon(p); if (!this.canStatus(m, st, from && this.mon(from))) return false;
     m.status = st; m.tox = 0; if (st==='slp') m.sleep = CONFIG.sleepTurns[Math.floor(this.rng()*CONFIG.sleepTurns.length)]; m.frozen = 0;
     this.emit('status', p, {status:st}); this.say(`${josa(this.label(p),'은/는')} ${STATUS[st][1]}`);
     if (m.ability==='synchronize' && from && ['brn','par','psn','tox'].includes(st) && this.alive(from) && this.canStatus(this.mon(from), st)) { this.emit('ability', p, {name:ABILITIES.synchronize[0]}); this.setStatus(from, st); }
@@ -429,7 +429,7 @@ const AI = {
           if (ad>=d.hp) w *= .3; else if (ad+dmg>=d.hp) w += S.focus+.3; else w += S.focus*.5;
         }
         v += t.s===p.s ? -S.ally*w : w;
-        if (t.s!==p.s && mv.sec && mv.sec.ch===100 && pc<1 && dmg) v += (mv.sec.status ? (b.canStatus(d,mv.sec.status)?.3:0) : .1)*S.status;
+        if (t.s!==p.s && mv.sec && mv.sec.ch===100 && pc<1 && dmg) v += (mv.sec.status ? (b.canStatus(d,mv.sec.status,m)?.3:0) : .1)*S.status;
       }
       v *= S.hit;
       if (m.ability==='protean') v += .02;
@@ -440,7 +440,7 @@ const AI = {
       if (mv.pivot && b.bench(p).length && v>0) v += this.matchup(b,p,b.slot(p).active)<0 ? .25*S.swap : .03;
       return v * (mv.acc && !(mv.rainSure && b.rain) ? mv.acc/100 : 1);
     }
-    if (mv.status) { const d = b.mon(q); if (!b.canStatus(d, mv.status) || (mv.powder&&typesOf(d).includes('grass')) || (['electric','fire'].includes(mv.type)&&!b.effect(q,mv))) return -1; return (.55*(d.hp/d.max)*(mv.acc/100)+.12)*S.status; }
+    if (mv.status) { const d = b.mon(q); if (!b.canStatus(d, mv.status, m) || (mv.powder&&typesOf(d).includes('grass')) || (['electric','fire'].includes(mv.type)&&!b.effect(q,mv))) return -1; return (.55*(d.hp/d.max)*(mv.acc/100)+.12)*S.status; }
     if (q && m.ability==='prankster' && typesOf(b.mon(q)).includes('dark')) return -1;
     if (mv.nothing) return -.5;
     if (mv.pivot) return b.bench(p).length ? .3 : -1;
@@ -465,9 +465,16 @@ const AI = {
        (포켓로그는 성격 없이 이 규칙 + 효과 점수로 고르고, 우리는 그 뒤를 성격 가중치로 고름) */
     const ko = opts.filter(o => { const mv = MOVES[m.moves[o.i].id]; if (mv.cat==='x' || !o.target || o.target.s===p.s) return false; const d = b.mon(o.target); return b.damage(p, o.target, mv, .92, false).dmg*(mv.aiMul||1) >= d.hp && (mv.acc||100) >= 85; });
     if (ko.length) { opts.length = 0; opts.push(...ko); }
+    /* 속도까지 보기(포켓로그에도 없는 부분): 나보다 먼저 움직이는 상대가 이번 턴에 나를 쓰러뜨릴 수 있으면 위험.
+       그때는 방어·선공기 점수를 올리고, 상성이 나은 포켓몬이 있으면 교체도 고려함. 내가 먼저 쓰러뜨릴 수 있으면(ko) 그냥 침 */
+    const danger = !ko.length && b.foes(p).some(f => { const fm = b.mon(f); return fm.moves.some(x => { const mv = MOVES[x.id]; if (mv.cat==='x' || b.blocked(fm,x)) return false;
+      const first = b.priority(fm,mv) > 0 || b.speed(f) > b.speed(p); return first && b.damage(f, p, mv, .92, false).dmg*(mv.aiMul||1) >= m.hp; }); });
+    if (danger) for (const o of opts) { const mv = MOVES[m.moves[o.i].id]; if (mv.protect && !m.protectN) o.v += .7*S.guard; else if (mv.cat!=='x' && b.priority(m,mv)>0 && o.target && o.target.s!==p.s) o.v += .4; }
     opts.sort((x,y) => y.v-x.v);
-    // 할 수 있는 게 거의 없을 때만 교체함. 신중할수록 기준이 느슨함
-    const stuck = opts[0].v<=.05; if ((stuck || opts[0].v<.28*S.swap) && b.bench(p).length && b.chance(stuck?85:60)) { const idx = this.pick(b,p); if (this.matchup(b,p,idx) > this.matchup(b,p,b.slot(p).active)+(stuck?-.5:.5)) return {p, type:'switch', idx}; }
+    /* 교체: 할 수 있는 게 거의 없거나 위험할 때만. 포켓로그처럼 스스로 바꿀수록 다음 교체가 어려워지고(1-0.1^(1/횟수)), 교체 안 한 턴마다 하나씩 줄어듦 */
+    const sc = b.swC[p.s], damp = sc ? Math.pow(.1, 1/sc) : 0, stuck = opts[0].v<=.05;
+    if ((stuck || danger || opts[0].v<.28*S.swap) && b.bench(p).length && b.chance((stuck?85:danger?45*S.swap:60)*(1-damp))) { const idx = this.pick(b,p); if (this.matchup(b,p,idx) > this.matchup(b,p,b.slot(p).active)+(stuck?-.5:.5)) { b.swC[p.s]++; return {p, type:'switch', idx}; } }
+    b.swC[p.s] = Math.max(0, b.swC[p.s]-.5);
     return opts[0];
   },
   matchup(b, p, idx) {
