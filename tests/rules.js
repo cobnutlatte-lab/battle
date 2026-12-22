@@ -1,6 +1,7 @@
 const fs=require('fs'); const D=process.argv[2]||'data.js',E=process.argv[3]||'engine.js';
 new Function('OUT',fs.readFileSync(D,'utf8')+fs.readFileSync(E,'utf8')+String.raw`
 let seed=7;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+Battle.prototype.fixedLead=true;   // 규칙 시험은 엔트리 첫 번째가 나오는 걸 전제로 함(선봉 고르기 시험만 따로 끔)
 let ok=0,fail=[];const T=(n,c,info)=>{c?ok++:fail.push(n+(info!==undefined?' → '+JSON.stringify(info):''))};
 const all=TRAINERS.flatMap(t=>t.party.map(m=>({...m})));const me={s:0,k:0},en={s:1,k:0};
 // 아무 효과도 없는 허수아비: 특성·도구 없음, HP 많음
@@ -159,5 +160,7 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
  B.mon({s:0,k:0}).follow='powder';const L=B.hitList({s:1,k:0},MOVES.darkPulse,{s:0,k:1});T('분노가루가 공격을 끌어옴',L.length===1&&L[0].k===0,JSON.stringify(L))}
 {const a=mk('lilligantH',['axeKick'],{ability:'hustle'}),b=dummy(),B=bt(a,b,()=>.99);go(B,0,0);T('발꿈치찍기 빗나가면 최대 HP 절반 잃음',a.hp===a.max-Math.floor(a.max/2),a.hp+'/'+a.max);T('의욕 명중 0.8배',Math.abs(B.acc(a,MOVES.axeKick)-72)<.01,B.acc(a,MOVES.axeKick))}
 {const B=new Battle([['isak','gitak'],['kim','joo']],R),B2=new Battle([['isak','dalma'],['kim','joo']],R);T('원기탁 짝이면 이삭 partyWith',B.slot({s:0,k:0}).party[0].moves.some(x=>x.id==='sludgeBomb')&&!B2.slot({s:0,k:0}).party[0].moves.some(x=>x.id==='sludgeBomb'),'')}
+{const B=new Battle([['kim'],['dalma']],R);B.fixedLead=false;B.start();const i=B.slot({s:1,k:0}).active;T('AI 선봉 고르기는 엔트리 안에서',i>=0&&i<6,i);
+ const n={};for(let g=0;g<40;g++){const C=new Battle([['kim'],[TRAINERS.filter(t=>!t.secret)[g%11].id]],R);C.fixedLead=false;C.start();n[C.slot({s:1,k:0}).active]=1}T('상대마다 선봉이 달라짐',Object.keys(n).length>1,n)}
 OUT(ok,fail);
 `)((ok,f)=>{console.log('통과',ok,'· 실패',f.length);f.forEach(x=>console.log('  ✗',x))});

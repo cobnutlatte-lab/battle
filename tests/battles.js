@@ -4,7 +4,7 @@ let seed=1;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/429496729
 for(const t of TRAINERS){assert(t.hidden.every(n=>STYLES[n])&&t.party.length===6,t.id);for(const P of [t.party,t.party2,...Object.values(t.partyWith||{})].filter(Boolean)){assert(P.length===6,t.id);const it=P.map(m=>m.item).filter(Boolean);assert(new Set(it).size===it.length,'도구 중복 '+t.id)}}
 for(const w of Object.values(MOVES).map(m=>m.name).concat(Object.values(ITEMS).map(x=>x[0])))josa(w,'을/를');
 const all=TRAINERS.flatMap(t=>t.party),S=(sp,o)=>({...all.find(x=>x.sp===sp),...o});const me={s:0,k:0},en={s:1,k:0};
-const at=(a,b,rest)=>{const B=new Battle([['kim'],['joo']],R);const z=S('snorl')||S('umbreon');B.sides[0][0].party=[makeMon(a),...(rest||[S('umbreon')]).map(x=>makeMon(x))];B.sides[1][0].party=[makeMon(b),makeMon(S('houndoom'))];B.log=B.start();return B};
+const at=(a,b,rest)=>{const B=new Battle([['kim'],['joo']],R);B.fixedLead=true;const z=S('snorl')||S('umbreon');B.sides[0][0].party=[makeMon(a),...(rest||[S('umbreon')]).map(x=>makeMon(x))];B.sides[1][0].party=[makeMon(b),makeMon(S('houndoom'))];B.log=B.start();return B};
 const T=(b,i,j)=>b.turn([{p:me,type:'move',i,target:en},{p:en,type:'move',i:j,target:me}]);const M_=b=>b.mon(me),E=b=>b.mon(en);let b,ev;
 b=at(S('greninja'),S('umbreon'));T(b,1,3);assert(M_(b).hp===M_(b).max,'방어된 공격엔 생구 반동 없음');T(b,1,1);assert(M_(b).hp<M_(b).max,'생명의구슬');
 b=at(S('froslass'),S('chandelure'));E(b).stats.spa=999;T(b,1,1);assert(M_(b).hp===1&&!M_(b).item,'기합의띠');

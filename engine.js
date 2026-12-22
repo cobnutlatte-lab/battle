@@ -63,7 +63,7 @@ class Battle {
   flush() { const e = this.ev; this.ev = []; return e; }
 
   start() {
-    for (const s of [1,0]) this.sides[s].forEach((_,k) => this.sendOut({s,k}, 0));
+    for (const s of [1,0]) this.sides[s].forEach((_,k) => this.sendOut({s,k}, this.human({s,k}) || this.fixedLead ? 0 : AI.lead(this,{s,k})));   // AI 자리는 상대 엔트리·성격을 보고 선봉을 고름
     this.entryAbilities(this.positions());
     return this.flush();
   }
@@ -488,6 +488,26 @@ const AI = {
     const m = b.slot(p).party[idx];
     return b.foes(p).reduce((v,q) => { const d = b.mon(q);
       return v + Math.max(0,...m.moves.map(x => MOVES[x.id].cat==='x' ? 0 : b.effect(q, b.adapt(m, MOVES[x.id])))) - Math.max(...typesOf(d).map(t => typeEff(t, m.types))); }, m.hp/m.max);
+  },
+  /* 선봉 고르기: 상대 편 엔트리 6마리를 다 보고(팀 미리보기처럼) 고름. 성격에 따라 보는 게 다름
+     공격(hit): 내 기술이 상대들에게 잘 듣나 / 위험(risk): 상대 자속 기술에 약한가 / 2대2 지원(ally·status): 속이다·순풍·분노가루·바크아웃·위협
+     교체(swap): 유턴 같은 교체 기술 / 강화(boost): 능력 올리기 기술 / 변덕(whim): 무작위. 엔트리 첫 번째에는 작은 가산점(짠 사람의 의도) */
+  lead(b, p) {
+    const S = this.style(b,p), sl = b.slot(p), foes = b.sides[1-p.s].flatMap(x => x.party), avgSpe = foes.reduce((n,f) => n+f.stats.spe,0)/foes.length;
+    let best = 0, bv = -1e9;
+    sl.party.forEach((m,i) => {
+      const mv = m.moves.map(x => MOVES[x.id]), atk = mv.filter(x => x.cat!=='x');
+      const off = foes.reduce((n,f) => n+Math.max(0,...atk.map(x => typeEff(x.type,f.types)*(m.types.includes(x.type)?1.5:1))),0)/foes.length;
+      const def = foes.reduce((n,f) => n+Math.max(...f.types.map(t => typeEff(t,m.types))),0)/foes.length;
+      let v = off*.6*S.hit - def*.35*(.5+S.risk*.5) + (m.stats.spe>avgSpe ? .2*S.hit : 0);
+      if (b.double && (mv.some(x => x.first || x.wind || x.follow || (x.spread && x.sec && x.sec.drop)) || m.ability==='intimidate')) v += .45*(S.ally+S.status)/2;
+      if (mv.some(x => x.pivot)) v += .12*S.swap;
+      if (mv.some(x => x.boost && x.self)) v += .12*(S.boost-.8);
+      if (i===0) v += .35;
+      v += b.rng()*S.whim*4;
+      if (v>bv) { bv = v; best = i; }
+    });
+    return best;
   },
   pick(b, p) { return b.bench(p).sort((x,y) => this.matchup(b,p,y)-this.matchup(b,p,x))[0]; },
   /* 한 편에서 AI가 맡은 자리의 행동을 모두 정함 */
