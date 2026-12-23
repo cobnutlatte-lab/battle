@@ -259,16 +259,19 @@ const key = p => `${p.s}${p.k}`, v = p => V[key(p)];
 const LH = () => wide?46:52;                                             // 아래 대사 띠 높이
 const rows = () => { const base = H-LH()-10; if (wide) { const top = Math.max(92,base-(H>340?186:158)); return {top, h:(base-top)}; } const h = Math.min(4*48+30,base-H*.44), top = base-h; return {top, h}; };      // 판 4개가 들어갈 자리
 function spots() {      // [가운데 x, 발 위치 y, 크기, 표 왼쪽 x, 표 위 y, 표 너비]
+  /* 화면 비율 보정 z: 기준(가로 560×300, 세로 320×560)보다 화면이 높으면(정사각에 가까운 창) 포켓몬을 그만큼 키움.
+     크기를 고정 px로 두면 높은 창에서 배경만 커지고 포켓몬이 작아 보였음. 상대 쪽은 멀리 있어 작아 보이니 조금 더 키움(×1.08) */
+  const z = wide ? Math.max(1, Math.min(1.6, H/300)) : Math.max(1, Math.min(1.35, H/560, W/320*1.1));
   const o = {}, c = phase==='cmd', f = phase==='move', D = B.double, r = rows().top, tw = D?(wide?Math.min(112,W*.18):Math.min(140,W/2-8)):(wide?146:150);
   if (c || f) {
-    if (wide) { const s = Math.min(D?70:104,r-14), y = Math.max(s+10, CONFIG.spriteDir ? spriteK(s,false)*64+14 : 0, Math.min(r-2,D?92:122));
+    if (wide) { const s = Math.min((D?70:104)*Math.min(z,1.3),r-14), y = Math.max(s+10, CONFIG.spriteDir ? spriteK(s,false)*64+14 : 0, Math.min(r-2,D?92:122));
       if (!D) o['10'] = [W*.83,y,s,W*.83-s/2-tw-8,Math.max(24,y-s+14),tw];
       else { o['11'] = [W*.93,y,s,W*.93-s/2-tw,24,tw]; o['10'] = [W*.62,y,s,W*.62-s/2-tw,40,tw]; o['01'] = [10+tw+34,102,Math.min(44,H*.15),10,52,tw]; }
       const s0 = Math.min(150,H*.42); o['00'] = [W*.19,c?-20:H-50,s0,12,H-53,Math.min(200,W*.31)];
     } else { const t = slabP().top, s = Math.min(D?64:100,t-(D?84:46)); if (!D) o['10'] = [W*.78,Math.min(t-2,H*.1+s+16),s,W*.78-s/2-tw-6,62,tw]; else { o['10'] = [W*.25,t-1,s,6,62,tw]; o['11'] = [W*.75,t-1,s,W-tw-10,62,tw]; }
       const q = slabP(), h = q.bot-q.top, s0 = Math.min(D?92:120,h-4); o['00'] = [W*.21,c?-20:q.bot-6,s0,W*.42,q.bot-44,W*.5]; if (D) { o['01'] = [-40,q.bot,40,W*.42,q.top+(h>96?18:8),W*.5]; } }
-  } else if (!D) { o['10'] = wide?[W*.74,H*.80,92]:[W*.72,H*.50,96]; o['00'] = wide?[W*.27,H*.855,112]:[W*.30,H*.78,116]; }
-  else { o['10'] = wide?[W*.60,H*.79,74]:[W*.27,H*.47,72]; o['11'] = wide?[W*.86,H*.82,78]:[W*.75,H*.52,74]; o['00'] = wide?[W*.14,H*.845,88]:[W*.28,H*.76,88]; o['01'] = wide?[W*.38,H*.86,82]:[W*.74,H*.80,80]; }
+  } else if (!D) { o['10'] = wide?[W*.74,H*.80,92*z*1.08]:[W*.72,H*.50,96*z]; o['00'] = wide?[W*.27,H*.855,112*z]:[W*.30,H*.78,116*z]; }
+  else { o['10'] = wide?[W*.60,H*.79,74*z*1.08]:[W*.27,H*.47,72*z]; o['11'] = wide?[W*.86,H*.82,78*z*1.08]:[W*.75,H*.52,74*z]; o['00'] = wide?[W*.14,H*.845,88*z]:[W*.28,H*.76,88*z]; o['01'] = wide?[W*.38,H*.86,82*z]:[W*.74,H*.80,80*z]; }
   for (const k in o) if (o[k].length<4) { const [x,y,s] = o[k], kk = CONFIG.spriteDir ? spriteK(s, k[0]==='0') : 0, top = kk ? y-kk*60 : y-s; o[k].push(Math.max(8,Math.min(W-tw-14,x-tw/2)),Math.max(wide?26:62,top-36),tw); }
   return o;
 }
