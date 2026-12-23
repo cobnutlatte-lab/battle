@@ -41,7 +41,7 @@ function typesOf(m) { const t = m.as || m.types; if (!m.roost) return t; const n
 class Battle {
   /* sides: [[내 트레이너 id...], [상대 트레이너 id...]]. 트레이너 한 명이 자리 하나를 맡음(2대2면 편마다 둘) */
   constructor(sides, rng = Math.random) {
-    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
+    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, sun:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
     this.sides = sides.map(ts => ts.map(tid => {
       const tr = TRAINERS.find(t => t.id===tid), mate = ts.find(x => x!==tid);
       return { trainer:tr, party:partyFor(tr, sides[0].length>1, mate).map(s => makeMon(s, tr.level)), active:0 };
@@ -91,7 +91,9 @@ class Battle {
           if (this.mon(q).ability==='innerFocus') this.say(`${josa(this.label(q),'은/는')} 정신력으로 겁먹지 않는다!`);
           else { this.stage(q, {atk:-1}, true); if (this.mon(q).ability==='rattled') { this.emit('ability', q, {name:ABILITIES.rattled[0]}); this.stage(q, {spe:1}, false); } }
         } }
-      if (m.ability==='drizzle' && !this.rain) { show(); this.rain = m.item==='dampRock' ? 8 : 5; this.emit('weather', null, {rain:true}); this.say('비가 내리기 시작했다!'); }
+      if (m.ability==='drizzle' && !this.rain) { show(); this.sun = 0; this.rain = m.item==='dampRock' ? 8 : 5; this.emit('weather', null, {rain:true}); this.say('비가 내리기 시작했다!'); }
+      // 가뭄: 쾌청(햇살이 강함). 비와 둘 중 하나만 있음. 뜨거운바위면 8턴
+      if (m.ability==='drought' && !this.sun) { show(); this.rain = 0; this.sun = m.item==='heatRock' ? 8 : 5; this.emit('weather', null, {sun:true}); this.say('햇살이 강해졌다!'); }
       if (m.ability==='unnerve') { show(); this.say(`${p.s?'우리':'상대'} 편은 긴장해서 나무열매를 먹을 수 없다!`); }
       if (m.ability==='pressure') { show(); this.say(`${josa(this.label(p),'은/는')} 프레셔를 발산하고 있다!`); }
       this.autoForm(p);
@@ -141,13 +143,16 @@ class Battle {
     let A = d.ability==='unaware' ? src.stats[as] : this.stat(src, as, crit), D = a.ability==='unaware' ? d.stats[ds] : this.stat(d, ds, false, crit);
     if (phy && a.ability==='hustle' && !mv.useTargetAtk) A *= 1.5;   // 의욕
     if (phy && a.ability==='hugePower') A *= 2; if (phy && a.item==='choiceBand') A *= 1.5;
+    if (phy && a.item==='thickClub' && /^(cubone|marowak)/.test(a.id)) A *= 2;   // 굵은뼈: 탕구리·텅구리만 공격 2배
     if (!phy && d.item==='assaultVest') D *= 1.5; if (d.nfe && d.item==='eviolite') D *= 1.5;
     if (mv.id==='acrobatics' && !a.item) pow *= 2; if (mv.id==='knockOff' && d.item) pow *= 1.5;
+    if (mv.eruption) pow = Math.max(1, Math.floor(mv.pow*a.hp/a.max));   // 분화: 남은 HP 비율만큼
     if (a.helped) pow *= 1.5;   // 도우미
     if (a.ability==='technician' && pow<=60) pow *= 1.5; if (mv.ate) pow *= 1.2;   // 테크니션: 위력 60 이하 1.5배
     let x = Math.floor(Math.floor((Math.floor(2*a.level/5)+2)*pow*A/D)/50)+2;
     if (mv.spread && (this.many ?? this.hitList(p,mv).length>1)) x *= .75;
     if (this.rain) x *= mv.type==='water' ? 1.5 : mv.type==='fire' ? .5 : 1;
+    if (this.sun) x *= mv.type==='fire' ? 1.5 : mv.type==='water' ? .5 : 1;
     if (crit) x *= a.ability==='sniper' ? 2.25 : 1.5;
     x = x*roll;
     if (a.ability==='protean' || typesOf(a).includes(mv.type)) x *= a.ability==='adaptability' ? 2 : 1.5;
@@ -256,7 +261,7 @@ class Battle {
     for (const q of list) { if (m.hp<=0) break; const n = this.strike(p, q, mv, own, list.length>1); if (n>=0) { landed = true; total += n; } }
     this.many = undefined;
     if (mv.drain && total && m.hp>0 && m.hp<m.max) { this.heal(p, Math.max(1,Math.floor(total*mv.drain))); this.say(`${josa(L,'은/는')} 체력을 흡수했다!`); }
-    const back = mv.recoilMax ? m.max*mv.recoilMax : mv.recoil && m.ability!=='magicGuard' ? total*mv.recoil : 0;
+    const back = mv.recoilMax ? m.max*mv.recoilMax : mv.recoil && m.ability!=='magicGuard' && m.ability!=='rockHead' ? total*mv.recoil : 0;
     if (back && total && m.hp>0) { this.hurt(p, Math.max(1,Math.floor(back))); this.say(`${josa(L,'은/는')} 반동으로 피해를 입었다!`); }
     if (mv.after && landed && m.hp>0) this.stage(p, mv.after, false);
     if (m.item==='lifeOrb' && total && m.hp>0 && m.ability!=='magicGuard' && !(m.ability==='sheerForce' && (mv.sec||mv.sec2))) { this.hurt(p, Math.max(1,Math.floor(m.max/10))); this.say(`${josa(L,'은/는')} 생명이 조금 깎였다!`); }
@@ -353,7 +358,7 @@ class Battle {
     }
     if (mv.heal) {
       if (m.hp>=m.max) return this.say(`${L}의 HP는 이미 가득하다!`);
-      this.heal(p, Math.ceil(m.max*(mv.sun && this.rain ? .25 : mv.heal))); if (mv.id==='roost') m.roost = true; return this.say(`${L}의 체력이 회복되었다!`);
+      this.heal(p, Math.ceil(m.max*(mv.sun && this.rain ? .25 : mv.sun && this.sun ? 2/3 : mv.heal))); if (mv.id==='roost') m.roost = true; return this.say(`${L}의 체력이 회복되었다!`);
     }
     if (mv.rest) {
       if (m.hp>=m.max) return this.say(`${L}의 HP는 이미 가득하다!`);
@@ -378,7 +383,7 @@ class Battle {
   }
   canStatus(m, st, src) {   // src: 거는 쪽 포켓몬. 부식이면 독·강철도 독에 걸림
     if (m.status || (m.ability==='shieldsDown' && !m.alt)) return false; const t = x => typesOf(m).includes(x);
-    return !((st==='brn'&&t('fire')) || (st==='par'&&t('electric')) || (st==='frz'&&t('ice')) || ((st==='psn'||st==='tox')&&(t('poison')||t('steel'))&&!(src&&src.ability==='corrosion')));
+    return !((st==='brn'&&t('fire')) || (st==='par'&&t('electric')) || (st==='frz'&&(t('ice')||this.sun)) || ((st==='psn'||st==='tox')&&(t('poison')||t('steel'))&&!(src&&src.ability==='corrosion')));
   }
   setStatus(p, st, from) {
     const m = this.mon(p); if (!this.canStatus(m, st, from && this.mon(from))) return false;
@@ -392,6 +397,7 @@ class Battle {
     [0,1].forEach(s => { if (this.wind[s] && --this.wind[s]===0) this.say(`${s?'상대':'우리'} 편의 순풍이 멎었다.`);
       for (const k of ['p','s']) if (this.screen[s][k] && --this.screen[s][k]===0) this.say(`${s?'상대':'우리'} 편의 ${k==='p'?'리플렉터가':'빛의장막이'} 사라졌다.`); });
     if (this.rain && --this.rain===0) { this.emit('weather', null, {rain:false}); this.say('비가 그쳤다.'); }
+    if (this.sun && --this.sun===0) { this.emit('weather', null, {sun:false}); this.say('햇살이 원래대로 돌아왔다.'); }
     /* 약사(이삭의 2대2 특기): 이삭이 있는 편은 턴이 끝날 때 나와 있는 포켓몬이 모두 HP를 조금(MEDIC) 회복하고, 가끔 상태 이상이 나음 */
     if (this.double) [0,1].forEach(s => { if (!this.sides[s].some(sl => sl.trainer.perk==='medic' && sl.party.some(m => m.hp>0))) return; let said = false;
       for (const p of this.positions().filter(x => x.s===s && this.alive(x))) { const m = this.mon(p), n = Math.floor(m.max*CONFIG.medic.heal);
@@ -456,7 +462,7 @@ const AI = {
       if (b.priority(m,mv)>0 && v>=1.5) v += .3;
       if (mv.pow>=110) v += S.show*(v>0);
       if (mv.after) v -= .14*S.risk;
-      if (mv.recoil && m.ability!=='magicGuard') v -= S.risk*.6*Math.min(1, out*mv.recoil/m.hp);
+      if (mv.recoil && m.ability!=='magicGuard' && m.ability!=='rockHead') v -= S.risk*.6*Math.min(1, out*mv.recoil/m.hp);
       if (mv.pivot && b.bench(p).length && v>0) v += this.matchup(b,p,b.slot(p).active)<0 ? .25*S.swap : .03;
       return v * (mv.acc && !(mv.rainSure && b.rain) ? Math.min(100,b.acc(m,mv))/100 : 1) - (mv.crash && mv.acc ? (1-Math.min(100,b.acc(m,mv))/100)*.5*S.risk : 0);
     }

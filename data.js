@@ -143,6 +143,17 @@ const TRAINERS = [
     mon('rotomWash','levitate','bold',['hydroPump','thunderbolt','voltSwitch','willOWisp'],'lum'),
     mon('mamoswine','thickFat','adamant',['earthquake','iceShard','rockSlide','iceFang'],'lifeOrb'),
   ]},
+  /* 이토 슈이치: 공업지대 굴뚝 연기 속에서 자란 고교 일짱. 불·고스트 위주. 냐오히트(위협·속이다·유턴, 진화의휘석)가 판을 열고 나머지가 불꽃으로 몰아침.
+     불 타입이 몰려 있어 물·땅·바위에 약함(의도). 부유 또도가스가 땅을 받고 혼란·화상으로 버팀. 오염을 빨아들이는 또도가스는 천식 설정과 이어 둠
+     에이스는 알로라 텅구리(굵은뼈 + 돌머리로 반동 없는 플레어드라이브). 동생을 지키는 뼈몽둥이 싸움꾼 이미지 */
+  { id:'shuichi', alias:'アカイライオン', desc:'', name:'이토 슈이치', group:'통학열차', place:'train', hidden:['호전적'], lines:{}, party:[
+    mon('torracat','intimidate','jolly',['fakeOut','flareBlitz','uTurn','crunch'],'eviolite'),   // 냐오히트. 진화의휘석으로 버팀
+    mon('marowakA','rockHead','adamant',['flareBlitz','shadowBone','earthquake','swordsDance'],'thickClub'),
+    mon('typhlosionH','blaze','modest',['eruption','shadowBall','focusBlast','heatWave'],'choiceScarf'),
+    mon('weezingG','levitate','bold',['strangeSteam','sludgeBomb','willOWisp','protect'],'leftovers'),
+    mon('chandelure','flashFire','modest',['heatWave','shadowBall','energyBall','protect'],'expertBelt'),
+    mon('houndoom','flashFire','timid',['darkPulse','flamethrower','nastyPlot','protect'],'focusSash'),
+  ]},
   { id:'yeonung', alias:'더 노토리어스', desc:'', name:'주연웅', group:'비밀 내레이터 클럽', hidden:['악당'], lines:{}, party:[
     mon('kingambit','supremeOverlord','adamant',['swordsDance','kowtowCleave','suckerPunch','ironHead'],'blackGlasses'),
     mon('gholdengo','goodAsGold','timid',['makeItRain','shadowBall','thunderbolt','dazzlingGleam'],'assaultVest'),
@@ -261,7 +272,7 @@ const ITEMS = {
   assaultVest:['돌격조끼','특방이 1.5배, 변화 기술은 쓸 수 없다.'], eviolite:['진화의휘석','진화 전이면 방어와 특방이 1.5배가 된다.'],
   rockyHelmet:['울퉁불퉁멧','접촉한 상대가 HP를 1/6 잃는다.'], weaknessPolicy:['약점보험','효과 굉장에 맞으면 공격·특공이 크게 오른다.'],
   expertBelt:['달인의띠','효과 굉장인 기술의 위력이 1.2배가 된다.'], sharpBeak:['예리한부리','비행 기술의 위력이 1.2배가 된다.'], mysticWater:['신비의물방울','물 기술의 위력이 1.2배가 된다.'],
-  scopeLens:['초점렌즈','급소에 맞히기 쉬워진다.'], lightClay:['빛의점토','리플렉터와 빛의장막이 8턴 이어진다.'], dampRock:['축축한바위','비가 8턴 이어진다.'],
+  scopeLens:['초점렌즈','급소에 맞히기 쉬워진다.'], thickClub:['굵은뼈','텅구리가 지니면 공격이 2배가 된다.'], heatRock:['뜨거운바위','쾌청이 8턴 이어진다.'], lightClay:['빛의점토','리플렉터와 빛의장막이 8턴 이어진다.'], dampRock:['축축한바위','비가 8턴 이어진다.'],
 };
 const TYPE_ITEM = {sharpBeak:'flying', mysticWater:'water', blackGlasses:'dark'};
 
@@ -321,6 +332,10 @@ const SPECIES = {
   rookidee:  { dex:821, name:'파라꼬',       types:['flying'],           base:[38,47,35,33,35,57], nfe:true },
   chandelure:{ dex:609, name:'샹델라',       types:['ghost','fire'],     base:[60,55,90,145,90,80] },
   talonflame:{ dex:663, name:'파이어로',     types:['fire','flying'],    base:[78,81,71,74,69,126] },
+  torracat:  { dex:726, name:'냐오히트',     types:['fire'],             base:[65,85,50,80,50,90], nfe:true },
+  marowakA:  { dex:10115, name:'텅구리',     types:['fire','ghost'],     base:[60,80,110,50,80,45], ref:'ALOLA_MAROWAK' },   // 알로라 모습. 그림·울음소리 번호가 10115
+  weezingG:  { dex:10167, name:'또도가스',   types:['poison','fairy'],   base:[65,90,120,85,70,60], ref:'GALAR_WEEZING' },   // 갈라르 모습. 번호 10167
+  typhlosionH:{ dex:10233, name:'블레이범',  types:['fire','ghost'],     base:[73,84,78,119,85,95], ref:'HISUI_TYPHLOSION' },   // 히스이 모습. 번호 10233
   houndoom:  { dex:229, name:'헬가',         types:['dark','fire'],      base:[75,90,50,110,80,95] },
   ceruledge: { dex:937, name:'파라블레이즈', types:['fire','ghost'],     base:[75,125,80,60,100,85] },
   aegislash: { dex:681, name:'킬가르도',     types:['steel','ghost'],    base:[60,50,140,50,140,60], alt:{base:[60,140,50,140,50,60],on:'블레이드폼',off:'실드폼'} },
@@ -429,6 +444,10 @@ const MOVES = {
   partingShot: M('막말내뱉기','dark','x',0,100,20,{sound:true,drop:{atk:-1,spa:-1},pivot:true,desc:'상대의 공격과 특수공격을 떨어뜨리고 다른 포켓몬과 교체한다.'}),
   uTurn:       M('유턴','bug','p',70,100,20,{pivot:true,desc:'공격한 뒤 다른 포켓몬과 교체한다.'}),
   braveBird:   M('브레이브버드','flying','p',120,100,15,{recoil:.33,desc:'강력하지만 준 피해의 1/3을 반동으로 받는다.'}),
+  shadowBone:  M('섀도본','ghost','p',85,100,10,{sec:{ch:20,drop:{def:-1}},desc:'가끔 방어를 떨어뜨린다.'}),
+  strangeSteam:M('원더스팀','fairy','s',90,95,10,{sec:{ch:20,conf:true},desc:'가끔 혼란에 빠뜨린다.'}),
+  eruption:    M('분화','fire','s',150,100,5,{eruption:true,spread:'foes',desc:'상대 모두를 공격한다. 자기 HP가 적을수록 위력이 떨어진다.'}),
+  focusBlast:  M('기합구슬','fighting','s',120,70,5,{sec:{ch:10,drop:{spd:-1}},desc:'잘 빗나가지만 강하다. 가끔 특수방어를 떨어뜨린다.'}),
   flareBlitz:  M('플레어드라이브','fire','p',120,100,15,{thaws:true,recoil:.33,sec:{ch:10,status:'brn'},desc:'강력하지만 준 피해의 1/3을 반동으로 받는다.'}),
   closeCombat: M('인파이트','fighting','p',120,100,5,{after:{def:-1,spd:-1},desc:'강력하지만 방어와 특수방어가 떨어진다.'}),
   energyBall:  M('에너지볼','grass','s',90,100,10,{sec:{ch:10,drop:{spd:-1}},desc:'가끔 특수방어를 떨어뜨린다.'}),
@@ -493,7 +512,7 @@ const MOVES = {
   struggle:    M('발버둥','none','p',50,0,1,{contact:true,recoilMax:.25,desc:'쓸 수 있는 기술이 없을 때 나온다.'}),
 };
 // 물리 기술은 아래 목록만 빼고 모두 접촉 기술로 처리함(접촉 여부로 특성·도구 발동과 돌진 연출이 갈림)
-for (const k in MOVES) { MOVES[k].id = k; MOVES[k].contact = MOVES[k].cat==='p' && !['earthquake','rockTomb','iceShard','rockSlide','psychoCut','seedBomb'].includes(k); }
+for (const k in MOVES) { MOVES[k].id = k; MOVES[k].contact = MOVES[k].cat==='p' && !['earthquake','rockTomb','iceShard','rockSlide','psychoCut','seedBomb','shadowBone'].includes(k); }
 MOVES.extremeSpeed.desc = '대부분의 기술보다 먼저 공격한다.';
 MOVES.quickAttack.desc = '보통 기술보다 먼저 공격한다.';
 
@@ -536,6 +555,7 @@ const ABILITIES = {
   rattled:['주눅','악·고스트·벌레 기술이나 위협을 받으면 스피드가 오른다.'], unburden:['곡예','도구가 없어지면 스피드가 2배가 된다.'], illusion:['일루전','맨 뒤 포켓몬으로 둔갑한다. 맞으면 풀린다.'],
   disguise:['탈','공격을 한 번 막아 준다.'], prankster:['짓궂은마음','변화 기술이 먼저 나간다. 악타입엔 안 통한다.'], synchronize:['싱크로','독·마비·화상을 상대에게도 옮긴다.'],
   naturalCure:['자연회복','교체하면 상태이상이 낫는다.'], waterAbsorb:['저수','물 기술을 맞으면 피해 대신 회복한다.'], sereneGrace:['하늘의은총','기술의 추가 효과가 2배로 잘 나온다.'],
+  drought:['가뭄','나오면 5턴 동안 햇살이 강해진다(불꽃 강화, 물 약화).'], rockHead:['돌머리','반동 피해를 받지 않는다.'],
   multiscale:['멀티스케일','HP가 가득할 때 받는 피해가 절반이 된다.'], goodAsGold:['황금몸','상대의 변화 기술을 받지 않는다.'], shadowShield:['스펙터가드','HP가 가득할 때 받는 피해가 절반이 된다.'], drizzle:['잔비','등장하면 비가 내린다.'], emergencyExit:['위기회피','HP가 절반 이하가 되면 물러난다.'],
   hugePower:['천하장사','물리 공격력이 2배가 된다.'], schooling:['어군','HP가 1/4보다 많으면 무리를 지어 강해진다.'], regenerator:['재생력','교체하면 HP를 1/3 회복한다.'],
   liquidVoice:['촉촉보이스','소리 기술이 물타입이 된다.'], sniper:['스나이퍼','급소에 맞히면 더 큰 피해를 준다.'], competitive:['승기','상대가 능력을 낮추면 특공이 크게 오른다.'], swiftSwim:['쓱쓱','비가 오면 스피드가 2배가 된다.'],
