@@ -116,8 +116,8 @@ const TRAINERS = [
     mon('dragonite','multiscale','adamant',['dragonDance','dragonClaw','extremeSpeed','earthquake'],'weaknessPolicy'),
     mon('togekiss','sereneGrace','timid',['airSlash','dazzlingGleam','nastyPlot','roost'],'sitrus',{g:'f',shiny:true}),
   ]},
-  { id:'sunset', alias:'인어의 폐허', desc:'', name:'SUNSET', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
-    mon('pelipper','drizzle','modest',['hurricane','scald','tailwind','protect'],'dampRock',F),
+  { id:'sunset', alias:'인어의 폐허', desc:'', name:'SUNSET', group:'REVEL HEART', place:'sea', secret:true, perk:'rainField', hidden:['재미'], lines:{}, party:[
+    mon('pelipper','drizzle','modest',['hurricane','scald','tailwind','protect'],'sitrus',F),
     mon('swampert','torrent','adamant',['waterfall','earthquake','icePunch','rockSlide'],'assaultVest',Ma),
     mon('greninja','torrent','timid',['waterShuriken','iceBeam','darkPulse','protect'],'lifeOrb',Ma),
     mon('quagsire','waterAbsorb','relaxed',['earthquake','scald','recover','toxic'],'leftovers',F),
@@ -252,7 +252,7 @@ const TRAINERS = [
     mon('raticateA','thickFat','adamant',['knockOff','suckerPunch','doubleEdge','uTurn'],'choiceBand'),
     mon('zoroark','illusion','timid',['darkPulse','sludgeBomb','flamethrower','nastyPlot'],'focusSash'),
   ]},
-  { id:'morning', alias:'폐허의 인어', desc:'', name:'MORNING', group:'REVEL HEART', place:'sea', secret:true, hidden:['재미'], lines:{}, party:[
+  { id:'morning', alias:'폐허의 인어', desc:'', name:'MORNING', group:'REVEL HEART', place:'sea', secret:true, perk:'rainField', hidden:['재미'], lines:{}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
     mon('corsola','regenerator','bold',['scald','powerGem','recover','lightScreen'],'leftovers',{g:'m',shiny:true}),
     mon('primarina','liquidVoice','modest',['hyperVoice','moonblast','psychic','protect'],'mysticWater',F),

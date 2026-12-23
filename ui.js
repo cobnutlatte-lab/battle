@@ -475,7 +475,7 @@ function detail(p, i, back, choose) {
 }
 /* 전장 정보: 누가 어떤 상태인지 */
 function field(back) {
-  redraw = () => field(back); cancel = esc(back); bar(B.rain ? `비가 내리고 있어요. 앞으로 ${B.rain}턴 (물 강화, 불꽃 약화)` : '지금 전장에 있는 포켓몬이에요.', true);
+  redraw = () => field(back); cancel = esc(back); bar(B.rain===Infinity ? '그치지 않는 비가 내리고 있어요 (물 강화, 불꽃 약화)' : B.rain ? `비가 내리고 있어요. 앞으로 ${B.rain}턴 (물 강화, 불꽃 약화)` : '지금 전장에 있는 포켓몬이에요.', true);
   const s = sheet(B.positions().filter(q => B.alive(q)).map(q => { const m = B.mon(q), fx = Object.entries(m.stages).filter(x => x[1]).map(([k,n]) => `${NM[k]} ${n>0?'+':''}${n}`); if (m.status) fx.push(STATUS[m.status][0]); if (m.taunt) fx.push('도발'); if (m.chop) fx.push('소리 기술 봉인'); if (m.fire) fx.push('불꽃 강화'); if (m.conf) fx.push('혼란'); for (const [k,n] of [['p','리플렉터'],['s','빛의장막']]) if (B.screen[q.s][k]) fx.push(`${n} ${B.screen[q.s][k]}턴`); if (B.wind[q.s]) fx.push(`순풍 ${B.wind[q.s]}턴`);
     return `<div class="fd"><b>${q.s?'상대 ':q.k?'파트너 ':''}${B.shown(q).name}</b> Lv.${m.level} ${types(q.s && m.fake ? m.fake : m)}<span>${fx.join(' · ')||'변화 없음'}</span></div>`; }).join(''), wide?500:360); s.tabIndex = 0;
 }

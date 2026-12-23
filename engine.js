@@ -64,12 +64,14 @@ class Battle {
 
   start() {
     for (const s of [1,0]) this.sides[s].forEach((_,k) => this.sendOut({s,k}, this.human({s,k}) || this.fixedLead ? 0 : AI.lead(this,{s,k})));   // AI 자리는 상대 엔트리·성격을 보고 선봉을 고름
+    /* 필드 비: perk 'rainField'인 트레이너(SUNSET·MORNING)가 있으면 처음부터 비가 그치지 않음(rain=Infinity). 가뭄으로도 못 걷음 */
+    if (this.positions().some(p => this.slot(p).trainer.perk==='rainField')) { this.rain = Infinity; this.rainLock = true; this.emit('weather', null, {rain:true}); this.say('폐허에 그치지 않는 비가 내리고 있다…'); }
     this.entryAbilities(this.positions());
     return this.flush();
   }
   sendOut(p, idx) {
     const sl = this.slot(p), old = this.mon(p); if (old.ability!=='shieldsDown') this.form(p, false, true);
-    sl.active = idx; const m = sl.party[idx]; Object.assign(m, freshVol(), {tox:0, fresh:this.running}); m.moves.forEach(x => x.off = 0);
+    sl.active = idx; const m = sl.party[idx]; Object.assign(m, freshVol(), {tox:0, fresh:this.running, inTurn:this.turnNo}); m.moves.forEach(x => x.off = 0);
     if (m.ability==='shieldsDown') this.form(p, m.hp<=m.max/2, true);
     if (m.ability==='illusion') { const f = sl.party.filter(x => x!==m && x.hp>0).pop(); if (f) m.fake = {id:f.id,name:f.name,types:f.types,dex:f.dex}; }
     const s = this.shown(p), n = s.name, last = sl.party.length>1 && sl.party.filter(x => x.hp>0).length===1;
@@ -93,7 +95,7 @@ class Battle {
         } }
       if (m.ability==='drizzle' && !this.rain) { show(); this.sun = 0; this.rain = m.item==='dampRock' ? 8 : 5; this.emit('weather', null, {rain:true}); this.say('비가 내리기 시작했다!'); }
       // 가뭄: 쾌청(햇살이 강함). 비와 둘 중 하나만 있음. 뜨거운바위면 8턴
-      if (m.ability==='drought' && !this.sun) { show(); this.rain = 0; this.sun = m.item==='heatRock' ? 8 : 5; this.emit('weather', null, {sun:true}); this.say('햇살이 강해졌다!'); }
+      if (m.ability==='drought' && !this.sun && !this.rainLock) { show(); this.rain = 0; this.sun = m.item==='heatRock' ? 8 : 5; this.emit('weather', null, {sun:true}); this.say('햇살이 강해졌다!'); }
       if (m.ability==='unnerve') { show(); this.say(`${p.s?'우리':'상대'} 편은 긴장해서 나무열매를 먹을 수 없다!`); }
       if (m.ability==='pressure') { show(); this.say(`${josa(this.label(p),'은/는')} 프레셔를 발산하고 있다!`); }
       this.autoForm(p);
@@ -184,7 +186,7 @@ class Battle {
   turn(actions) {
     this.turnNo++; this.running = true;
     for (const p of this.positions()) { const m = this.mon(p); m.flinch = m.protect = m.usedProtect = m.follow = m.helped = false; }
-    this.queue = actions.filter(a => this.alive(a.p)).map(a => {
+    this.queue = actions.filter(a => this.alive(a.p) && a.type!=='pass').map(a => {
       const mv = a.type==='move' ? (a.i<0 ? MOVES.struggle : MOVES[this.mon(a.p).moves[a.i].id]) : null;
       return {...a, mv, pri: mv ? this.priority(this.mon(a.p), mv) : 9, tie:this.rng()};
     });
@@ -499,12 +501,98 @@ const AI = {
       const first = b.priority(fm,mv) > 0 || b.speed(f) > b.speed(p); return first && b.damage(f, p, mv, .92, false).dmg*(mv.aiMul||1) >= m.hp; }); });
     if (danger) for (const o of opts) { const mv = MOVES[m.moves[o.i].id]; if (mv.protect && !m.protectN) o.v += .7*S.guard; else if (mv.cat!=='x' && b.priority(m,mv)>0 && o.target && o.target.s!==p.s) o.v += .4; }
     opts.sort((x,y) => y.v-x.v);
+    if (this.deep && !b.sim) return this.search(b, p, opts, S, ally);
     /* 교체: 할 수 있는 게 거의 없을 때, 또는 먼저 움직이는 상대에게 쓰러질 위험이 있을 때. 횟수 제한 없이 그때그때 상성으로 판단함 */
     const stuck = opts[0].v<=.05;
     if ((stuck || danger || opts[0].v<.28*S.swap) && b.bench(p).length && b.chance(stuck?85:danger?Math.min(85,45*S.swap):60)) { const idx = this.pick(b,p); if (this.matchup(b,p,idx) > this.matchup(b,p,b.slot(p).active)+(stuck?-.5:.5)) return {p, type:'switch', idx}; }
     return opts[0];
   },
+  /* ---------- 한 턴 앞 내다보기(2026-12 추가) ----------
+     실전 대전 봇(Foul Play 등)처럼 '이 행동을 하면 상대가 어떻게 받아칠 때 판이 어떻게 되나'를 실제로 한 턴 굴려 보고 고름.
+     - 후보: 점수 상위 기술(대상 포함) + 교체(2대2는 상성 좋은 둘만)
+     - 상대 응수: 상대 자리마다 균형 성격으로 매긴 상위 기술 + 교체 1개. 사람 플레이어가 고를 만한 수를 본다는 뜻
+     - 판 평가(value): 살아 있는 포켓몬 수·남은 HP·상태이상·능력 변화·순풍. 승패가 나면 크게
+     - 응수들 중 최악과 평균을 섞어(최악 .55) 위험한 수를 피함. 명중률은 '빗나간 판'(행동 없음)과 섞어 반영
+     - 기존 성격 점수(v)를 조금 더해 캐릭터 성격 차이를 남김. 시뮬레이션 안에서는 이 판단을 다시 하지 않음(b.sim) */
+  deep: true, knob: {worst:.65, style:.12, swap:.08},
+  clone(b) {
+    const c = Object.create(Battle.prototype);
+    for (const k of Object.keys(b)) { const v = b[k];
+      if (k==='sides') c.sides = v.map(sd => sd.map(({trainer, ...rest}) => ({...structuredClone(rest), trainer})));
+      else if (k==='ev') c.ev = [];
+      else c[k] = v && typeof v==='object' ? structuredClone(v) : v; }
+    c.rng = () => .5; c.sim = true; return c;
+  },
+  value(c, s) {
+    if (c.winner===s) return 50; if (c.winner===1-s) return -50;
+    let v = 0;
+    for (const side of [0,1]) { const g = side===s ? 1 : -1;
+      for (const sl of c.sides[side]) sl.party.forEach((m,i) => { if (m.hp<=0) return;
+        let x = .6 + m.hp/m.max;
+        if (m.status) x -= ({brn: m.stats.atk>m.stats.spa ? .35 : .1, par:.18, psn:.1, tox:.22, slp:.3, frz:.35})[m.status]||0;
+        if (i===sl.active) { const t = m.stages; x += .07*Math.max(-2,Math.min(4, Math.max(t.atk,t.spa) + .8*t.spe + .4*(t.def+t.spd)/2)); }
+        v += g*x; });
+      if (c.wind[side]) v += g*.07*c.wind[side];
+      v += g*.04*((c.screen[side].p||0)+(c.screen[side].s||0)); }
+    return v;
+  },
+  play(b, acts) {   // 한 턴 굴리기. 유턴 등으로 도중 교체가 필요하면 상성으로 골라 이어 감
+    const c = this.clone(b); try { c.turn(acts); let n = 0; while (c.pending && n++<6) c.resume(this.pick(c, c.pending)); } catch (e) { return null; } return c;
+  },
+  replies(b, q, n) {   // 상대 자리 q가 할 만한 행동 n개 + 교체 1개(균형 성격 기준)
+    const m = b.mon(q), S = STYLES['균형'], o = [];
+    m.moves.forEach((x,i) => { if (b.blocked(m,x)) return; const mv = MOVES[x.id], ts = b.targets(q, mv); for (const t of ts.length ? ts : [null]) o.push({p:q, type:'move', i, target:t, v:this.score(b,q,mv,t,S)}); });
+    o.sort((x,y) => y.v-x.v); const r = o.slice(0, n);
+    /* 상위 선수들 원칙: 상대가 방어를 쓸 수 있으면(직전에 안 썼으면) 방어도 응수로 봄 → 방어 칠 자리에 큰 기술을 꽂지 않고, 다른 쪽을 치거나 준비함 */
+    const pr = o.find(x => MOVES[m.moves[x.i].id].protect); if (pr && !m.protectN && !r.includes(pr)) r.push(pr);
+    if (!r.length) r.push({p:q, type:'move', i:-1, target:b.foes(q)[0]});
+    if (b.bench(q).length) r.push({p:q, type:'switch', idx:this.pick(b,q)});
+    return r;
+  },
+  search(b, p, opts, S, ally) {
+    const m = b.mon(p), foes = b.foes(p), dbl = b.double;
+    const cand = opts.slice(0, dbl ? 6 : 8).map(o => ({...o}));
+    if (b.bench(p).length) b.bench(p).sort((x,y) => this.matchup(b,p,y)-this.matchup(b,p,x)).slice(0, dbl ? 2 : 3).forEach(idx => cand.push({p, type:'switch', idx, v:0}));
+    /* 같은 편: 이미 정한 행동이 있으면 그대로, 없으면 그 자리의 성격 점수 1등 */
+    const mates = b.positions().filter(x => x.s===p.s && x.k!==p.k && b.alive(x)).map(x => ally && ally.p.k===x.k ? ally : this.quick(b, x));
+    /* 상대 응수 조합(2대2는 자리마다 2개씩 → 최대 9가지) */
+    let combos = [[]];
+    for (const q of foes) { const r = this.replies(b, q, dbl ? 2 : 3); combos = combos.flatMap(c => r.map(x => [...c, x])); }
+    const base = this.value(b, p.s);
+    let best = null, bv = -1e9;
+    for (const a of cand) {
+      const mv = a.type==='move' && a.i>=0 ? MOVES[m.moves[a.i].id] : null, acc = mv && mv.acc && !(mv.rainSure && b.rain) ? Math.min(100, b.acc(m, mv))/100 : 1;
+      const vals = combos.map(rs => {
+        const c = this.play(b, [a, ...mates, ...rs]); if (!c) return base-5;
+        let v = this.value(c, p.s);
+        if (acc<1) { const z = this.play(b, [{p, type:'pass'}, ...mates, ...rs]); v = acc*v + (1-acc)*(z ? this.value(z, p.s) : base-5); }
+        return v; });
+      const worst = Math.min(...vals), mean = vals.reduce((n,x) => n+x,0)/vals.length;
+      const K = this.knob, tempo = a.type==='switch' ? K.swap*(m.inTurn && b.turnNo-m.inTurn<=1 ? 2.5 : 1) : 0;   // 교체는 그 턴 공격을 포기하는 것. 연달아 바꾸면 더 손해로 봄
+      const v = -tempo + (K.worst*worst + (1-K.worst)*mean - base) + K.style*(a.v||0) + b.rng()*S.whim*.5;
+      if (v>bv) { bv = v; best = a; }
+    }
+    const {v, ...out} = best; return out;
+  },
+  quick(b, p) {   // 같은 편 자리의 대략적인 행동(성격 점수 1등). 내다보기 안에서 쓰는 가벼운 판단
+    const m = b.mon(p), S = this.style(b,p), o = [];
+    m.moves.forEach((x,i) => { if (b.blocked(m,x)) return; const mv = MOVES[x.id], ts = b.targets(p, mv); for (const t of ts.length ? ts : [null]) o.push({p, type:'move', i, target:t, v:this.score(b,p,mv,t,S)}); });
+    o.sort((x,y) => y.v-x.v); if (!o.length) return {p, type:'move', i:-1, target:b.foes(p)[0]}; const {v, ...a} = o[0]; return a;
+  },
+  /* 상성 판단. 깊은 판단을 켜면 실제 피해 계산으로 봄: 내가 상대에게 줄 수 있는 최대 피해(비율) − 상대가 나에게 줄 최대 피해, 빠른 쪽에 가산.
+     예전 방식(타입 상성만)은 matchupType에 남김 */
   matchup(b, p, idx) {
+    if (!this.deep) return this.matchupType(b, p, idx);
+    const sl = b.slot(p), old = sl.active, mm = sl.party[idx]; let v = .35*mm.hp/mm.max;
+    const keep = {...mm.stages}; sl.active = idx; mm.stages = {atk:0,def:0,spa:0,spd:0,spe:0};
+    try { for (const q of b.foes(p)) { const d = b.mon(q);
+        const mine = Math.max(0, ...mm.moves.map(x => { const mv = MOVES[x.id]; return mv.cat==='x' ? 0 : Math.min(1, b.damage(p,q,mv,.92,false).dmg*(mv.aiMul||1)/d.hp); }));
+        const theirs = Math.max(0, ...d.moves.map(x => { const mv = MOVES[x.id]; return mv.cat==='x' ? 0 : Math.min(1, b.damage(q,p,mv,.92,false).dmg*(mv.aiMul||1)/Math.max(1,mm.hp)); }));
+        const first = b.speed(p) > b.speed(q); v += mine*(first ? 1.25 : 1) - theirs*(first ? 1 : 1.25); }
+    } finally { sl.active = old; mm.stages = keep; }
+    return v;
+  },
+  matchupType(b, p, idx) {
     const m = b.slot(p).party[idx];
     return b.foes(p).reduce((v,q) => { const d = b.mon(q);
       return v + Math.max(0,...m.moves.map(x => MOVES[x.id].cat==='x' ? 0 : b.effect(q, b.adapt(m, MOVES[x.id])))) - Math.max(...typesOf(d).map(t => typeEff(t, m.types))); }, m.hp/m.max);
