@@ -173,7 +173,6 @@ function pick(m, keep) {
     out.push(cur); } return out; };
   // 칸에 들어가는 줄 수를 넘으면 마지막 줄 끝을 '…'로 줄임
   const clip = (ls,n,max,o) => { if (ls.length <= n) return ls; const r = ls.slice(0,n); let t = r[n-1]; while (t && SK.width(t+'…',o) > max) t = t.slice(0,-1); r[n-1] = t.replace(/\s+$/,'')+'…'; return r; };
-  const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f','통학열차':'#2fd0b0','백악사':'#e8504a'};
   /* 넘길 것이 더 있으면 탭은 오른쪽, 카드는 아래쪽을 흐리게 해서 알려 줌. 마우스 휠로 탭을 옆으로 넘김 */
   /* 소속 탭이 넘칠 때: 양 끝 화살표(‹ ›) 버튼, 마우스로 끌어서 넘기기, 휠. 끈 거리가 6px을 넘으면 그 클릭은 탭 선택으로 치지 않음 */
   const edges = () => { const tb = $('#tabs'), cd = box; if (!tb) return; const S = $('#select');
@@ -369,10 +368,24 @@ async function hit(e, q) {
   await pause(e.quick && !ko ? 60 : [70,95,150][lv]+(ko?240:0));                                                                                // ④
   await anim(body(q), [{transform:sq},{transform:'none'}], {duration:(e.quick?110:200)*slow,easing:SPRING,fill:'forwards'}); settle(q);          // ⑤
 }
-/* 필살기 컷인 대신, 마지막 포켓몬을 낼 때 띠가 지나감(BGM도 last로 바뀜) */
+/* 소속(커뮤니티)별 색. 선택 화면 탭과 대사 말풍선 이름표가 같이 씀 */
+const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f','통학열차':'#2fd0b0','백악사':'#e8504a'};
+/* 대사 말풍선: 화면 위쪽에 트레이너 이름표 + 대사가 한 글자씩 찍힘. 우리 편은 왼쪽, 상대는 오른쪽에서 나옴
+   누르면(또는 Enter) 글자를 다 보여 주고, 한 번 더 누르면 넘어감. 글자 수에 맞춰 기다렸다가 사라짐 */
+async function talkBubble(t, text, s) {
+  const id = runId, c = el('div','talk '+(s?'foe':''), `<b></b><p></p>`), p = c.lastChild; c.firstChild.textContent = t.name; c.firstChild.style.background = GROUP_COL[t.group]||'var(--lm)'; $('#field').append(c);
+  await anim(c, [{transform:`translateY(-30px) rotate(${s?2:-2}deg)`,opacity:0},{transform:'none',opacity:1}], {duration:220,easing:SPRING,fill:'forwards'});
+  let full = still; const chars = [...text];
+  for (let i=1; i<=chars.length && !full; i++) { p.textContent = chars.slice(0,i).join(''); await new Promise(r => { const tm = setTimeout(done, 38*rate()); function done(){ clearTimeout(tm); if (skip===done) skip = null; r(); } skip = () => { full = true; done(); }; }); if (id!==runId) return c.remove(); }
+  p.textContent = text; await wait(Math.max(1100, chars.length*55));
+  await anim(c, [{opacity:1},{transform:'translateY(-12px)',opacity:0}], {duration:180,fill:'forwards'}); c.remove();
+}
+/* 필살기 컷인 대신, 마지막 포켓몬을 낼 때 띠가 지나감(BGM도 last로 바뀜). 대사가 있으면 먼저 말풍선으로 말하고 나서 띠가 지나감 */
 async function cutIn(p, m) {
   BGM.play('last');
-  const t = B.slot(p).trainer, talk = lineOf(t,'last',B.sides[1-p.s].map(x => x.trainer)), c = el('div','cut '+(p.s?'foe':''), `<b></b><span></span>`); c.firstChild.textContent = '마지막 포켓몬!'; c.lastChild.textContent = talk ? `${t.name} — “${talk}”` : `${t.name} · ${m.name}`; $('#field').append(c); SFX.cut(); dim(true); bar('', false); const f = p.s ? 1 : -1;
+  const t = B.slot(p).trainer, talk = lineOf(t,'last',B.sides[1-p.s].map(x => x.trainer)); bar('', false);
+  if (talk) await talkBubble(t, talk, p.s);
+  const c = el('div','cut '+(p.s?'foe':''), `<b></b><span></span>`); c.firstChild.textContent = '마지막 포켓몬!'; c.lastChild.textContent = `${t.name} · ${m.name}`; $('#field').append(c); SFX.cut(); dim(true); bar('', false); const f = p.s ? 1 : -1;
   await anim(c, [{transform:`translateX(${f*110}%) skewY(-4deg)`},{transform:'translateX(0) skewY(-4deg)'}], {duration:230,easing:'cubic-bezier(.2,1.3,.5,1)',fill:'forwards'}); await wait(1000);
   await anim(c, [{transform:'translateX(0) skewY(-4deg)'},{transform:`translateX(${-f*120}%) skewY(-4deg)`}], {duration:240,easing:'ease-in',fill:'forwards'}); c.remove(); dim(false);
 }
