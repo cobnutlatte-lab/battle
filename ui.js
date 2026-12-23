@@ -135,7 +135,8 @@ function foePick(left, s, half) {
   lastFoes = p.slice().sort().join(); if (Math.random()<.5) p.reverse(); s[half] = p[0]; s[half+1] = p[1];
 }
 /* 대사 고르기. 특정 상대에게 하는 말(to)이 있으면 그걸 먼저 쓰고, 여러 개 적어 두면 무작위로 하나 */
-function lineOf(t, k, others = []) { const l = t.lines||{}, hit = others.map(o => l.to && l.to[o.id] && l.to[o.id][k]).find(Boolean), v = hit || l[k]; return Array.isArray(v) ? v[Math.floor(Math.random()*v.length)] : v || ''; }
+function lineOf(t, k, others = []) { const l = t.lines||{}; if (B && B.double && l[k+'2']) k += '2';   // win2처럼 뒤에 2가 붙은 대사는 2대2에서 먼저 씀
+  const hit = others.map(o => l.to && l.to[o.id] && l.to[o.id][k]).find(Boolean), v = hit || l[k]; return Array.isArray(v) ? v[Math.floor(Math.random()*v.length)] : v || ''; }
 function pick(m, keep) {
   BGM.play('title');   // 전투 중 일시 정지·결과 화면에서 넘어와도 배틀 음악이 이어지지 않게 선택 화면은 늘 타이틀 음악(타이틀에서 오면 끊김 없이 이어짐)
   mode = m; show('select'); if (!keep) slots = Array(m===1?2:4).fill(null);
@@ -205,9 +206,16 @@ function pick(m, keep) {
       if (q) SK.poly(R(X0-3,y-3,cw2+6,h+6),INK.lm); SK.poly(R(X0+3,y+3,cw2,h),INK.nv); SK.poly(R(X0,y,cw2,h),q?'#fffbe8':'#f1ead6');
       const tc = c ? (c===INK.sk?'#2b6fd6':'#e0304f') : null; if (!tc) delete inked[t.id]; if (tc) { SK.poly(R(X0+1,y+1,cw2-2,h-2),tc); SK.poly(R(X0+3,y+3,cw2-6,h-6),q?'#fffbe8':'#f1ead6'); }   // 고른 카드: 안쪽에 팀 색 테두리(우리 편 파랑, 상대 빨강)
       SK.poly(R(X0+8,y+8,14,5),gc); const f1 = wide?9:10.5, f2 = wide?10:11.5, f3 = wide?9.5:11, lh = wide?12:13; SK.text('TRAINER', X0+24, y+4, '#7a725f', {f:'b', fs:f1}); SK.text('No.'+no, X1-7, y+4, '#7a725f', {a:1, f:'r', fs:f1}); SK.poly(R(X0+5,y+14,cw2-10,1),'#cfc4a8');
-      const fn = wide?16:16.5, fa = f2-1; SK.text(t.name, X0+6, y+16, INK.nv, {f:'b', fs:fn}); if (t.alias !== null) SK.text(t.alias||'별명', X0+12+SK.width(t.name,{f:'b',fs:fn}), y+16+fn-fa-2, t.alias?'#7d82a6':'#c9c0a8', {f:'r', fs:fa});   // 위계: 이름은 굵고 크게, 별명은 작고 연하게 이름 아랫줄에 맞춤. null = 별명 없음(빈칸 표시도 안 함), '' = 아직 안 받음
+      // 위계: 이름은 굵고 크게, 별명은 작고 연하게 이름 아랫줄에 맞춤. null = 별명 없음(빈칸 표시도 안 함), '' = 아직 안 받음
+      // 별명이 이름 옆(타입 스티커 앞까지)에 안 들어가면 설명 칸 맨 위로 내리고(최대 두 줄), 설명은 그 아래 3px 띄워 남은 줄만큼 씀
+      const fn = wide?16:16.5, fa = f2-1, nw = SK.width(t.name,{f:'b',fs:fn}), al = t.alias===null ? null : (t.alias||'별명'), aColor = t.alias?'#7d82a6':'#c9c0a8', dw = cw2-58;
+      SK.text(t.name, X0+6, y+16, INK.nv, {f:'b', fs:fn});
+      const down = al !== null && SK.width(al,{f:'r',fs:fa}) > (X1-50)-(X0+12+nw), aLines = down ? clip(wrapW(al, dw, {f:'r', fs:fa}), 2, dw, {f:'r', fs:fa}) : [];
+      if (al !== null && !down) SK.text(al, X0+12+nw, y+16+fn-fa-2, aColor, {f:'r', fs:fa});
+      aLines.forEach((s,k) => SK.text(s, X0+6, y+34+k*(lh-1), tc ? '#c4bfae' : aColor, {f:'r', fs:fa}));
+      const dy = aLines.length ? 34+aLines.length*(lh-1)+3 : 35, dmax = aLines.length ? 3-aLines.length : 3;
       const tt = trainerTypes(t); if (tt[1]) SK.B.token({types:[tt[1]]}, 9, X1-40, y+38); SK.B.token({types:[tt[0]]}, 12, X1-22, y+30);
-      const dw = cw2-58, lines = t.desc ? clip(wrapW(t.desc, dw, {f:'r', fs:f3}), 3, dw, {f:'r', fs:f3}) : []; lines.forEach((s,k) => SK.text(s, X0+6, y+35+k*lh, tc ? '#c4bfae' : '#4a5280', {f:'r', fs:f3}));   // 고르면 설명은 연하게(도장이 위에 찍힘)
+      const lines = t.desc && dmax>0 ? clip(wrapW(t.desc, dw, {f:'r', fs:f3}), dmax, dw, {f:'r', fs:f3}) : []; lines.forEach((s,k) => SK.text(s, X0+6, y+dy+k*lh, tc ? '#c4bfae' : '#4a5280', {f:'r', fs:f3}));   // 고르면 설명은 연하게(도장이 위에 찍힘)
       let bx = X1-34, sd = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7); const by = y+h-10; while (bx < X1-6) { sd = sd*1103515245+12345>>>0; const bw = 1+(sd>>>16)%2; SK.poly(R(bx,by,bw,7),INK.nv); bx += bw+1+(sd>>>20)%2; }
       if (tc) { const s = names[at], fs = f1+5, sw = SK.width(s,{f:'b',fs})+16, sx = X0+10, sy = y+36, sh = fs+11, box = (a,b,w2,h2,t) => { SK.poly(R(a,b,w2,t),tc); SK.poly(R(a,b+h2-t,w2,t),tc); SK.poly(R(a,b,t,h2),tc); SK.poly(R(a+w2-t,b,t,h2),tc); }; const sd2 = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,3), ang = -(5 + sd2%7)*Math.PI/180, cx = sx+sw/2, cy = sy+sh/2; const k = inkK(t.id, at, b); g.save(); g.translate(cx,cy); g.rotate(ang); g.scale(k.s,k.s); g.translate(-cx,-cy); g.globalAlpha = .82*k.a; box(sx,sy,sw,sh,2); box(sx+3,sy+3,sw-6,sh-6,1); SK.text(s, sx+sw/2, sy+4, tc, {a:.5, f:'b', fs}); g.restore(); }   // 설명 칸 위에 찍은 도장. 속이 비어 설명이 비침. 기울기는 id로 고정(5~11도)이라 다시 그려도 안 흔들림
       }, grp, (box.dataset.t||pool[0].id)===t.id);

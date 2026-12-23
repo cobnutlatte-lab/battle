@@ -143,6 +143,7 @@ class Battle {
     if (phy && a.ability==='hugePower') A *= 2; if (phy && a.item==='choiceBand') A *= 1.5;
     if (!phy && d.item==='assaultVest') D *= 1.5; if (d.nfe && d.item==='eviolite') D *= 1.5;
     if (mv.id==='acrobatics' && !a.item) pow *= 2; if (mv.id==='knockOff' && d.item) pow *= 1.5;
+    if (a.helped) pow *= 1.5;   // 도우미
     if (a.ability==='technician' && pow<=60) pow *= 1.5; if (mv.ate) pow *= 1.2;   // 테크니션: 위력 60 이하 1.5배
     let x = Math.floor(Math.floor((Math.floor(2*a.level/5)+2)*pow*A/D)/50)+2;
     if (mv.spread && (this.many ?? this.hitList(p,mv).length>1)) x *= .75;
@@ -177,7 +178,7 @@ class Battle {
      유턴처럼 도중에 교체가 필요하면 this.pending에 자리를 남기고 멈춤. resume(idx)로 이어 감 */
   turn(actions) {
     this.turnNo++; this.running = true;
-    for (const p of this.positions()) { const m = this.mon(p); m.flinch = m.protect = m.usedProtect = m.follow = false; }
+    for (const p of this.positions()) { const m = this.mon(p); m.flinch = m.protect = m.usedProtect = m.follow = m.helped = false; }
     this.queue = actions.filter(a => this.alive(a.p)).map(a => {
       const mv = a.type==='move' ? (a.i<0 ? MOVES.struggle : MOVES[this.mon(a.p).moves[a.i].id]) : null;
       return {...a, mv, pri: mv ? this.priority(this.mon(a.p), mv) : 9, tie:this.rng()};
@@ -340,6 +341,7 @@ class Battle {
   selfMove(p, m, mv, L, wasBonded) {
     if (mv.bond) { if (wasBonded) return this.say('그러나 실패했다!'); m.bond = m.bonded = true; this.emit('ability', p, {name:'길동무'}); return this.say(`${josa(L,'은/는')} 상대를 길동무로 삼으려 한다!`); }
     if (mv.wind) { if (this.wind[p.s]) return this.say('그러나 실패했다!'); this.wind[p.s] = 4; for (const q of this.positions()) if (q.s===p.s && this.alive(q)) this.emit('stage', q, {up:true}); return this.say(`${p.s?'상대':'우리'} 편에 순풍이 불기 시작했다!`); }
+    if (mv.help) { const al = this.allyOf(p); if (!al) return this.say('그러나 실패했다!'); this.mon(al).helped = true; this.emit('stage', al, {up:true}); return this.say(`${josa(L,'은/는')} ${josa(this.label(al),'을/를')} 도와주려 한다!`); }   // 도우미: 그 턴 같은 편 기술 위력 1.5배
     if (mv.follow) { if (!this.double) return this.say('그러나 실패했다!'); m.follow = mv.follow; this.emit('guard', p); return this.say(`${josa(L,'은/는')} 주목의 대상이 되었다!`); }
     if (mv.nothing) return this.say('그러나 아무 일도 일어나지 않았다!');
     if (mv.pivot) { if (!this.bench(p).length) return this.say('그러나 실패했다!'); this.pending = {...p}; return; }
@@ -390,6 +392,11 @@ class Battle {
     [0,1].forEach(s => { if (this.wind[s] && --this.wind[s]===0) this.say(`${s?'상대':'우리'} 편의 순풍이 멎었다.`);
       for (const k of ['p','s']) if (this.screen[s][k] && --this.screen[s][k]===0) this.say(`${s?'상대':'우리'} 편의 ${k==='p'?'리플렉터가':'빛의장막이'} 사라졌다.`); });
     if (this.rain && --this.rain===0) { this.emit('weather', null, {rain:false}); this.say('비가 그쳤다.'); }
+    /* 약사(이삭의 2대2 특기): 이삭이 있는 편은 턴이 끝날 때 나와 있는 포켓몬이 모두 HP를 조금(MEDIC) 회복하고, 가끔 상태 이상이 나음 */
+    if (this.double) [0,1].forEach(s => { if (!this.sides[s].some(sl => sl.trainer.perk==='medic' && sl.party.some(m => m.hp>0))) return; let said = false;
+      for (const p of this.positions().filter(x => x.s===s && this.alive(x))) { const m = this.mon(p), n = Math.floor(m.max*CONFIG.medic.heal);
+        if (m.hp<m.max || (m.status && this.chance(CONFIG.medic.cure))) { if (!said) { this.say(`${this.sides[s].find(sl => sl.trainer.perk==='medic').trainer.name}의 약이 듣는다!`); said = true; }
+          if (m.hp<m.max) this.heal(p, Math.max(1,n)); if (m.status && m.status!=='slp' && this.chance(CONFIG.medic.cure)) { m.status = null; m.tox = 0; this.emit('status', p, {status:null}); } } } });
     for (const p of this.positions().sort((a,b) => this.speed(b)-this.speed(a))) {
       const m = this.mon(p); if (m.hp<=0) continue; const L = this.label(p); m.roost = false; if (m.chop) m.chop--; if (m.fresh) m.fresh = false; else m.out++;
       if (m.item==='blackSludge') { if (typesOf(m).includes('poison')) { if (m.hp<m.max) { this.heal(p, Math.max(1,Math.floor(m.max/16))); this.say(`${josa(L,'은/는')} 검은진흙으로 조금 회복했다.`); } } else if (m.ability!=='magicGuard') { this.hurt(p, Math.max(1,Math.floor(m.max/8))); this.say(`${josa(L,'은/는')} 검은진흙 때문에 피해를 입었다!`); } }
@@ -456,6 +463,7 @@ const AI = {
     if (mv.status) { const d = b.mon(q); if (!b.canStatus(d, mv.status, m) || (mv.powder&&typesOf(d).includes('grass')) || (['electric','fire'].includes(mv.type)&&!b.effect(q,mv))) return -1; return (.55*(d.hp/d.max)*(mv.acc/100)+.12)*S.status; }
     if (q && m.ability==='prankster' && typesOf(b.mon(q)).includes('dark')) return -1;
     if (mv.nothing) return -.5;
+    if (mv.help) { const al = b.positions().find(x => x.s===p.s && x.k!==p.k && b.alive(x)); if (!b.double || !al) return -1; const atk = ally && ally.p.k===al.k ? (ally.type==='move' && ally.i>=0 && MOVES[b.mon(al).moves[ally.i].id].cat!=='x') : true; return atk ? (.3+.35*Math.min(1,b.mon(al).stats.atk/120))*S.ally*(hp>.3?1:.5) : -1; }   // 도우미: 같은 편이 공격할 때만
     if (mv.follow) { const al = b.positions().find(x => x.s===p.s && x.k!==p.k && b.alive(x)); return b.double && al ? (.35+.4*(b.mon(al).hp/b.mon(al).max))*S.ally*(hp>.4?1:.4) : -1; }   // 분노가루: 같은 편이 멀쩡할수록 끌어올 가치가 큼
     if (mv.pivot) return b.bench(p).length ? .3 : -1;
     if (mv.drop) { const d = b.mon(q); return d.stages.atk<=-2 || d.stats.atk<d.stats.spa ? -.2 : .4*S.status*(d.hp/d.max); }

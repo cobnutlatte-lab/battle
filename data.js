@@ -5,6 +5,7 @@
    - 화면 문구(기술 설명 desc 등)도 여기 있음. 로직은 engine.js, 그리기는 ui.js·skin.js.
    =================================================================== */
 const CONFIG = {
+  medic: {heal:1/6, cure:30},   // 이삭 '약사' 특기: 2대2에서 턴마다 같은 편 회복 비율과 상태 이상 치료 확률(%)
   secretRate: .25,      // 2대2 '상대 무작위'에서 숨은 캐릭터(secret) 둘이 상대로 나올 확률
   level: 50,
   // 포켓몬 그림 폴더. front/도감번호.png, back/도감번호.png로 찾음(폼·성별·이로치 규칙은 ui.js spriteKey). 비우면 타입 색 표식으로 대신함
@@ -59,14 +60,15 @@ const STYLES = {
    group : 소속. 탭·카드 색·2대2 상대 짝 찾기(같은 소속 우선)·장소에 씀
    place : 전투 장소(skin.js PLACES 키). 없으면 소속 장소
    hidden: 숨은 성향(STYLES 키). 화면에는 안 나오고 AI 행동으로만 드러남. ['신중','과감']처럼 섞으면 평균
-   lines : 대사. 비워 두면 안 나옴. {vs:'등장', last:'마지막 포켓몬', win:'승리', lose:'패배'}
+   lines : 대사. 비워 두면 안 나옴. {vs:'등장', last:'마지막 포켓몬', win:'그 캐릭터가 이겼을 때', lose:'그 캐릭터가 졌을 때'}
+           키 뒤에 2를 붙이면(win2 등) 2대2에서는 그 대사를 먼저 씀
            여러 개면 무작위: vs:['하나','둘'] / 특정 상대에게만: to:{ kim:{vs:'김평안에게 하는 말'} }
    level : 이 캐릭터만 레벨을 다르게 할 때. 없으면 CONFIG.level
    secret: true면 선택 화면에 안 나옴. 2대2에서 '상대 무작위'를 누르면 CONFIG.secretRate 확률로 같은 소속 둘이 상대로 깜짝 등장함
    party : 1~6마리 */
 const F = {g:'f'}, Ma = {g:'m'};
 const TRAINERS = [
-  { id:'kim', alias:'', desc:'', name:'김평안', group:'이방의 묵시록', place:'ruin', hidden:['신중'], lines:{}, party:[
+  { id:'kim', alias:'Boogie Man in the Closet', desc:'', name:'김평안', group:'이방의 묵시록', place:'ruin', hidden:['신중'], lines:{vs:'당신의 하루는 평안하십니까?', last:'기쁨 희망 소생 소생!', win:'괜찮아 나의 하루는 평안해', lose:'너의 하루는 평안해서 다행이야'}, party:[
     mon('greninja','protean','timid',['waterShuriken','darkPulse','sludgeWave','iceBeam'],'lifeOrb'),
     mon('umbreon','innerFocus','careful',['snarl','foulPlay','moonlight','protect'],'leftovers'),
     mon('hydreigon','levitate','timid',['darkPulse','dracoMeteor','flamethrower','flashCannon'],'choiceScarf'),
@@ -74,7 +76,7 @@ const TRAINERS = [
     mon('weavile','pickpocket','jolly',['tripleAxel','iceShard','throatChop','poisonJab'],''),      // 나쁜손버릇은 빈손이어야 상대 도구를 훔치므로 도구 없음
     mon('rookidee','unnerve','careful',['roost','taunt','uTurn','braveBird'],'eviolite'),
   ]},
-  { id:'joo', alias:'', desc:'', name:'주해원', group:'아사달의 계승자들', place:'asadal', hidden:['신중'], lines:{}, party:[
+  { id:'joo', alias:'요괴 사냥꾼 협회 상급 사냥꾼', desc:'', name:'주해원', group:'아사달의 계승자들', place:'asadal', hidden:['신중'], lines:{vs:'요괴 사냥꾼 협회 한국지부 소속 주해원입니다', last:'그래도 상급 사냥꾼인데 질 순 없잖아?', win:'역시 같이 싸울 수 있어서 즐거웠지?', lose:'축하해! 내일을 향해 나아갈 시간이야'}, party:[
     mon('chandelure','flashFire','modest',['overheat','shadowBall','energyBall','willOWisp'],'expertBelt'),
     mon('talonflame','galeWings','jolly',['braveBird','flareBlitz','tailwind','uTurn'],'sharpBeak'),
     mon('houndoom','flashFire','timid',['flamethrower','darkPulse','nastyPlot','sludgeBomb'],'lifeOrb'),
@@ -82,7 +84,7 @@ const TRAINERS = [
     mon('aegislash','stanceChange','quiet',['kingsShield','shadowBall','flashCannon','shadowSneak'],'leftovers'),
     mon('froslass','cursedBody','timid',['icyWind','thunderWave','taunt','destinyBond'],'focusSash'),
   ]},
-  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, hidden:['능숙'], lines:{}, party:[
+  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, hidden:['능숙'], lines:{vs:'위치에 스탠바이 완료~. 아. 자기 소개 시간이었나?', last:'맡길게.', win:'아, 아. 내레이션 종료. 수고했어, 너도.', lose:'와. 놀랐어.'}, party:[
     mon('minior','shieldsDown','jolly',['shellSmash','acrobatics','rockSlide','earthquake'],'sitrus'),
     mon('clefable','magicGuard','modest',['moonblast','flamethrower','calmMind','moonlight'],'lifeOrb'),
     mon('lunala','shadowShield','timid',['moongeistBeam','moonblast','calmMind','roost'],'leftovers'),
@@ -98,7 +100,7 @@ const TRAINERS = [
     mon('ampharos','static','modest',['thunderbolt','powerGem','dragonPulse','cottonGuard'],'leftovers',F),
     mon('mimikyu','disguise','adamant',['playRough','shadowSneak','shadowClaw','swordsDance'],'lum',Ma),
   ]},
-  { id:'ivy', alias:'', desc:'', name:'이비', group:'아사달의 계승자들', place:'bamboo', hidden:['타산적'], lines:{}, party:[
+  { id:'ivy', alias:'창고지기', desc:'', name:'이비', group:'아사달의 계승자들', place:'bamboo', hidden:['타산적'], lines:{vs:'요괴 사냥ㄲ……. 하아.', last:'그래 그래.', win:'점수 미달입니다.', lose:'축하해. 뱃지는 없지만.'}, party:[
     mon('klefki','prankster','calm',['reflect','lightScreen','thunderWave','dazzlingGleam'],'lightClay',Ma),
     mon('banette','cursedBody','adamant',['shadowClaw','shadowSneak','knockOff','willOWisp'],'lifeOrb',Ma),
     mon('bronzong','levitate','relaxed',['flashCannon','psychic','earthquake','reflect'],'rockyHelmet'),
@@ -158,7 +160,7 @@ const TRAINERS = [
     mon('lycanroc','keenEye','jolly',['accelerock','rockSlide','closeCombat','swordsDance'],'sitrus'),
     mon('ceruledge','flashFire','adamant',['bitterBlade','shadowClaw','shadowSneak','swordsDance'],'lifeOrb'),
   ]},
-  { id:'isak', alias:'약사', desc:'약과 독은 통한다.', name:'이삭', group:'백악사', hidden:['생존지향'], lines:{}, party:[
+  { id:'isak', alias:'약사', desc:'약과 독은 통한다.', name:'이삭', group:'백악사', hidden:['생존지향'], perk:'medic', lines:{vs:'싸우는 건 특기가 아니지만….', last:'너무 무리하진 마.', win:'뭐, 어떻게든 되는 법이네.', win2:'만족스러웠어?', lose:'평범하게 불운하네~. 수고했어.'}, party:[
     mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','flamethrower'],'leftovers'),
     mon('swanna','keenEye','timid',['hurricane','scald','roost','tailwind'],'sharpBeak'),      // 두루미(학) 모티브: 십장생의 학처럼 오래 버티며 순풍으로 백악사 공격수를 밀어 줌
     mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),   // 히스이 드레디어. 의욕으로 빗나가기 쉬운 걸 광각렌즈로 메움
@@ -172,11 +174,11 @@ const TRAINERS = [
     mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','protect'],'leftovers'),
     mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
     mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
-  ], partyWith:{ gitak:[      // 원기탁과 짝일 때: 원기탁은 끝내는 힘이 이달마보다 약해서 이삭도 같이 깎음. 뽀록나는 꽃가루경단 대신 오물폭탄, 플라제스는 회복 대신 명상·공격 (짝 승률 40% → 45%)
+  ], partyWith:{ gitak:[      // 원기탁과 짝일 때: 원기탁은 끝내는 힘이 이달마보다 약해서 이삭도 같이 깎음. 뽀록나 오물폭탄, 플라제스 명상, 해피너스 대신 독개굴(속이다)
     mon('amoonguss','regenerator','calm',['ragePowder','spore','sludgeBomb','protect'],'rockyHelmet'),
+    mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'leftovers'),
     mon('swanna','keenEye','timid',['tailwind','scald','hurricane','protect'],'sharpBeak'),
     mon('florges','flowerVeil','calm',['moonblast','dazzlingGleam','calmMind','protect'],'sitrus'),
-    mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','protect'],'leftovers'),
     mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
     mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
   ], saije:[      // 사이제와 짝일 때: 사이제가 독개굴 속이다로 판을 열고 선공기로 마무리하니, 이삭은 분노가루·순풍·포자로 받치면서 로즈레이드·플라제스도 같이 깎음 (짝 승률 61% → 63%)
@@ -186,16 +188,30 @@ const TRAINERS = [
     mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','protect'],'leftovers'),
     mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','shadowBall','protect'],'focusSash'),
     mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
+  ], dalma:[      // 이달마와 짝일 때: 해피너스 대신 독개굴(속이다)로 첫 턴을 열어 이달마 공격수가 먼저 치게 함
+    mon('amoonguss','regenerator','calm',['ragePowder','spore','pollenPuff','protect'],'rockyHelmet'),
+    mon('swanna','keenEye','timid',['tailwind','scald','hurricane','protect'],'sharpBeak'),
+    mon('florges','flowerVeil','calm',['floralHealing','moonblast','dazzlingGleam','protect'],'sitrus'),
+    mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'leftovers'),
+    mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
+    mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
+  ], dansul:[      // 한단설과 짝일 때: 한단설이 버티는 쪽이라 이삭이 깎는 몫을 맡음. 독개굴 + 뽀록나·플라제스·로즈레이드 공격 기술
+    mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
+    mon('amoonguss','regenerator','calm',['ragePowder','spore','sludgeBomb','protect'],'rockyHelmet'),
+    mon('swanna','keenEye','timid',['tailwind','scald','hurricane','protect'],'sharpBeak'),
+    mon('florges','flowerVeil','calm',['moonblast','dazzlingGleam','calmMind','protect'],'sitrus'),
+    mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'leftovers'),
+    mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','shadowBall','protect'],'focusSash'),
   ]}},
   /* 원기탁: 어른들 때문에 잘못된 길로 들어선 아이, 영원히 떠도는 까마귀.
      니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
      런앤히트: 거의 모두가 유턴을 들고 치고 빠짐.
      어태커로 바꿈(2대2 짝 시험에서 이삭과 붙으면 17%로 둘 다 지원형이라 끝을 못 냈음). 니로우의 장난꾸러기 순풍만 남기고 나머지는 모두 공격수.
-     저리더프는 죽어서도 식지 않는 분노, 파이어로는 쉬지 않고 나는 새. 2대2에서는 이삭(분노가루·순풍)이 받쳐 줌 */
+     저승갓숭은 죽어서도 식지 않는 분노, 파이어로는 쉬지 않고 나는 새. 2대2에서는 이삭(분노가루·순풍)이 받쳐 줌 */
   { id:'gitak', alias:'홈금강역사', desc:'', name:'원기탁', group:'백악사', hidden:['런앤히트'], lines:{}, party:[
     mon('murkrow','prankster','careful',['tailwind','foulPlay','uTurn','taunt'],'eviolite'),
     mon('honchkrow','moxie','adamant',['braveBird','suckerPunch','nightSlash','uTurn'],'lifeOrb'),
-    mon('annihilape','innerFocus','jolly',['closeCombat','shadowClaw','uTurn','icePunch'],'choiceBand'),   // 죽어서도 식지 않는 분노 — 떠도는 원혼
+    mon('annihilape','innerFocus','jolly',['closeCombat','shadowClaw','uTurn','icePunch'],'choiceBand'),   // 저승갓숭: 죽어서도 식지 않는 분노 — 떠도는 원혼
     mon('talonflame','galeWings','jolly',['braveBird','flareBlitz','uTurn','protect'],'sharpBeak'),
     mon('zoroarkH','illusion','timid',['shadowBall','hyperVoice','flamethrower','uTurn'],'choiceScarf'),
     mon('corviknight','pressure','adamant',['braveBird','ironHead','uTurn','roost'],'sitrus'),
@@ -212,7 +228,7 @@ const TRAINERS = [
     mon('chimecho','levitate','calm',['reflect','lightScreen','psychic','protect'],'lightClay'),
     mon('aurorus','refrigerate','modest',['hyperVoice','freezeDry','earthPower','calmMind'],'sitrus'),
     mon('aromatisse','aromaVeil','calm',['moonblast','psychic','calmMind','protect'],'leftovers'),
-    mon('alomomola','regenerator','bold',['scald','knockOff','toxic','protect'],'rockyHelmet'),
+    mon('audino','regenerator','bold',['knockOff','hyperVoice','thunderWave','protect'],'rockyHelmet'),
     mon('froslass','cursedBody','timid',['iceBeam','shadowBall','willOWisp','destinyBond'],'focusSash'),
     mon('abomasnow','soundproof','modest',['gigaDrain','iceBeam','iceShard','protect'],'expertBelt'),
   ]},
@@ -284,14 +300,14 @@ const SPECIES = {
   hydreigon: { dex:635, name:'삼삼드래',     types:['dark','dragon'],    base:[92,105,90,125,90,98] },
   lilligantH:{ dex:10237, name:'드레디어', types:['grass','fighting'], base:[70,105,75,50,75,105], ref:'HISUI_LILLIGANT' },   // 히스이 모습. 그림·울음소리 번호가 10237
   aromatisse:{ dex:683, name:'프레프티르',   types:['fairy'],            base:[101,72,72,99,89,29] },
-  alomomola: { dex:594, name:'다부니',       types:['water'],            base:[165,75,80,40,45,65] },
+  audino:    { dex:531, name:'다부니',       types:['normal'],           base:[103,60,86,60,86,50] },
   aurorus:   { dex:699, name:'아마루르가',   types:['rock','ice'],       base:[123,77,72,99,92,58] },
   abomasnow: { dex:460, name:'눈설왕',       types:['grass','ice'],      base:[90,92,75,92,85,60] },
   marshadow: { dex:802, name:'마샤도',       types:['fighting','ghost'], base:[90,125,80,90,90,125] },
   garchomp:  { dex:445, name:'한카리아스',   types:['dragon','ground'],  base:[108,130,95,80,85,102] },
   raticateA: { dex:10092, name:'레트라',     types:['dark','normal'],    base:[75,71,70,40,80,77], ref:'ALOLA_RATICATE' },   // 알로라 모습. 그림·울음소리 번호가 10092
   toxicroak: { dex:454, name:'독개굴',       types:['poison','fighting'],base:[83,106,65,86,65,85] },
-  annihilape:{ dex:979, name:'저리더프',     types:['fighting','ghost'], base:[110,115,80,50,90,90] },
+  annihilape:{ dex:979, name:'저승갓숭',     types:['fighting','ghost'], base:[110,115,80,50,90,90] },
   salazzle:  { dex:758, name:'엔니괴네',     types:['poison','fire'],    base:[68,64,60,111,60,117] },
   blissey:   { dex:242, name:'해피너스',     types:['normal'],           base:[255,10,10,75,135,55] },
   swanna:    { dex:581, name:'스완나',       types:['water','flying'],   base:[75,87,63,87,63,98] },
@@ -336,7 +352,7 @@ const SPECIES = {
   meloetta:  { dex:648, name:'메로엣타',     types:['normal','psychic'], base:[100,77,77,128,128,90], alt:{base:[100,128,90,77,77,128],types:['normal','fighting'],on:'스텝폼',off:'보이스폼'} },
   dragonite: { dex:149, name:'망나뇽',       types:['dragon','flying'],  base:[91,134,95,100,100,80] },
   togekiss:  { dex:468, name:'토게키스',     types:['fairy','flying'],   base:[85,50,95,120,115,80] },
-  pelipper:  { dex:279, name:'페리퍼',       types:['water','flying'],   base:[60,50,100,95,70,65] },
+  pelipper:  { dex:279, name:'패리퍼',       types:['water','flying'],   base:[60,50,100,95,70,65] },
   swampert:  { dex:260, name:'대짱이',       types:['water','ground'],   base:[100,110,90,85,90,60] },
   quagsire:  { dex:195, name:'누오',         types:['water','ground'],   base:[95,85,85,65,65,35] },
   golisopod: { dex:768, name:'갑주무사',     types:['bug','water'],      base:[75,125,140,60,90,40] },
@@ -407,6 +423,7 @@ const MOVES = {
   softBoiled:  M('알낳기','normal','x',0,0,5,{heal:.5,self:true,desc:'HP를 절반 회복한다.'}),
   axeKick:     M('발꿈치찍기','fighting','p',120,90,10,{contact:true,crash:true,sec:{ch:30,conf:true},desc:'가끔 혼란에 빠뜨린다. 빗나가면 자기가 최대 HP의 절반을 잃는다.'}),
   victoryDance:M('승리의춤','fighting','x',0,0,10,{self:true,boost:{atk:1,def:1,spe:1},desc:'공격·방어·스피드가 오른다.'}),
+  helpingHand: M('도우미','normal','x',0,0,20,{self:true,help:true,pri:5,desc:'2대2에서 그 턴 같은 편 기술의 위력을 1.5배로 올린다.'}),
   ragePowder:  M('분노가루','bug','x',0,0,20,{self:true,follow:'powder',powder:true,pri:2,desc:'2대2에서 그 턴의 상대 공격을 자기에게 끌어온다. 풀 타입의 공격은 끌어오지 못한다.'}),
   nightSlash:  M('깜짝베기','dark','p',70,100,20,{slice:true,contact:true,highCrit:1,desc:'급소에 맞기 쉽다.'}),
   partingShot: M('막말내뱉기','dark','x',0,100,20,{sound:true,drop:{atk:-1,spa:-1},pivot:true,desc:'상대의 공격과 특수공격을 떨어뜨리고 다른 포켓몬과 교체한다.'}),
