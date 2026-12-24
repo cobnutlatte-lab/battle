@@ -102,7 +102,21 @@ const spriteKey = m => ((m.busted && m.dex===778) ? 10143 : (m.alt && FORM_DEX[m
 /* 선택 화면 스티커: 흰 테두리를 두른 앞모습(assets/stickers). 처음 부르면 불러오고, 다 오면 then으로 다시 그림 */
 const stickerC = {};
 function sticker(m, then) { if (!CONFIG.spriteDir) return null; const key = spriteKey(m); const c = stickerC[key]; if (c) return c.ok ? c.im : (c.wait.push(then), null);
-  const im = new Image(), e = stickerC[key] = {im, ok:false, wait:[then]}; im.onload = () => { e.ok = true; e.wait.forEach(f => f && f()); e.wait = []; }; im.onerror = () => { e.bad = true; e.wait.forEach(f => f && f()); e.wait = []; }; im.src = `assets/stickers/${key}.png`; return null; }
+  /* 스티커는 파일 대신 앞모습 그림에서 바로 만듦(tools/sticker.py와 같은 결과): 그림을 잘라 크림색 테두리(반지름 3)·남색 외곽선(1칸)·남색 그림자(1,2칸 아래)를 두름.
+     파일 수를 줄이려고(아티팩트 파일 수 한도) 2026-12에 바꿈 */
+  const src = new Image(), e = stickerC[key] = {im:null, ok:false, wait:[then]}, done = () => { e.wait.forEach(f => f && f()); e.wait = []; };
+  src.onload = () => { try { e.im = makeSticker(src); e.ok = true; } catch (err) { e.bad = true; } done(); }; src.onerror = () => { e.bad = true; done(); }; src.src = `${CONFIG.spriteDir}/front/${key}.png`; return null; }
+function makeSticker(img) {
+  const w0 = img.naturalWidth, h0 = img.naturalHeight, c0 = document.createElement('canvas'); c0.width = w0; c0.height = h0; const g0 = c0.getContext('2d'); g0.drawImage(img,0,0); const d0 = g0.getImageData(0,0,w0,h0).data;
+  let x1 = w0, y1 = h0, x2 = -1, y2 = -1; for (let y=0;y<h0;y++) for (let x=0;x<w0;x++) if (d0[(y*w0+x)*4+3]>0) { if (x<x1) x1 = x; if (x>x2) x2 = x; if (y<y1) y1 = y; if (y>y2) y2 = y; }
+  const w = x2-x1+1, h = y2-y1+1, W = w+12, H = h+12, pad = 5, r = 3, m = new Uint8Array(W*H); for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (d0[((y+y1)*w0+x+x1)*4+3]>0) m[(y+pad)*W+x+pad] = 1;
+  const dil = (ok) => { const o = new Uint8Array(W*H); for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (m[y*W+x]) for (let dy=-r;dy<=r;dy++) for (let dx=-r;dx<=r;dx++) { const X = x+dx, Y = y+dy; if (X>=0&&Y>=0&&X<W&&Y<H&&ok(dx,dy)) o[Y*W+X] = 1; } return o; };
+  const cream = dil((dx,dy) => Math.abs(dx) <= [3,3,2,0][Math.abs(dy)]), navy = dil((dx,dy) => Math.abs(dx)<=1&&Math.abs(dy)<=1);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), out = g.createImageData(W,H), o = out.data, put = (i,R,G,B,A) => { o[i*4]=R; o[i*4+1]=G; o[i*4+2]=B; o[i*4+3]=A; };
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) { const i = y*W+x; if (y>=2 && x>=1 && cream[(y-2)*W+x-1]) put(i,26,31,74,150); if (cream[i]) put(i,250,248,240,255); if (navy[i]) put(i,26,31,74,255);
+    const sx = x-pad, sy = y-pad; if (sx>=0&&sy>=0&&sx<w&&sy<h) { const j = ((sy+y1)*w0+sx+x1)*4; if (d0[j+3]>0) put(i,d0[j],d0[j+1],d0[j+2],255); } }
+  g.putImageData(out,0,0); return c;
+}
 /* 스티커 파일이 없을 때(공개 저장소처럼 그림 폴더를 뺀 경우) true. 그러면 타입 색 표식으로 대신함 */
 const stickerBad = m => !!(stickerC[spriteKey(m)]||{}).bad;
 /* 발 맞추기: 그림마다 아래 빈 줄 수가 달라서(5~35줄) 한 값으로 내리면 어떤 건 그림자에서 뜨고 어떤 건 파묻힘.
@@ -457,7 +471,7 @@ async function hit(e, q) {
   await anim(body(q), [{transform:sq},{transform:'none'}], {duration:(e.quick?110:200)*slow,easing:SPRING,fill:'forwards'}); settle(q);          // ⑤
 }
 /* 소속(커뮤니티)별 색. 선택 화면 탭과 대사 말풍선 이름표가 같이 씀 */
-const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f','통학열차':'#2fd0b0','백악사':'#e8504a'};
+const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f','통학열차':'#2fd0b0','백악사':'#e8504a','흉터':'#c79a6b'};
 /* 대사 말풍선: 화면 위쪽에 트레이너 이름표 + 대사가 한 글자씩 찍힘. 우리 편은 왼쪽, 상대는 오른쪽에서 나옴
    누르면(또는 Enter) 글자를 다 보여 주고, 한 번 더 누르면 넘어감. 글자 수에 맞춰 기다렸다가 사라짐 */
 async function talkBubble(t, text, s) {

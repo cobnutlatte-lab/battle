@@ -285,6 +285,8 @@ class Battle {
       this.emit('guard', q, {block:true}); this.say(`${josa(T,'은/는')} 공격으로부터 몸을 지켰다!`); if (d.protect==='king' && mv.contact) this.stage(p, {atk:-1}, foe); if (mv.crash) this.crash(p); return -1;
     }
     if (mv.cat==='x' && m.ability==='prankster' && foe && typesOf(d).includes('dark')) return no();
+    if (foe && (mv.pri||0)>0 && this.positions().some(x => x.s===q.s && this.alive(x) && this.mon(x).ability==='queenlyMajesty')) { const qm = this.positions().find(x => x.s===q.s && this.alive(x) && this.mon(x).ability==='queenlyMajesty'); this.emit('ability', qm, {name:ABILITIES.queenlyMajesty[0]}); this.say(`여왕의위엄 때문에 ${mv.name}${josa(mv.name,'을/를').slice(mv.name.length)} 쓸 수 없다!`); return -1; }
+    if (mv.cat==='x' && foe && d.ability==='magicBounce') { this.emit('ability', q, {name:ABILITIES.magicBounce[0]}); this.say(`${josa(T,'은/는')} 매직미러로 막아 냈다!`); return -1; }
     if (this.terrain==='psychic' && foe && (mv.pri||0)>0 && this.grounded(d)) { this.say(`${josa(T,'은/는')} 사이코필드에 지켜지고 있다!`); return -1; }
     if (mv.cat==='x' && foe && d.ability==='goodAsGold') return no();
     if (mv.sound && d.ability==='soundproof' && !(q.s===p.s && q.k===p.k)) { this.emit('ability', q, {name:ABILITIES.soundproof[0]}); return no(); }   // 방음: 소리 기술을 안 받음
@@ -308,6 +310,7 @@ class Battle {
       let x = Math.min(d.hp, r.dmg); const sash = x>=d.hp && d.hp===d.max && (d.item==='focusSash' || d.ability==='sturdy'); if (sash) x--;   // 옹골참: HP가 가득일 때 한 번에 쓰러지지 않음(띠처럼)
       d.hp -= x; dealt += x; n++; crits += crit; if (foe) { m.dealt += x; if (d.hp<=0) m.kos++; }
       this.emit('hit', q, {hp:d.hp, dmg:x, eff, crit, quick:max>1});
+      if (foe && d.hp<=0 && m.ability==='beastBoost' && m.hp>0) { const k = ['atk','def','spa','spd','spe'].reduce((a,b) => m.stats[b]>m.stats[a]?b:a); this.emit('ability', p, {name:ABILITIES.beastBoost[0]}); this.stage(p, {[k]:1}, false); }
       if (foe && d.hp<=0 && m.ability==='moxie' && m.hp>0) { this.emit('ability', p, {name:ABILITIES.moxie[0]}); this.stage(p, {atk:1}, false); }   // 자기과신: 쓰러뜨리면 공격 +1
       if (sash) { if (d.ability==='sturdy') { this.emit('ability', q, {name:ABILITIES.sturdy[0]}); this.say(`${josa(T,'은/는')} 옹골참으로 버텼다!`); } else this.useItem(q, `${josa(T,'은/는')} 기합의띠로 버텼다!`); }
       if (d.fake) { d.fake = null; this.emit('look', q, {look:{id:d.id,name:d.name,types:d.types,dex:d.dex,g:d.g,shiny:d.shiny,alt:d.alt,busted:d.busted}}); this.say(`${this.label(q)}의 일루전이 풀렸다!`); }
@@ -330,7 +333,7 @@ class Battle {
       if (d.ability==='rattled' && ['dark','ghost','bug'].includes(mv.type)) { this.emit('ability', q, {name:ABILITIES.rattled[0]}); this.stage(q, {spe:1}, false); }
       if (d.item==='weaknessPolicy' && eff>1) { this.useItem(q); this.stage(q, {atk:2,spa:2}, false); }
     }
-    if (mv.contact) {
+    if (mv.contact && m.ability!=='longReach') {
       const st = {static:'par', poisonPoint:'psn'}[d.ability];
       for (let i=0;i<n;i++) if (st && m.hp>0 && this.chance(30) && this.canStatus(m, st)) { this.emit('ability', q, {name:ABILITIES[d.ability][0]}); this.setStatus(p, st, q); }
       for (let i=0;i<n;i++) if (m.ability==='poisonTouch' && d.hp>0 && this.chance(30) && this.canStatus(d, 'psn', m)) { this.emit('ability', p, {name:ABILITIES.poisonTouch[0]}); this.setStatus(q, 'psn', p); }   // 독수: 접촉 공격으로 30% 독

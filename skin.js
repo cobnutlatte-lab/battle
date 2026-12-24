@@ -12,7 +12,7 @@ const PLACES = {
   floaty:['떠다니는 교실',330,170], cinema:['우주로 열린 극장 로비',420,200], train:['노을 지는 통학열차',360,205], temple:['연등 켜진 백악사',360,215], undead:['한밤의 폐허',380,190], fog:['구름 사이 허공',360,220], asadal:['해와 달과 다섯 봉우리',360,180], bamboo:['대나무 숲 저택',360,190],
 };
 /* 캐릭터에 place가 없으면 소속 장소를 씀 */
-const GROUP_PLACE = { 'REVEL HEART':'revel', '이방의 묵시록':'ruin', '까투리사냥':'plane', '비밀 내레이터 클럽':'floaty', '살아있는 시체들의 밤':'undead', '아사달의 계승자들':'asadal', '통학열차':'train', '백악사':'temple' };
+const GROUP_PLACE = { 'REVEL HEART':'revel', '이방의 묵시록':'ruin', '까투리사냥':'plane', '비밀 내레이터 클럽':'floaty', '살아있는 시체들의 밤':'undead', '아사달의 계승자들':'asadal', '통학열차':'train', '백악사':'temple', '흉터':'bamboo' };
 const placeOf = t => PLACES[t.place] ? t.place : GROUP_PLACE[t.group] || 'city';
 
 const SK = (() => {
