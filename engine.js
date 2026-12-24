@@ -475,6 +475,9 @@ const AI = {
         if (t.s!==p.s && mv.sec && mv.sec.ch===100 && pc<1 && dmg) v += (mv.sec.status ? (b.canStatus(d,mv.sec.status,m)?.3:0) : .1)*S.status;
       }
       v *= S.hit;
+      if (mv.sucker && q && q.s!==p.s && !b.sim) { const d = b.mon(q), dS = STYLES['균형']; let best = null, bv = -1e9;   // 기습: 상대가 공격할 때만 성공. 상대 쪽 최선 수가 변화·방어면 거의 실패로 봄
+        d.moves.forEach(x => { if (b.blocked(d,x)) return; const om = MOVES[x.id], ts = b.targets(q, om); for (const t of ts.length ? ts : [null]) { const w = om.sucker ? 0 : this.score(b, q, om, t, dS); if (w>bv) { bv = w; best = om; } } });
+        if (best && best.cat==='x') v *= .2; else if (d.moves.some(x => MOVES[x.id].protect) && !d.protectN) v *= .75; }
       if (m.ability==='protean') v += .02;
       if (b.priority(m,mv)>0 && v>=1.5) v += .3;
       if (mv.pow>=110) v += S.show*(v>0);
@@ -499,6 +502,23 @@ const AI = {
     if (mv.boost) { const s = Object.keys(mv.boost)[0]; return m.stages[s]<2 && hp>.7 ? (s==='def' ? .3 : mv.boost.spe===2 ? .7 : .5)*S.boost : -1; }
     return 0;
   },
+  /* 쓰면 확실히 아무 일도 안 일어나는 수인지(2026-12 점검에서 추가).
+     공격: 맞힐 상대 모두에게 피해 0(무효 타입·흡수 특성·부유), 방음에 막힘, 선공기가 사이코필드·여왕의위엄에 막힘
+     변화: 상대에게 쓰는데 매직미러·황금몸, 짓궂은마음+악타입, 방음에 막힘. 같은 편만 맞는 공격은 따로 점수(score)에서 깎음 */
+  blockedOn(b, p, mv, t) {
+    const d = b.mon(t); if (mv.sound && d.ability==='soundproof') return true;
+    if ((mv.pri||0)>0 && t.s!==p.s && ((b.terrain==='psychic' && b.grounded(d)) || b.positions().some(x => x.s===t.s && b.alive(x) && b.mon(x).ability==='queenlyMajesty'))) return true;
+    return false;
+  },
+  useless(b, p, mv, q) {
+    const m = b.mon(p);
+    if (mv.cat!=='x') { const ts = b.hitList(p, mv, q).filter(t => t.s!==p.s); return ts.length>0 && ts.every(t => this.blockedOn(b,p,mv,t) || b.damage(p, t, mv, .92, false).dmg<=0); }
+    if (mv.pivot && mv.self && !b.bench(p).length) return true;
+    if (q && q.s!==p.s) { const d = b.mon(q); if (d.ability==='magicBounce' || d.ability==='goodAsGold' || (mv.sound && d.ability==='soundproof')) return true; if (m.ability==='prankster' && typesOf(d).includes('dark')) return true; }
+    return false;
+  },
+  /* 헛손질(useless)이나 점수가 '안 됨'(-0.5 이하)인 수를 뺌. 다 빠지면 원래 목록을 그대로 씀(발버둥 대신 뭐라도 하게) */
+  sane(b, p, o) { const m = b.mon(p), ok = o.filter(x => x.type!=='move' || x.i<0 || (x.v>-.45 && !this.useless(b, p, MOVES[m.moves[x.i].id], x.target))); return ok.length ? ok : o.slice(); },   // 새 배열로 돌려줌(부르는 쪽이 원래 배열을 비우고 다시 채우므로)
   act(b, p, ally) {
     const m = b.mon(p), S = this.style(b,p), opts = [];
     m.moves.forEach((x,i) => {
@@ -506,6 +526,9 @@ const AI = {
       for (const q of ts.length ? ts : [null]) opts.push({p, type:'move', i, target:q, v:this.score(b,p,mv,q,S,ally)+b.rng()*S.whim});
     });
     if (!opts.length) return {p, type:'move', i:-1, target:b.foes(p)[0]};
+    { const ok = this.sane(b, p, opts); opts.length = 0; opts.push(...ok); }
+    /* 쓸 수 있는 기술이 전부 헛수(무효·실패)면 기술 대신 교체함. 예: 구애스카프로 섀도볼에 묶였는데 상대가 노말 타입 */
+    if (b.bench(p).length && opts.every(o => o.v<=-.45 || this.useless(b, p, MOVES[m.moves[o.i].id], o.target))) return {p, type:'switch', idx:this.pick(b,p)};
     /* 포켓로그 '똑똑함' AI에서 가져온 규칙: 상대를 이번에 쓰러뜨릴 수 있는 공격이 있으면 그 기술들 중에서만 고름.
        (포켓로그는 성격 없이 이 규칙 + 효과 점수로 고르고, 우리는 그 뒤를 성격 가중치로 고름) */
     const ko = opts.filter(o => { const mv = MOVES[m.moves[o.i].id]; if (mv.cat==='x' || !o.target || o.target.s===p.s) return false; const d = b.mon(o.target); return b.damage(p, o.target, mv, .92, false).dmg*(mv.aiMul||1) >= d.hp && (mv.acc||100) >= 85; });
@@ -529,7 +552,7 @@ const AI = {
      - 판 평가(value): 살아 있는 포켓몬 수·남은 HP·상태이상·능력 변화·순풍. 승패가 나면 크게
      - 응수들 중 최악과 평균을 섞어(최악 .55) 위험한 수를 피함. 명중률은 '빗나간 판'(행동 없음)과 섞어 반영
      - 기존 성격 점수(v)를 조금 더해 캐릭터 성격 차이를 남김. 시뮬레이션 안에서는 이 판단을 다시 하지 않음(b.sim) */
-  deep: true, knob: {worst:.65, style:.12, swap:.08},
+  deep: true, knob: {worst:.65, style:.12, swap:.08, threat:.35},
   clone(b) {
     const c = Object.create(Battle.prototype);
     for (const k of Object.keys(b)) { const v = b[k];
@@ -549,6 +572,13 @@ const AI = {
         v += g*x; });
       if (c.wind[side]) v += g*.07*c.wind[side];
       v += g*.04*((c.screen[side].p||0)+(c.screen[side].s||0)); }
+    /* 다음 턴 위협(2026-12 상향): 판이 끝난 뒤 마주 선 포켓몬끼리 '누가 먼저 움직여서 누구를 쓰러뜨릴 수 있나'를 봄.
+       한 턴만 내다봐도 그다음 턴에 맞아 쓰러질 자리로 들어가는 수를 피하게 됨(실전에서 말하는 속도 싸움·확정 1타 계산) */
+    const W = c.double ? 0 : this.knob.threat||0;   // 2대2에서는 효과가 뚜렷하지 않아(시험 대국에서 차이 없음) 1대1에만 씀
+    if (W) for (const a of c.positions()) { if (!c.alive(a)) continue; const am = c.mon(a);
+      for (const d of c.foes(a)) { if (!c.alive(d)) continue; const dm = c.mon(d);
+        const ko = am.moves.some(x => { const mv = MOVES[x.id]; if (mv.cat==='x' || c.blocked(am,x)) return false; const first = c.priority(am,mv)>0 || c.speed(a)>c.speed(d); return first && c.damage(a, d, mv, .92, false).dmg*(mv.aiMul||1) >= dm.hp; });
+        if (ko) v += (a.s===s ? 1 : -1)*W/(c.double ? 2 : 1); } }
     return v;
   },
   play(b, acts) {   // 한 턴 굴리기. 유턴 등으로 도중 교체가 필요하면 상성으로 골라 이어 감
@@ -557,6 +587,7 @@ const AI = {
   replies(b, q, n) {   // 상대 자리 q가 할 만한 행동 n개 + 교체 1개(균형 성격 기준)
     const m = b.mon(q), S = STYLES['균형'], o = [];
     m.moves.forEach((x,i) => { if (b.blocked(m,x)) return; const mv = MOVES[x.id], ts = b.targets(q, mv); for (const t of ts.length ? ts : [null]) o.push({p:q, type:'move', i, target:t, v:this.score(b,q,mv,t,S)}); });
+    { const ok = this.sane(b, q, o); o.length = 0; o.push(...ok); }
     o.sort((x,y) => y.v-x.v); const r = o.slice(0, n);
     /* 상위 선수들 원칙: 상대가 방어를 쓸 수 있으면(직전에 안 썼으면) 방어도 응수로 봄 → 방어 칠 자리에 큰 기술을 꽂지 않고, 다른 쪽을 치거나 준비함 */
     const pr = o.find(x => MOVES[m.moves[x.i].id].protect); if (pr && !m.protectN && !r.includes(pr)) r.push(pr);
@@ -592,7 +623,7 @@ const AI = {
   quick(b, p) {   // 같은 편 자리의 대략적인 행동(성격 점수 1등). 내다보기 안에서 쓰는 가벼운 판단
     const m = b.mon(p), S = this.style(b,p), o = [];
     m.moves.forEach((x,i) => { if (b.blocked(m,x)) return; const mv = MOVES[x.id], ts = b.targets(p, mv); for (const t of ts.length ? ts : [null]) o.push({p, type:'move', i, target:t, v:this.score(b,p,mv,t,S)}); });
-    o.sort((x,y) => y.v-x.v); if (!o.length) return {p, type:'move', i:-1, target:b.foes(p)[0]}; const {v, ...a} = o[0]; return a;
+    if (!o.length) return {p, type:'move', i:-1, target:b.foes(p)[0]}; const ok = this.sane(b, p, o); ok.sort((x,y) => y.v-x.v); const {v, ...a} = ok[0]; return a;
   },
   /* 상성 판단. 깊은 판단을 켜면 실제 피해 계산으로 봄: 내가 상대에게 줄 수 있는 최대 피해(비율) − 상대가 나에게 줄 최대 피해, 빠른 쪽에 가산.
      예전 방식(타입 상성만)은 matchupType에 남김 */
