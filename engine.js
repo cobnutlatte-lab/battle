@@ -66,6 +66,8 @@ class Battle {
     for (const s of [1,0]) this.sides[s].forEach((_,k) => this.sendOut({s,k}, this.human({s,k}) || this.fixedLead ? 0 : AI.lead(this,{s,k})));   // AI 자리는 상대 엔트리·성격을 보고 선봉을 고름
     /* 필드 비: perk 'rainField'인 트레이너(SUNSET·MORNING)가 있으면 처음부터 비가 그치지 않음(rain=Infinity). 가뭄으로도 못 걷음 */
     /* 사이코필드(perk 'psychicField', 히든 이도현): 땅에 있는 포켓몬의 에스퍼 기술 1.3배, 땅에 있는 포켓몬은 상대의 선공 기술을 받지 않음. 계속 이어짐 */
+    /* 그래스필드(perk 'grassyField', 흉터 남매): 땅에 있는 포켓몬의 풀 기술 1.3배, 턴 끝에 땅에 있는 포켓몬 모두 HP 1/16 회복, 지진은 절반. 계속 이어짐 */
+    if (this.positions().some(p => this.slot(p).trainer.perk==='grassyField')) { this.terrain = 'grassy'; this.emit('weather', null, {terrain:'grassy'}); this.say('개나리 정원에 그래스필드가 펼쳐져 있다!'); }
     if (this.positions().some(p => this.slot(p).trainer.perk==='psychicField')) { this.terrain = 'psychic'; this.emit('weather', null, {terrain:'psychic'}); this.say('극장에 사이코필드가 펼쳐져 있다!'); }
     if (this.positions().some(p => this.slot(p).trainer.perk==='rainField')) { this.rain = Infinity; this.rainLock = true; this.emit('weather', null, {rain:true}); this.say('폐허에 그치지 않는 비가 내리고 있다…'); }
     this.entryAbilities(this.positions());
@@ -160,6 +162,8 @@ class Battle {
     if (this.rain) x *= mv.type==='water' ? 1.5 : mv.type==='fire' ? .5 : 1;
     if (this.sun) x *= mv.type==='fire' ? 1.5 : mv.type==='water' ? .5 : 1;
     if (this.terrain==='psychic' && mv.type==='psychic' && this.grounded(a)) x *= 1.3;
+    if (this.terrain==='grassy' && mv.type==='grass' && this.grounded(a)) x *= 1.3;
+    if (this.terrain==='grassy' && (mv0===MOVES.earthquake || mv0.name==='지진') && this.grounded(d)) x *= .5;
     if (crit) x *= a.ability==='sniper' ? 2.25 : 1.5;
     x = x*roll;
     if (a.ability==='protean' || typesOf(a).includes(mv.type)) x *= a.ability==='adaptability' ? 2 : 1.5;
@@ -409,6 +413,7 @@ class Battle {
     [0,1].forEach(s => { if (this.wind[s] && --this.wind[s]===0) this.say(`${s?'상대':'우리'} 편의 순풍이 멎었다.`);
       for (const k of ['p','s']) if (this.screen[s][k] && --this.screen[s][k]===0) this.say(`${s?'상대':'우리'} 편의 ${k==='p'?'리플렉터가':'빛의장막이'} 사라졌다.`); });
     if (this.rain && --this.rain===0) { this.emit('weather', null, {rain:false}); this.say('비가 그쳤다.'); }
+    if (this.terrain==='grassy') for (const p of this.positions()) { if (!this.alive(p)) continue; const m = this.mon(p); if (m.hp<m.max && this.grounded(m)) { this.heal(p, Math.max(1, Math.floor(m.max/16))); this.say(`${josa(this.label(p),'은/는')} 그래스필드로 체력이 회복되었다!`); } }
     if (this.sun && --this.sun===0) { this.emit('weather', null, {sun:false}); this.say('햇살이 원래대로 돌아왔다.'); }
     /* 약사(이삭의 2대2 특기): 이삭이 있는 편은 턴이 끝날 때 나와 있는 포켓몬이 모두 HP를 조금(MEDIC) 회복하고, 가끔 상태 이상이 나음 */
     if (this.double) [0,1].forEach(s => { if (!this.sides[s].some(sl => sl.trainer.perk==='medic' && sl.party.some(m => m.hp>0))) return; let said = false;

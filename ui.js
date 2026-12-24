@@ -330,7 +330,7 @@ function pick(m, keep) {
   };
   /* 히든 보스를 상대로 넣어 봄. 2대2: 같은 소속 secret 둘(solo 아닌 것), 1대1: solo 보스 하나(내 캐릭터와 같은 사람이면 안 나옴). 넣었으면 true */
   const secretFoe = m => {
-    if (m===2) { const hide = TRAINERS.filter(t => t.secret && !t.solo), pair = hide.filter(t => t.group===(hide[0]||{}).group).map(t => t.id);
+    if (m===2) { const hide = TRAINERS.filter(t => t.secret && !t.solo), gs = [...new Set(hide.map(t => t.group))].filter(g => hide.filter(t => t.group===g).length>=2 && hide.filter(t => t.group===g).map(t => t.id).sort().join()!==lastFoes), gp = gs[Math.floor(Math.random()*gs.length)], pair = hide.filter(t => t.group===gp).map(t => t.id);
       if (pair.length>=2 && Math.random()<CONFIG.secretRate) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); return true; } return false; }
     const me = TRAINERS.find(t => t.id===slots[0])||{}, solo = TRAINERS.filter(t => t.secret && t.solo && t.name!==me.name && t.id!==lastFoes);
     if (solo.length && Math.random()<(CONFIG.soloRate||0)) { slots[half] = solo[Math.floor(Math.random()*solo.length)].id; lastFoes = slots[half]; return true; } return false;
@@ -504,7 +504,7 @@ async function play(events) {
       case 'look': q.dex = e.look.dex; q.mon.replaceChildren(sprite(e.look, !e.p.s, q.size)); q.info.querySelector('b').textContent = e.look.name; tag(q); SFX.tag(); burst(q,'#4f4038',12); await anim(body(q), [{transform:'scale(1.2)',filter:'brightness(2)'},{transform:'none',filter:'none'}], {duration:300}); break;
       case 'form': if (q && q.mon.firstChild) { q.mon.replaceChildren(sprite(e.look, !e.p.s, q.size)); burst(q,'#fff4c0',8); await anim(body(q), [{filter:'brightness(2.2)'},{filter:'none'}], {duration:260}); } break;
       case 'item': pop(q, e.name, '#24733b'); SFX.tag(); await pause(480); break;
-      case 'weather': if ('rain' in e) $('#rain').hidden = !e.rain; if ('terrain' in e) $('#terra').hidden = !e.terrain; if (e.rain || e.terrain) SFX.shot(); await pause(250); break;
+      case 'weather': if ('rain' in e) $('#rain').hidden = !e.rain; if ('terrain' in e) { $('#terra').hidden = !e.terrain; $('#terra').dataset.t = e.terrain||''; } if (e.rain || e.terrain) SFX.shot(); await pause(250); break;
       case 'recall': { const s = say(e.text); await pause(180); await anim(body(q), [{transform:'none'},{transform:'scale(1.15,.8)',offset:.35},{transform:'translateY(-30%) scale(.05)'}], {duration:240,easing:'ease-in',fill:'forwards'}); gone(q); await s; break; }
       case 'attack': await attack(e, q); break;
       case 'hit': await hit(e, q); break;
@@ -577,7 +577,7 @@ function detail(p, i, back, choose) {
 }
 /* 전장 정보: 누가 어떤 상태인지 */
 function field(back) {
-  redraw = () => field(back); cancel = esc(back); bar(B.terrain==='psychic' ? '사이코필드가 펼쳐져 있어요 (땅에 있는 포켓몬의 에스퍼 기술 강화, 선공 기술을 막음)' : B.rain===Infinity ? '그치지 않는 비가 내리고 있어요 (물 강화, 불꽃 약화)' : B.rain ? `비가 내리고 있어요. 앞으로 ${B.rain}턴 (물 강화, 불꽃 약화)` : '지금 전장에 있는 포켓몬이에요.', true);
+  redraw = () => field(back); cancel = esc(back); bar(B.terrain==='grassy' ? '그래스필드가 펼쳐져 있어요 (땅에 있는 포켓몬의 풀 기술 강화, 턴마다 조금 회복, 지진 약화)' : B.terrain==='psychic' ? '사이코필드가 펼쳐져 있어요 (땅에 있는 포켓몬의 에스퍼 기술 강화, 선공 기술을 막음)' : B.rain===Infinity ? '그치지 않는 비가 내리고 있어요 (물 강화, 불꽃 약화)' : B.rain ? `비가 내리고 있어요. 앞으로 ${B.rain}턴 (물 강화, 불꽃 약화)` : '지금 전장에 있는 포켓몬이에요.', true);
   const s = sheet(B.positions().filter(q => B.alive(q)).map(q => { const m = B.mon(q), fx = Object.entries(m.stages).filter(x => x[1]).map(([k,n]) => `${NM[k]} ${n>0?'+':''}${n}`); if (m.status) fx.push(STATUS[m.status][0]); if (m.taunt) fx.push('도발'); if (m.chop) fx.push('소리 기술 봉인'); if (m.fire) fx.push('불꽃 강화'); if (m.conf) fx.push('혼란'); for (const [k,n] of [['p','리플렉터'],['s','빛의장막']]) if (B.screen[q.s][k]) fx.push(`${n} ${B.screen[q.s][k]}턴`); if (B.wind[q.s]) fx.push(`순풍 ${B.wind[q.s]}턴`);
     return `<div class="fd"><b>${q.s?'상대 ':q.k?'파트너 ':''}${B.shown(q).name}</b> Lv.${m.level} ${types(q.s && m.fake ? m.fake : m)}<span>${fx.join(' · ')||'변화 없음'}</span></div>`; }).join(''), wide?500:360); s.tabIndex = 0;
 }
