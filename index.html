@@ -96,7 +96,7 @@ button:focus{outline:none}button[aria-disabled=true]{cursor:not-allowed}
 @keyframes bl{50%{opacity:0}}
 .sheet{position:absolute;left:50%;transform:translateX(-50%);background:var(--nv);color:var(--pp);box-shadow:5px 5px 0 var(--lm);padding:9px;display:grid;gap:5px;overflow-y:auto;z-index:6}
 .sheet.c2{grid-template-columns:1fr 1fr}
-.row{display:grid;grid-template-columns:14px 74px 1fr auto;gap:8px;align-items:center;min-height:36px}
+.row.out{opacity:.5}.row.out .bar{visibility:hidden}.row{display:grid;grid-template-columns:14px 74px 1fr auto;gap:8px;align-items:center;min-height:36px}
 .opt{display:flex;gap:4px}.opt .bt{flex:1;min-height:36px;text-align:center;padding:2px}
 #log{overflow-y:auto;height:110px;padding:2px 6px;line-height:18px;user-select:text;-webkit-user-select:text;scrollbar-color:var(--lm) transparent}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two .bt{min-height:40px;text-align:center;font-weight:700}
