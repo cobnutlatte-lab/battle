@@ -233,7 +233,7 @@ function pick(m, keep) {
       if (tc) { const s = names[at], fs = 14, sw = SK.width(s,{f:'b',fs})+16, sx = X0+SW+9, sy = y+33*kf, sh = fs+11, box = (a,b,w2,h2,t) => { SK.poly(R(a,b,w2,t),tc); SK.poly(R(a,b+h2-t,w2,t),tc); SK.poly(R(a,b,t,h2),tc); SK.poly(R(a+w2-t,b,t,h2),tc); }; const sd2 = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,3), ang = -(5 + sd2%7)*Math.PI/180, cx = sx+sw/2, cy = sy+sh/2; const k = inkK(t.id, at, b); g.save(); g.translate(cx,cy); g.rotate(ang); g.scale(k.s,k.s); g.translate(-cx,-cy); g.globalAlpha = .82*k.a; box(sx,sy,sw,sh,2); box(sx+3,sy+3,sw-6,sh-6,1); SK.text(s, sx+sw/2, sy+4, tc, {a:.5, f:'b', fs}); g.restore(); }   // 설명 칸 위에 찍은 도장. 속이 비어 설명이 비침. 기울기는 id로 고정(5~11도)
       }, grp, (box.dataset.t||pool[0].id)===t.id);
   }); if (!grp.cur) { grp.cur = box.firstChild; box.firstChild.paint(); } info(TRAINERS.find(t => t.id===grp.cur.dataset.id));
-  for (const [id,s0] of [['back','뒤로'],['rand','상대 무작위'],['go','승부 시작']]) { const b = $('#'+id), lab = () => id==='rand' ? randLabel() : s0, s = s0, w = id==='back'?64:wide?Math.min(130,W*.215):W*.42, h = id==='back'?26:wide?34:42; b.innerHTML = `<span>${s}</span>`; b.style.width = w+'px'; b.style.height = h+'px'; const g = {}; skin(b,w,h,(x,y,w,h,q,o) => { const go = id==='go'&&!o; if (go) { SK.poly(SK.move(SK.par(x,y,w,h),4,4),INK.nv); SK.poly(SK.par(x,y,w,h),q?INK.lm:INK.rd); } else SK.B.plate(x,y,w,h,q&&!o,o); SK.text(lab(),x+w/2+h*.14,y+h/2-6,go?INK.nv:q&&!o?INK.lm:o?INK.offt:INK.nv,{a:.5,kx:.2}); },g); b.onpointerleave = b.onblur = () => { g.cur = null; b.paint(); }; } };
+  for (const [id,s0] of [['back','뒤로'],['all','완전 무작위'],['rand','상대 무작위'],['go','승부 시작']]) { const b = $('#'+id), lab = () => id==='rand' ? randLabel() : s0, s = s0, w = id==='back'?64:wide?Math.min(122,W*.2):W*.29, h = id==='back'?26:wide?34:42; b.innerHTML = `<span>${s}</span>`; b.style.width = w+'px'; b.style.height = h+'px'; const g = {}; skin(b,w,h,(x,y,w,h,q,o) => { const go = id==='go'&&!o; if (go) { SK.poly(SK.move(SK.par(x,y,w,h),4,4),INK.nv); SK.poly(SK.par(x,y,w,h),q?INK.lm:INK.rd); } else SK.B.plate(x,y,w,h,q&&!o,o); SK.text(lab(),x+w/2+h*.14,y+h/2-6,go?INK.nv:q&&!o?INK.lm:o?INK.offt:INK.nv,{a:.5,kx:.2}); },g); b.onpointerleave = b.onblur = () => { g.cur = null; b.paint(); }; } };
   const draw = () => {
     for (const b of box.children) { const i = slots.indexOf(b.dataset.id); b.dataset.s = i<0?'':i<half?'us':'foe'; b.setAttribute('aria-pressed',i>=0); b.querySelector('.tag').textContent = i<0?'':names[i]; b.paint(); }
     // 안내 문구는 넓은 화면에서 탭과 겹치지 않게 짧게 씀
@@ -259,6 +259,17 @@ function pick(m, keep) {
     if (m===2 && !one && pair.length>=2 && Math.random()<CONFIG.secretRate) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); }
     else foePick(left, slots, half);
     rolling = false; SFX.pick(); if (!$('#select').hidden) draw();
+  };
+  /* 완전 무작위: 나(와 파트너)부터 상대까지 전부 다시 뽑음. 상대 쪽은 '상대 무작위'와 같은 규칙(같은 소속 우선, 비밀 짝 확률 포함) */
+  $('#all').onclick = async () => {
+    if (rolling) return SFX.no();
+    rolling = true; slots.fill(null); draw(); const ids = pool.map(t => t.id), cards = [...box.children];
+    await roll(cards);
+    for (let k=0;k<half;k++) { const left = ids.filter(i => !slots.includes(i)); slots[k] = left[Math.floor(Math.random()*left.length)]; }
+    const left = ids.filter(i => !slots.includes(i)), hide = TRAINERS.filter(t => t.secret), pair = hide.filter(t => t.group===(hide[0]||{}).group).map(t => t.id);
+    if (m===2 && pair.length>=2 && Math.random()<CONFIG.secretRate) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); }
+    else foePick(left, slots, half);
+    rolling = false; SFX.pick(); if (!$('#select').hidden) { draw(); const me = [...box.children].find(b => b.dataset.id===slots[0]); if (me) { const o = grp.cur; grp.cur = me; o && o.paint(); me.paint(); grp.on(me); me.scrollIntoView({block:'nearest'}); } }
   };
   $('#go').onclick = () => { if (wiping || rolling || slots.includes(null)) return SFX.no(); SFX.ok(); cancel = null; repaint = null; lastPick = [slots.slice(0,half), slots.slice(half)]; wipe(() => run(lastPick)); };
   repaint = () => { build(); draw(); }; repaint(); focusFirst(box);
