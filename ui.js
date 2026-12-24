@@ -626,6 +626,7 @@ function dealAliases(sides) {
 /* 히든 보스 등장 연출: 음악이 끊기고(공통) → 보스별 장면 → 실루엣과 별명·이름 공개 → 평소 VS로 넘어감.
    처음 만날 때만 길게 하고 두 번째부터는 짧게 줄임. 화면을 누르면 바로 끝남. 흔들림 설정과 동작 줄이기를 따름.
    장면은 BOSS_FX[트레이너 id]에 둠. 없는 보스는 공통 순서만 거침(지금은 voyager만 있음) */
+const JAMO = ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅎ','ㅏ','ㅓ','ㅗ','ㅜ','ㅣ'];   // 자물쇠 다이얼 글자
 const BOSS_FACE = {voyager:'lunala', sunset:'greninja', morning:'primarina', ivyH:'gholdengo'};   // 실루엣으로 쓸 포켓몬. 없으면 파티 마지막(에이스) 포켓몬
 const BOSS_FX = {
   voyager: async (o, go, long) => {   // 극장: 화면 비율이 좁아지고 필름 카운트다운
@@ -638,19 +639,22 @@ const BOSS_FX = {
     void o.offsetWidth; o.classList.add('flood'); await go(long ? 1800 : 550); o.classList.add('under'); await go(long ? 300 : 80);
   },
   /* 히든 이비(창고지기): 어둠 속 번호 자물쇠의 다이얼 넷이 하나씩 맞춰지고 '철컥' 열린 뒤, 창고 셔터가 올라감 */
-  ivyH: async (o, go, long) => {
-    o.dataset.fx = 'vault'; const lk = o.querySelector('.lock'), ds = [...lk.querySelectorAll('.dial i')]; void o.offsetWidth; o.classList.add('lockin');
-    if (long) { await go(350); for (const [k,d] of ds.entries()) { d.style.transform = `translateY(${-(10+[3,1,4,7][k])*1.1}em)`; for (let t=0;t<4;t++) setTimeout(SFX.tick, t*70); await go(420); SFX.ok(); } }
-    else for (const [k,d] of ds.entries()) d.style.transform = `translateY(${-(10+[3,1,4,7][k])*1.1}em)`;
+  ivyH: async (o, go, long) => {   // 다이얼은 자모가 돌다가 'ㅇㅣㅂㅣ'(이비)에 맞춰짐 — 창고지기 이름이 곧 비밀번호
+    o.dataset.fx = 'vault'; const lk = o.querySelector('.lock'), ds = [...lk.querySelectorAll('.dial i')], at = k => JAMO.length+JAMO.indexOf('ㅇㅣㅂㅣ'[k]), mv = (d,k) => d.style.transform = `translateY(${-at(k)*1.1}em)`; void o.offsetWidth; o.classList.add('lockin');
+    if (long) { await go(350); for (const [k,d] of ds.entries()) { mv(d,k); for (let t=0;t<4;t++) setTimeout(SFX.tick, t*70); await go(420); SFX.ok(); } }
+    else ds.forEach(mv);
     await go(long ? 250 : 80); SFX.clunk(); o.classList.add('open'); await go(long ? 550 : 150);
     SFX.shutter(); o.classList.add('lift'); await go(long ? 1000 : 350);
   },
   /* 오수환·오유영(우리집): 문 두드리는 소리 세 번 → 빛바랜 사진처럼 멈춘 정원 → 가운데 틈이 갈라지며 선명한 우리집이 드러남 */
+  /* 오수환·오유영(우리집): 문 두드리는 소리 세 번 → 어둠 속 작은 조명 아래 인형의 집이 놓여 있음 → 오르골 소리와 함께 앞판이 경첩처럼 열리고
+     1층 거실(따뜻한 불빛)과 계단 없는 2층(작은 방문이 여럿)이 드러남 → 1층 거실 쪽으로 다가가며 두 사람이 나타남.
+     우리집 게임의 '아이가 보는 집 = 미니어처 인형의 집'과 이어지게 함 */
   suhwan: async (o, go, long) => {
-    o.dataset.fx = 'knock'; void o.offsetWidth;
-    if (long) for (let i=0;i<3;i++) { SFX.knock(); if (opt.shake && !still) anim(o,[[0,0],[2,1],[-1,0],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:120}); await go(i<2 ? 380 : 700); }
-    else { SFX.knock(); await go(200); }
-    o.classList.add('photo'); await go(long ? 900 : 200); SFX.crack(); o.classList.add('split'); await go(long ? 1300 : 450);
+    o.dataset.fx = 'doll'; void o.offsetWidth;
+    if (long) for (let i=0;i<3;i++) { SFX.knock(); if (opt.shake && !still) anim(o,[[0,0],[2,1],[-1,0],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:120}); await go(i<2 ? 380 : 600); }
+    else { SFX.knock(); await go(150); }
+    o.classList.add('dollin'); await go(long ? 900 : 250); SFX.musicbox(); o.classList.add('dollopen'); await go(long ? 1500 : 450); o.classList.add('dollzoom'); await go(long ? 700 : 250);
   },
 };
 BOSS_FX.morning = BOSS_FX.sunset; BOSS_FX.yuyoung = BOSS_FX.suhwan;
@@ -664,7 +668,7 @@ async function bossIntro() {
   const id = runId, long = foes.some(t => !REC.met[t.id]), faces = B.sides[1].filter(sl => sl.trainer.secret).map(sl => sl.party.find(m => m.id===BOSS_FACE[sl.trainer.id]) || sl.party[sl.party.length-1]), o = el('div','boss');
   let done = false, wake = null; const end = () => { done = true; if (wake) wake(); };
   const go = ms => done ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
-  o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><i class="water"></i><i class="rainfx"></i><i class="photo"></i><i class="gap"></i><div class="lock"><i class="shk"></i><span class="dials">${[0,1,2,3].map(() => `<span class="dial"><i>${[...Array(21)].map((_,n) => n%10).join('<br>')}</i></span>`).join('')}</span></div><i class="shutter"></i><div class="who"><span class="faces">${faces.map(m => `<img src="assets/sprites/front/${m.dex}.png" alt="">`).join('')}</span><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
+  o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><i class="water"></i><i class="rainfx"></i><div class="doll"><div class="in"><i class="up">${'<b></b>'.repeat(4)}</i><i class="down"></i></div><i class="front"><b></b><b></b><b></b><b></b><b class="door"></b></i><i class="roof"></i></div><div class="lock"><i class="shk"></i><span class="dials">${[0,1,2,3].map(() => `<span class="dial"><i>${[...JAMO,...JAMO,...JAMO].join('<br>')}</i></span>`).join('')}</span></div><i class="shutter"></i><div class="who"><span class="faces">${faces.map(m => `<img src="assets/sprites/front/${m.dex}.png" alt="">`).join('')}</span><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
   o.addEventListener('pointerdown', end); $('#battle').append(o); if (still) o.classList.add('still');
   BGM.stop(); SFX.halt(); o.classList.add('cut'); if (opt.shake && !still) anim($('#battle'),[[0,0],[3,-2],[-2,1],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:140});
   await go(long ? 520 : 160);
