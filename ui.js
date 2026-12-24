@@ -620,32 +620,37 @@ function dealAliases(sides) {
 /* 히든 보스 등장 연출: 음악이 끊기고(공통) → 보스별 장면 → 실루엣과 별명·이름 공개 → 평소 VS로 넘어감.
    처음 만날 때만 길게 하고 두 번째부터는 짧게 줄임. 화면을 누르면 바로 끝남. 흔들림 설정과 동작 줄이기를 따름.
    장면은 BOSS_FX[트레이너 id]에 둠. 없는 보스는 공통 순서만 거침(지금은 voyager만 있음) */
-const BOSS_FACE = {voyager:'lunala'};   // 실루엣으로 쓸 포켓몬. 없으면 파티 마지막(에이스) 포켓몬
+const BOSS_FACE = {voyager:'lunala', sunset:'greninja', morning:'primarina'};   // 실루엣으로 쓸 포켓몬. 없으면 파티 마지막(에이스) 포켓몬
 const BOSS_FX = {
   voyager: async (o, go, long) => {   // 극장: 화면 비율이 좁아지고 필름 카운트다운
     o.dataset.fx = 'cinema'; SFX.reel(); o.classList.add('bars'); await go(450);
     if (long) for (const n of [3,2,1]) { o.querySelector('.cd').dataset.n = n; o.querySelector('.cd').classList.remove('run'); void o.offsetWidth; o.querySelector('.cd').classList.add('run'); SFX.beep(); await go(620); }
     o.querySelector('.cd').hidden = true; SFX.tick();
   },
+  sunset: async (o, go, long) => {   // 인어의 폐허: 아래에서 물이 차올라 화면을 덮고, 그치지 않는 비로 이어짐(morning도 같은 장면)
+    o.dataset.fx = 'sea'; o.style.setProperty('--fill', long ? '1.7s' : '.5s'); SFX.gush(); if (long) for (let i=0;i<6;i++) setTimeout(SFX.bub, 250+i*230);
+    void o.offsetWidth; o.classList.add('flood'); await go(long ? 1800 : 550); o.classList.add('under'); await go(long ? 300 : 80);
+  },
 };
+BOSS_FX.morning = BOSS_FX.sunset;
 async function bossIntro() {
   const foes = B.sides[1].map(s => s.trainer).filter(t => t.secret); if (!foes.length) return;
-  const id = runId, long = foes.some(t => !REC.met[t.id]), party = B.sides[1][0].party, lead = party.find(m => m.id===BOSS_FACE[foes[0].id]) || party[party.length-1], o = el('div','boss');
+  const id = runId, long = foes.some(t => !REC.met[t.id]), faces = B.sides[1].filter(sl => sl.trainer.secret).map(sl => sl.party.find(m => m.id===BOSS_FACE[sl.trainer.id]) || sl.party[sl.party.length-1]), o = el('div','boss');
   let done = false, wake = null; const end = () => { done = true; if (wake) wake(); };
   const go = ms => done ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
-  o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><div class="who"><img src="assets/sprites/front/${lead.dex}.png" alt=""><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
+  o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><i class="water"></i><i class="rainfx"></i><div class="who"><span class="faces">${faces.map(m => `<img src="assets/sprites/front/${m.dex}.png" alt="">`).join('')}</span><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
   o.addEventListener('pointerdown', end); $('#battle').append(o); if (still) o.classList.add('still');
   BGM.stop(); SFX.halt(); o.classList.add('cut'); if (opt.shake && !still) anim($('#battle'),[[0,0],[3,-2],[-2,1],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:140});
   await go(long ? 520 : 160);
-  for (const t of foes) if (BOSS_FX[t.id] && !done) await BOSS_FX[t.id](o, go, long);
+  const fx = foes.map(t => BOSS_FX[t.id]).find(Boolean); if (fx && !done) await fx(o, go, long);
   const al = o.querySelector('.al'), nm = o.querySelector('.nm'), sub = o.querySelector('.sub'), names = foes.map(t => t.name).join(' · '), alias = foes.map(t => t.alias).filter(Boolean).join(' · ');
   o.classList.add('show'); SFX.thud(); await go(long ? 500 : 150);
   const type = async (p, txt, ms) => { if (!long || done) { p.textContent = txt; return; } for (let i=1; i<=txt.length && !done; i++) { p.textContent = txt.slice(0,i); if (txt[i-1]!==' ') SFX.tick(); await go(ms); } p.textContent = txt; };
   await type(al, alias, 70); await go(long ? 260 : 60);
   if (long) { nm.textContent = '???'; await go(520); nm.classList.add('flip'); }
-  nm.textContent = names; o.classList.add('lit'); SFX.tag();
+  nm.textContent = names; o.classList.add('lit'); SFX.tag(); if (o.dataset.fx==='sea') SFX.rain();
   const line = foes.map(t => lineOf(t,'vs',B.sides[0].map(s => s.trainer))).find(Boolean);
-  if (line && o.dataset.fx==='cinema') { sub.textContent = line; o.classList.add('subbed'); }
+  if (line && o.dataset.fx) { sub.textContent = line; o.classList.add('subbed'); }
   await go(long ? 1500 : 700); if (id!==runId) return o.remove();
   o.classList.add('out'); await new Promise(r => setTimeout(r, done ? 0 : 260)); o.remove();
 }
