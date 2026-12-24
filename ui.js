@@ -643,20 +643,20 @@ const BOSS_FX = {
      프레임 구간: 0~4 대기, 5~36 다이얼(각 7칸 + 맞춤 1칸), 37~40 고리, 41~47 떨어짐, 48~59 문 열림 */
   ivyH: async (o, go, long) => {
     o.dataset.fx = 'door'; const P = await fxStrip(o, 'assets/fx/ivy_fx.png', 60, go);
-    if (long) { await P.run(0, 4, 110); for (let k=0;k<4;k++) { const a = 5+k*8; SFX.tick(); setTimeout(SFX.tick,140); setTimeout(SFX.tick,280); await P.run(a, a+6, 60); SFX.ok(); await P.run(a+7, a+7, 220); } }
+    if (long) { await P.run(0, 4, 110); for (let k=0;k<4;k++) { const a = 5+k*8; for (let t=0;t<5;t++) setTimeout(SFX.tick, t*40); await P.run(a, a+6, 26); SFX.ok(); await P.run(a+7, a+7, 120); } }
     else await P.run(36, 36, 200);
     SFX.clunk(); await P.run(37, 40, 90); await P.run(41, 47, 55); SFX.thud(); SFX.creak(); await P.run(48, 59, long ? 85 : 45); await go(long ? 300 : 100);
     o.classList.add('fxdim');
   },
-  /* 오수환·오유영(우리집): 문 두드리는 소리 세 번 → 어둠 속 탁자 위 인형의 집(도트, assets/fx/doll_fx.png, 22프레임) →
-     오르골 소리와 함께 앞판이 왼쪽 경첩을 축으로 열려 1층 거실과 계단 없는 2층(작은 방문 셋, 문틈 불빛)이 드러남 → 거실 쪽으로 다가감 */
+  /* 오수환·오유영(우리집): 문 두드리는 소리 세 번 → 지금 배경(우리집 정원)에서 현관 쪽으로 다가가고, 현관문이 안쪽으로 열리며 따뜻한 빛이 쏟아짐
+     → 문 안으로 들어가듯 확대되며 하얗게 → 배틀은 집 안 거실(room)에서 함. 프레임은 렌더러로 뽑은 720×405 12장(assets/fx/house_door.png) */
   suhwan: async (o, go, long) => {
     o.dataset.fx = 'doll';
     if (long) for (let i=0;i<3;i++) { SFX.knock(); if (opt.shake && !still) anim(o,[[0,0],[2,1],[-1,0],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:120}); await go(i<2 ? 380 : 500); }
     else { SFX.knock(); await go(150); }
-    const P = await fxStrip(o, 'assets/fx/doll_fx.png', 22, go);
-    await P.run(0, 3, long ? 160 : 60); SFX.musicbox(); await P.run(4, 17, long ? 95 : 40); await P.run(18, 21, long ? 140 : 50);
-    o.classList.add('fxzoom'); await go(long ? 700 : 250);
+    const P = await fxStrip(o, 'assets/fx/house_door.png', 12, go, 720, 405);
+    await P.run(0, 0, long ? 350 : 80); await P.run(1, 4, long ? 110 : 40); SFX.creak(); await P.run(5, 11, long ? 120 : 45); SFX.musicbox();
+    o.classList.add('fxin'); await go(long ? 900 : 300);
   },
 };
 BOSS_FX.morning = BOSS_FX.sunset; BOSS_FX.yuyoung = BOSS_FX.suhwan;
@@ -672,7 +672,7 @@ async function fxStrip(o, src, n, go, fw = 192, fh = 108) {
   await new Promise(r => { if (im.complete) r(); im.onload = r; im.onerror = r; });
   const draw = i => { const r = o.getBoundingClientRect(), d = devicePixelRatio||1; cv.width = Math.round(r.width*d); cv.height = Math.round(r.height*d);
     const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#06040a'; c.fillRect(0,0,cv.width,cv.height);
-    let k = Math.max(cv.width/fw, cv.height/fh); if (cv.width < cv.height) k = cv.width/fw*1.5; k = Math.max(1, Math.floor(k));
+    let k = Math.max(cv.width/fw, cv.height/fh); if (fw<=192) { if (cv.width < cv.height) k = cv.width/fw*1.5; k = Math.max(1, Math.floor(k)); }   // 작은 도트 그림은 정수 배율, 배경 크기 그림은 화면을 꽉 채움
     c.drawImage(im, i*fw, 0, fw, fh, Math.round((cv.width-fw*k)/2), Math.round((cv.height-fh*k)/2), fw*k, fh*k); };
   let cur = 0; draw(0);
   return { run: async (a, b, ms) => { for (let i=a; i<=b; i++) { cur = i; draw(i); await go(still ? 0 : ms); } }, last: () => draw(n-1) };
