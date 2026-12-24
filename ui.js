@@ -98,7 +98,8 @@ const dot = m => `<span class="dot" style="background:${grad(m)}"></span>`;
 /* 그림 파일 이름: 폼은 FORM_DEX 번호로, 암컷은 female/, 이로치는 shiny/ 폴더 */
 const spriteK = (s, back) => Math.min(3, Math.max(1, back ? Math.round(s*2.4/96) : Math.ceil(s*1.7/96)));
 const FORM_DEX = {681:10026, 774:10136, 746:10127, 648:10018};
-const spriteKey = m => ((m.busted && m.dex===778) ? 10143 : (m.alt && FORM_DEX[m.dex]) || m.dex) + (m.g==='f'?'f':'') + (m.shiny?'s':'');
+const ART = {toxtricity:10184};   // 모습이 성격으로 정해지는 포켓몬: 스트린더는 조심(로우한 모습)이라 파란 그림
+const spriteKey = m => ((m.busted && m.dex===778) ? 10143 : (m.alt && FORM_DEX[m.dex]) || ART[m.id] || m.dex) + (m.g==='f'?'f':'') + (m.shiny?'s':'');
 /* 선택 화면 스티커: 흰 테두리를 두른 앞모습(assets/stickers). 처음 부르면 불러오고, 다 오면 then으로 다시 그림 */
 const stickerC = {};
 function sticker(m, then) { if (!CONFIG.spriteDir) return null; const key = spriteKey(m); const c = stickerC[key]; if (c) return c.ok ? c.im : (c.wait.push(then), null);
@@ -288,9 +289,9 @@ function pick(m, keep) {
       g.translate(X0+SW/2+3.6, y+h/2); g.rotate(-Math.PI/2); g.fillText(code, 0, 0); g.restore();
       g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink; g.globalAlpha = .72; g.font = '400 10px G'; g.letterSpacing = '0px'; const tW = g.measureText('TRAINER PASS').width; g.font = `400 ${10*nW/tW}px G`;
       g.translate(X0+SW/2-4, y+h/2); g.rotate(-Math.PI/2); g.fillText('TRAINER PASS', 0, 0); g.restore();
-      // 이름·소속·별명. null = 별명 없음, '' = 아직 안 받음(연한 '별명' 자리 표시)
+      // 이름·소속·별명. 별명이 없거나 아직 안 받았으면('') 그 줄을 비워 둠
       const L0 = X0+SW+7, Rm = X0+Wc-7, fn = 19*kf, nTop = y+8, nBase = nTop+fn*.88, fg = 6.4*kf, fa = 8.2*kf, fd = 8.4*kf, lh = 12*kf;
-      const al = t.alias===null ? null : (t.alias||'별명'), cA = tc ? '#c9c3b1' : t.alias ? '#5c6396' : '#c9c0a8', cG = tc ? '#c9c3b1' : '#8a8169', cD = tc ? '#c9c3b1' : '#5a5444';
+      const al = t.alias || null, cA = tc ? '#c9c3b1' : t.alias ? '#5c6396' : '#c9c0a8', cG = tc ? '#c9c3b1' : '#8a8169', cD = tc ? '#c9c3b1' : '#5a5444';
       SK.text(t.name, L0, nTop, INK.nv, {f:'b', fs:fn}); const nw = SK.width(t.name,{f:'b',fs:fn}), sx2 = L0+nw+5;
       const two = al !== null && sx2 + SK.width(al,{f:'r',fs:fa}) <= Rm;
       let dTop;
@@ -300,7 +301,7 @@ function pick(m, keep) {
       const tt = trainerTypes(t); if (tt[1]) SK.B.token({types:[tt[1]]}, 7, X0+Wc-28, y+h-12); SK.B.token({types:[tt[0]]}, 9, X0+Wc-15, y+h-17);
       const dw = Wc-SW-7-28, dmax = Math.max(0, Math.floor((y+h-5-dTop)/lh)), lines = t.desc && dmax>0 ? clip(wrapW(t.desc, dw, {f:'r', fs:fd}), dmax, dw, {f:'r', fs:fd}) : [];
       lines.forEach((s,k) => SK.text(s, L0, dTop+k*lh, cD, {f:'r', fs:fd}));
-      if (tc) { const s = names[at], fs = 14, sw = SK.width(s,{f:'b',fs})+16, sx = X0+SW+9, sy = y+33*kf, sh = fs+11, box = (a,b,w2,h2,t) => { SK.poly(R(a,b,w2,t),tc); SK.poly(R(a,b+h2-t,w2,t),tc); SK.poly(R(a,b,t,h2),tc); SK.poly(R(a+w2-t,b,t,h2),tc); }; const sd2 = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,3), ang = -(5 + sd2%7)*Math.PI/180, cx = sx+sw/2, cy = sy+sh/2; const k = inkK(t.id, at, b); g.save(); g.translate(cx,cy); g.rotate(ang); g.scale(k.s,k.s); g.translate(-cx,-cy); g.globalAlpha = .82*k.a; box(sx,sy,sw,sh,2); box(sx+3,sy+3,sw-6,sh-6,1); SK.text(s, sx+sw/2, sy+4, tc, {a:.5, f:'b', fs}); g.restore(); }   // 설명 칸 위에 찍은 도장. 속이 비어 설명이 비침. 기울기는 id로 고정(5~11도)
+      if (tc) { const s = names[at], fs = 14, sw = SK.width(s,{f:'b',fs})+16, sx = X0+Wc-sw-5, sy = y+h-(fs+11)-3, sh = fs+11, box = (a,b,w2,h2,t) => { SK.poly(R(a,b,w2,t),tc); SK.poly(R(a,b+h2-t,w2,t),tc); SK.poly(R(a,b,t,h2),tc); SK.poly(R(a+w2-t,b,t,h2),tc); }; const sd2 = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,3), ang = -(5 + sd2%7)*Math.PI/180, cx = sx+sw/2, cy = sy+sh/2; const k = inkK(t.id, at, b); g.save(); g.translate(cx,cy); g.rotate(ang); g.scale(k.s,k.s); g.translate(-cx,-cy); g.globalAlpha = .82*k.a; box(sx,sy,sw,sh,2); box(sx+3,sy+3,sw-6,sh-6,1); SK.text(s, sx+sw/2, sy+4, tc, {a:.5, f:'b', fs}); g.restore(); }   // 카드 오른쪽 아래(타입 스티커 자리)에 찍은 도장. 이름·소속·설명을 가리지 않음. 속이 비어 스티커가 비침. 기울기는 id로 고정(5~11도)
       }, grp, (box.dataset.t||pool[0].id)===t.id);
   }); if (!grp.cur) { grp.cur = box.firstChild; box.firstChild.paint(); } info(TRAINERS.find(t => t.id===grp.cur.dataset.id));
   for (const [id,s0] of [['back','뒤로'],['all','랜덤 매치'],['rand','상대 무작위'],['go','승부 시작']]) { const b = $('#'+id), lab = () => id==='rand' ? randLabel() : s0, s = s0, w = id==='back'?64:wide?Math.min(122,W*.2):W*.29, h = id==='back'?26:wide?34:42; b.innerHTML = `<span>${s}</span>`; b.style.width = w+'px'; b.style.height = h+'px'; const g = {}; skin(b,w,h,(x,y,w,h,q,o) => { const go = id==='go'&&!o; if (go) { SK.poly(SK.move(SK.par(x,y,w,h),4,4),INK.nv); SK.poly(SK.par(x,y,w,h),q?INK.lm:INK.rd); } else SK.B.plate(x,y,w,h,q&&!o,o); SK.text(lab(),x+w/2+h*.14,y+h/2-6,go?INK.nv:q&&!o?INK.lm:o?INK.offt:INK.nv,{a:.5,kx:.2}); },g); b.onpointerleave = b.onblur = () => { g.cur = null; b.paint(); }; } };
@@ -550,10 +551,11 @@ function command(p, canBack) { $('#turn').textContent = `턴 ${B.turnNo+1}`; ret
     focusFirst(u); };
   const quit = () => { redraw = quit; cancel = esc(root); bar('항복하면 바로 패배합니다. 항복할까요?', true); const s = sheet('<div class="two"><button class="bt">계속 싸우기</button><button class="bt">항복하기</button></div>',300), y = s.querySelectorAll('.bt'); y[0].onclick = root; y[1].onclick = () => done('quit'); focusFirst(s); };
   const moves = () => { slabC = SK.tcol(B.adapt(m,MOVES[m.moves[0].id]).type); setFocus(key(p),'move'); redraw = moves; cancel = esc(root); bar(lastPT==='touch' ? '기술을 누르면 설명, 한 번 더 누르면 사용해요.' : `${m.name}의 기술을 골라 주세요.`, true); const foes = B.foes(p);
-    const u = plates(m.moves.map((x,i) => { const mv = B.adapt(m, MOVES[x.id]), why = B.blocked(m,x), off = !!why, ef = why ? [why[0],'no'] : foes.length===1&&!mv.self ? effOf(mv,foes[0],m) : null, col = SK.tcol(mv.type), pw = mv.pow?`위력 ${mv.pow}`:'변화', pp = `${x.pp}/${x.max}`, acc = +mv.acc && mv.acc<100 && mv.desc.length<25 ? `명중 ${mv.acc}%. ` : '';
-      return { cls:'mv', two:true, off, color:col, tip: off ? why[1] : acc+mv.desc, html:`<b>${mv.name}</b> ${TYPES[mv.type][0]} ${pw} PP ${pp} ${ef?'효과 '+ef[0]:''}`,
+    const u = plates(m.moves.map((x,i) => { const mv = B.adapt(m, MOVES[x.id]), why = B.blocked(m,x), off = !!why, ef = why ? [why[0],'no'] : foes.length===1&&!mv.self ? effOf(mv,foes[0],m) : null, col = SK.tcol(mv.type), pw = mv.pow?`위력 ${mv.pow}`:'변화', pp = `${x.pp}/${x.max}`, acc = +mv.acc && mv.acc<100 && mv.desc.length<25 ? `명중 ${mv.acc}%. ` : '', ally = !off && B.double && mv.spread==='all' && B.positions().some(o => o.s===p.s && o.k!==p.k && B.alive(o));   // 지진처럼 같은 편도 맞는 기술
+      return { cls:'mv', two:true, off, color:col, tip: off ? why[1] : (ally?'같은 편도 맞아요. ':'')+acc+mv.desc, html:`<b>${mv.name}</b> ${TYPES[mv.type][0]} ${pw} PP ${pp} ${ef?'효과 '+ef[0]:''}${ally?' 같은 편도 맞음':''}`,
       draw:(X,Y,w,h,q) => { SK.B.plate(X,Y,w,h,q,off); const s = h*.28; SK.poly(SK.par(X,Y,h+4,h),off?'#5d6594':col); SK.icon(mv.type,X+(h+4)/2+s/2,Y+h/2,h>40?3:2,INK.pp); const tx = X+h+16, R = X+w-6, up = ef&&ef[1]==='up', z = q&&SK.width(mv.name,{s:2})+tx+62+(up?18:0)<R?2:1;
-        SK.text(mv.name,tx,Y+h/2-6*z,q?INK.lm:off?INK.offt:INK.nv,{s:z,kx:.2}); if (q && !off) { const rr = R-(ef?26:0); SK.text(pw,rr+3,Y+h/2-14,INK.pp,{f:'r',a:1,kx:.2}); SK.text(pp,rr,Y+h/2+1,INK.pp,{f:'r',a:1,kx:.2}); if (ef) { const bx = X+w+4, by = Y+h/2; if (up) SK.poly(SK.burst(bx,by,27,20,9),INK.rd); else SK.poly(SK.par(bx-20,by-9,34,18),INK.off); SK.text(ef[0],bx,by-6,up?INK.pp:INK.nv,{a:.5}); } }
+        SK.text(mv.name,tx,Y+h/2-6*z,q?INK.lm:off?INK.offt:INK.nv,{s:z,kx:.2});
+        if (ally) { const lab = '같은 편도 맞음', lw = SK.width(lab)+10, ly = z>1 ? Y+h/2+8 : Y+h/2+5; SK.poly(SK.par(tx-2,ly,lw,11),INK.rd); SK.text(lab,tx+3,ly+1,INK.pp,{kx:.2}); } if (q && !off) { const rr = R-(ef?26:0); SK.text(pw,rr+3,Y+h/2-14,INK.pp,{f:'r',a:1,kx:.2}); SK.text(pp,rr,Y+h/2+1,INK.pp,{f:'r',a:1,kx:.2}); if (ef) { const bx = X+w+4, by = Y+h/2; if (up) SK.poly(SK.burst(bx,by,27,20,9),INK.rd); else SK.poly(SK.par(bx-20,by-9,34,18),INK.off); SK.text(ef[0],bx,by-6,up?INK.pp:INK.nv,{a:.5}); } }
         else { const t = off?why[0]:pp; SK.text(t,R,Y+h/2-6,q?INK.pp:off?INK.offt:INK.nv,{f:'r',a:1,kx:.2}); if (ef && !off) SK.text(ef[0],R-SK.width(t,{f:'r'})-12,Y+h/2-6,ef[1]==='up'?'#c4203c':'#666c92',{a:1,kx:.2}); } },
       go:() => { if (off) { SFX.no(); return bar(why[1], true); } const ts = B.targets(p,mv); if (ts.length<2) return done({p,type:'move',i,target:ts[0]||null}); SFX.ok(); aim(i,mv,ts); } }; }));
     focusFirst(u); };
@@ -564,7 +566,7 @@ function command(p, canBack) { $('#turn').textContent = `턴 ${B.turnNo+1}`; ret
 }); }
 function party(p, back, choose) {
   redraw = () => party(p, back, choose); const sl = B.slot(p); cancel = back ? esc(back) : null; bar(back?'누구로 바꿀까?':`${sl.trainer.name}: 다음 포켓몬을 골라 주세요.`, !!back);
-  const SH = {atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스핏'};
+  const SH = {atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스핏',acc:'명중',eva:'회피'};
   const s = sheet(sl.party.map((m,i) => { const out = m.hp<=0, on = i===sl.active&&!out, r = m.hp/m.max, st = Object.entries(m.stages).filter(x => x[1]).map(([k,n]) => SH[k]+(n>0?'+':'')+n).join(' ');
     return `<button class="bt row" aria-disabled="${out||on}">${dot(m)}<b>${m.name}</b><span class="bar ${r<=.2?'low':r<=.5?'mid':''}"><i style="transform:scaleX(0)"></i><i style="transform:scaleX(${r})"></i></span><span>${out?'쓰러짐':on?(st||'싸우는 중'):(m.status?STATUS[m.status][0]+' ':'')+m.hp+'/'+m.max}</span></button>`; }).join(''), wide?548:360); s.classList.toggle('c2', wide);
   s.querySelectorAll('.bt').forEach((b,i) => b.onclick = () => { if (!back) return b.getAttribute('aria-disabled')==='true' ? SFX.no() : choose(i); SFX.ok(); detail(p, i, () => party(p, back, choose), choose); }); focusFirst(s);
@@ -572,7 +574,7 @@ function party(p, back, choose) {
 }
 /* 내 포켓몬 자세히 보기 + 교체 */
 const types = m => typesOf(m).map(t => `<i class="ty" style="background:${TYPES[t][1]}">${TYPES[t][0]}</i>`).join('');
-const NM = {atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스피드'};
+const NM = {atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스피드',acc:'명중률',eva:'회피율'};
 function detail(p, i, back, choose) {
   redraw = () => detail(p, i, back, choose); cancel = esc(back); const m = B.slot(p).party[i], out = m.hp<=0, on = i===B.slot(p).active, [ab,abt] = ABILITIES[m.ability]; bar(m.item ? `${ITEMS[m.item][0]}: ${ITEMS[m.item][1]}` : `${ab}: ${abt}`, true);
   const s = sheet(`<div class="dt"><b>${m.name}</b>${sex(m)}${star(m)} ${types(m)} <span>${out?'쓰러짐':`${m.hp}/${m.max}`}</span></div><div class="dt">Lv.${m.level} · ${ab} · ${NATURES[m.nature][0]} · ${m.item?ITEMS[m.item][0]:'도구 없음'}</div><div class="st5">${Object.keys(NM).map(k => `<span>${NM[k]}<b>${m.stats[k]}</b></span>`).join('')}</div>

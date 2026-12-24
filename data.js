@@ -282,7 +282,7 @@ const TRAINERS = [
      런앤히트: 거의 모두가 유턴을 들고 치고 빠짐.
      어태커로 바꿈(2대2 짝 시험에서 이삭과 붙으면 17%로 둘 다 지원형이라 끝을 못 냈음). 니로우의 장난꾸러기 순풍만 남기고 나머지는 모두 공격수.
      저승갓숭은 죽어서도 식지 않는 분노, 파이어로는 쉬지 않고 나는 새. 2대2에서는 이삭(분노가루·순풍)이 받쳐 줌 */
-  { id:'gitak', alias:'홈금강역사', desc:'', name:'원기탁', group:'백악사', hidden:['런앤히트'], lines:{}, party:[
+  { id:'gitak', alias:'훔금강역사', desc:'', name:'원기탁', group:'백악사', hidden:['런앤히트'], lines:{}, party:[
     mon('murkrow','prankster','careful',['tailwind','foulPlay','uTurn','taunt'],'eviolite'),
     mon('honchkrow','moxie','adamant',['braveBird','suckerPunch','nightSlash','uTurn'],'lifeOrb'),
     mon('annihilape','innerFocus','jolly',['closeCombat','shadowClaw','uTurn','icePunch'],'choiceBand'),   // 저승갓숭: 죽어서도 식지 않는 분노 — 떠도는 원혼
@@ -432,7 +432,7 @@ const SPECIES = {
   corviknight:{ dex:823, name:'아머까오',     types:['flying','steel'],   base:[98,87,105,53,85,67] },
   zoroark:   { dex:571, name:'조로아크',     types:['dark'],             base:[60,105,60,120,60,105] },
   cosmoem:   { dex:790, name:'코스모움',     types:['psychic'],          base:[43,29,131,29,131,37], nfe:true, fewMoves:true },   // 실제로 배우는 기술이 코스믹파워·순간이동(코스모그 때 튀어오르기)뿐이라 4개 미만 허용
-  beheeyem:  { dex:606, name:'리그레',       types:['psychic'],          base:[75,75,75,125,95,40] },
+  beheeyem:  { dex:606, name:'벰크',         types:['psychic'],          base:[75,75,75,125,95,40] },
   lunala:    { dex:792, name:'루나아라',     types:['psychic','ghost'],  base:[137,113,89,137,107,97] },
   deoxys:    { dex:386, name:'테오키스',     types:['psychic'],          base:[50,150,50,150,50,150] },
   eevee:     { dex:133, name:'이브이',       types:['normal'],           base:[55,55,50,45,65,55], nfe:true },
@@ -539,7 +539,7 @@ const MOVES = {
   strangeSteam:M('원더스팀','fairy','s',90,95,10,{sec:{ch:20,conf:true},desc:'가끔 혼란에 빠뜨린다.'}),
   eruption:    M('분화','fire','s',150,100,5,{eruption:true,spread:'foes',desc:'상대 모두를 공격한다. 자기 HP가 적을수록 위력이 떨어진다.'}),
   focusBlast:  M('기합구슬','fighting','s',120,70,5,{sec:{ch:10,drop:{spd:-1}},desc:'잘 빗나가지만 강하다. 가끔 특수방어를 떨어뜨린다.'}),
-  flareBlitz:  M('플레어드라이브','fire','p',120,100,15,{thaws:true,recoil:.33,sec:{ch:10,status:'brn'},desc:'강력하지만 준 피해의 1/3을 반동으로 받는다.'}),
+  flareBlitz:  M('플레어드라이브','fire','p',120,100,15,{thaws:true,recoil:.33,sec:{ch:10,status:'brn'},desc:'강력하지만 준 피해의 1/3을 반동으로 받는다. 10% 확률로 화상.'}),
   closeCombat: M('인파이트','fighting','p',120,100,5,{after:{def:-1,spd:-1},desc:'강력하지만 방어와 특수방어가 떨어진다.'}),
   energyBall:  M('에너지볼','grass','s',90,100,10,{sec:{ch:10,drop:{spd:-1}},desc:'가끔 특수방어를 떨어뜨린다.'}),
   icyWind:     M('얼다바람','ice','s',55,95,15,{spread:'foes',sec:{ch:100,drop:{spe:-1}},desc:'상대 모두를 공격하고 스피드를 떨어뜨린다.'}),
@@ -583,7 +583,7 @@ const MOVES = {
   boomburst:   M('폭음파','normal','s',140,100,10,{sound:true,spread:'all',desc:'자기 말고 모두를 공격하는 강한 소리 기술.'}),
   fakeOut:     M('속이다','normal','p',40,100,10,{contact:true,pri:3,first:true,sec:{ch:100,flinch:true},desc:'먼저 공격해 풀죽게 한다. 나온 첫 턴에만 쓸 수 있다.'}),
   psychoCut:   M('사이코커터','psychic','p',70,100,20,{highCrit:1,slice:true,desc:'급소에 맞기 쉽다.'}),
-  sacredSword: M('성스러운칼','fighting','p',90,100,15,{contact:true,slice:true,desc:'베는 기술.'}),
+  sacredSword: M('성스러운칼','fighting','p',90,100,15,{contact:true,slice:true,ignoreStages:true,desc:'상대의 방어 능력 변화를 무시하고 벤다.'}),
   leafBlade:   M('리프블레이드','grass','p',90,100,15,{contact:true,highCrit:1,slice:true,desc:'급소에 맞기 쉽다.'}),
   facade:      M('객기','normal','p',70,100,20,{contact:true,desc:'독·마비·화상 상태면 위력이 두 배. 화상이어도 약해지지 않는다.'}),
   accelerock:  M('엑셀록','rock','p',40,100,20,{contact:true,pri:1,desc:'먼저 공격한다.'}),
@@ -594,7 +594,7 @@ const MOVES = {
   floralHealing:M('플로럴힐링','fairy','x',0,0,10,{allyHeal:true,desc:'같은 편의 HP를 절반 회복시킨다.'}),
   hyperVoice:  M('하이퍼보이스','normal','s',90,100,10,{sound:true,spread:'foes',desc:'상대 모두를 공격하는 소리 기술.'}),
   freezeDry:   M('프리즈드라이','ice','s',70,100,20,{freezeDry:true,desc:'물타입에게도 효과가 굉장하다.'}),
-  relicSong:   M('옛노래','normal','s',75,100,10,{sound:true,spread:'foes',sec:{ch:10,status:'slp'},dance:true,desc:'상대 모두를 공격한다. 메로엣타의 모습이 바뀐다.'}),
+  relicSong:   M('옛노래','normal','s',75,100,10,{sound:true,spread:'foes',sec:{ch:10,status:'slp'},dance:true,desc:'상대 모두를 공격한다. 10% 확률로 잠듦. 메로엣타의 모습이 바뀐다.'}),
   hurricane:   M('폭풍','flying','s',110,70,10,{rainSure:true,sec:{ch:30,conf:true},desc:'비가 오면 반드시 맞는다. 가끔 혼란에 빠뜨린다.'}),
   scald:       M('열탕','water','s',80,100,15,{thaws:true,sec:{ch:30,status:'brn'},desc:'가끔 화상을 입힌다.'}),
   icePunch:    M('냉동펀치','ice','p',75,100,15,{sec:{ch:10,status:'frz'},desc:'가끔 얼린다.'}),
@@ -654,7 +654,7 @@ const ABILITIES = {
   multiscale:['멀티스케일','HP가 가득할 때 받는 피해가 절반이 된다.'], goodAsGold:['황금몸','상대의 변화 기술을 받지 않는다.'], shadowShield:['스펙터가드','HP가 가득할 때 받는 피해가 절반이 된다.'], drizzle:['잔비','등장하면 비가 내린다.'], emergencyExit:['위기회피','HP가 절반 이하가 되면 물러난다.'],
   hugePower:['천하장사','물리 공격력이 2배가 된다.'], schooling:['어군','HP가 1/4보다 많으면 무리를 지어 강해진다.'], regenerator:['재생력','교체하면 HP를 1/3 회복한다.'],
   liquidVoice:['촉촉보이스','소리 기술이 물타입이 된다.'], sniper:['스나이퍼','급소에 맞히면 더 큰 피해를 준다.'], competitive:['승기','상대가 능력을 낮추면 특공이 크게 오른다.'], swiftSwim:['쓱쓱','비가 오면 스피드가 2배가 된다.'],
-  keenEye:['날카로운눈','명중률이 떨어지지 않는다.'],
+  keenEye:['날카로운눈','명중률이 떨어지지 않고, 상대의 회피율 변화를 무시한다.'],
 };
 
 const TYPES = {

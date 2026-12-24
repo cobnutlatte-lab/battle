@@ -6,7 +6,7 @@
    - 무작위는 this.R()만 씀. 테스트에서 시드를 고정하려고 그렇게 해 둠.
    =================================================================== */
 const STATS = ['hp','atk','def','spa','spd','spe'];
-const STAT_NAME = {atk:'공격',def:'방어',spa:'특수공격',spd:'특수방어',spe:'스피드'};
+const STAT_NAME = {atk:'공격',def:'방어',spa:'특수공격',spd:'특수방어',spe:'스피드',acc:'명중률',eva:'회피율'};
 const STATUS = {
   psn:['독','독에 걸렸다!'], tox:['맹독','맹독에 걸렸다!'], brn:['화상','화상을 입었다!'],
   par:['마비','마비되었다!'], slp:['잠듦','잠들어 버렸다!'], frz:['얼음','얼어붙었다!'],
@@ -33,7 +33,7 @@ function makeMon(set, level = CONFIG.level) {
     moves:set.moves.map(m => ({id:m, pp:MOVES[m].pp, max:MOVES[m].pp, off:0})), status:null, tox:0, sleep:0, ...freshVol() };
 }
 /* 교체하면 사라지는 상태 */
-function freshVol() { return { stages:{atk:0,def:0,spa:0,spd:0,spe:0}, flinch:false, protect:false, protectN:0, usedProtect:false,
+function freshVol() { return { stages:{atk:0,def:0,spa:0,spd:0,spe:0,acc:0,eva:0}, flinch:false, protect:false, protectN:0, usedProtect:false,
   taunt:0, chop:0, bond:false, bonded:false, fire:false, as:null, roost:false, conf:0, lock:null, out:0, fresh:false, fake:null, light:false }; }
 /* 지금 타입: 변환자재로 바뀐 타입, 날개쉬기로 잠시 빠진 비행 타입까지 반영함 */
 function typesOf(m) { const t = m.as || m.types; if (!m.roost) return t; const n = t.filter(x => x!=='flying'); return n.length ? n : ['normal']; }
@@ -78,7 +78,7 @@ class Battle {
     const sl = this.slot(p), old = this.mon(p); if (old.ability!=='shieldsDown') this.form(p, false, true);
     sl.active = idx; const m = sl.party[idx]; Object.assign(m, freshVol(), {tox:0, fresh:this.running, inTurn:this.turnNo}); m.moves.forEach(x => x.off = 0);
     if (m.ability==='shieldsDown') this.form(p, m.hp<=m.max/2, true);
-    if (m.ability==='illusion') { const f = sl.party.filter(x => x!==m && x.hp>0).pop(); if (f) m.fake = {id:f.id,name:f.name,types:f.types,dex:f.dex}; }
+    if (m.ability==='illusion') { const f = sl.party.filter(x => x!==m && x.hp>0).pop(); if (f) m.fake = {id:f.id,name:f.name,types:f.types,dex:f.dex,g:f.g,shiny:f.shiny,alt:f.alt}; }   // 둔갑 그림은 성별(426f 등)·이로치까지 따라야 맞는 파일을 찾음
     const s = this.shown(p), n = s.name, last = sl.party.length>1 && sl.party.filter(x => x.hp>0).length===1;
     this.emit('send', p, {idx, last, look:{id:s.id,name:n,types:s.types,dex:s.dex,max:m.max,g:s.g,shiny:s.shiny,alt:s.alt,busted:s.busted}, text: p.s ? `${josa(sl.trainer.name,'은/는')} ${josa(n,'을/를')} 내보냈다!` : `가라! ${n}!`});
   }
@@ -125,7 +125,8 @@ class Battle {
     const t = f ? f.types : typesOf(d); return typeEff(mv.type, t) * (mv.freezeDry && t.includes('water') ? 4 : 1);
   }
   /* 명중률: 의욕이면 물리 기술 0.8배, 광각렌즈면 1.1배 */
-  acc(m, mv) { return mv.acc * (m.ability==='hustle' && mv.cat==='p' ? .8 : 1) * (m.item==='wideLens' ? 1.1 : 1); }
+  acc(m, mv, d) { const st = n => n>=0 ? (3+n)/3 : 3/(3-n), ac = m.stages.acc||0, ev = d && m.ability!=='keenEye' ? (d.stages.eva||0) : 0;   // 명중·회피 단계. 날카로운눈은 상대 회피 변화를 무시(명중이 떨어지지 않는 건 stage()에서 막음)
+    return mv.acc * (m.ability==='hustle' && mv.cat==='p' ? .8 : 1) * (m.item==='wideLens' ? 1.1 : 1) * st(Math.max(-6,Math.min(6,ac-ev))); }
   /* 발꿈치찍기처럼 빗나가거나 막히면 자기가 최대 HP의 절반을 잃는 기술 */
   crash(p) { const m = this.mon(p); if (m.hp<=0 || m.ability==='magicGuard') return; this.say(`${josa(this.label(p),'은/는')} 기세가 넘쳐 땅에 부딪혔다!`); this.hurt(p, Math.floor(m.max/2)); }
   stat(m, s, ignoreNeg, ignorePos) {
@@ -148,7 +149,7 @@ class Battle {
     if (mv.sound && d.ability==='soundproof' && a!==d) return {dmg:0, eff:0};
     if (mv0.fixed) return {dmg:a.level, eff:1};   // 지구던지기: 상성(고스트 무효)만 보고 레벨만큼 고정 피해
     const phy = mv.cat==='p', src = mv.useTargetAtk ? d : a, as = phy?'atk':'spa', ds = phy?'def':'spd';
-    let A = d.ability==='unaware' ? src.stats[as] : this.stat(src, as, crit), D = a.ability==='unaware' ? d.stats[ds] : this.stat(d, ds, false, crit);
+    let A = d.ability==='unaware' ? src.stats[as] : this.stat(src, as, crit), D = a.ability==='unaware' || mv.ignoreStages ? d.stats[ds] : this.stat(d, ds, false, crit);   // 성스러운칼: 상대 방어 능력 변화 무시
     if (phy && a.ability==='hustle' && !mv.useTargetAtk) A *= 1.5;   // 의욕
     if (phy && a.ability==='hugePower') A *= 2; if (phy && a.item==='choiceBand') A *= 1.5;
     if (phy && a.item==='thickClub' && /^(cubone|marowak)/.test(a.id)) A *= 2;   // 굵은뼈: 탕구리·텅구리만 공격 2배
@@ -302,7 +303,7 @@ class Battle {
     // 변화 기술은 타입 상성 중 '효과 없음'만 봄(전기자석파 ↔ 땅)
     const eff = mv.type==='none' ? 1 : this.effect(q, mv);
     if (mv.cat!=='x' ? eff===0 : (mv.type==='electric' && eff===0) || (mv.powder && typesOf(d).includes('grass'))) return no();
-    if (mv.acc && !(mv.rainSure && this.rain) && !this.chance(this.acc(m, mv))) { this.emit('miss', q); this.say(`${T}에게는 맞지 않았다!`); if (mv.crash) this.crash(p); return -1; }
+    if (mv.acc && !(mv.rainSure && this.rain) && !this.chance(this.acc(m, mv, d))) { this.emit('miss', q); this.say(`${T}에게는 맞지 않았다!`); if (mv.crash) this.crash(p); return -1; }
     if (mv.taunt && [q, ...this.positions().filter(x => x.s===q.s && x.k!==q.k && this.alive(x))].some(x => this.mon(x).ability==='aromaVeil')) { this.emit('ability', q, {name:ABILITIES.aromaVeil[0]}); return no(); }   // 아로마베일: 자기와 같은 편은 도발 안 걸림
     if (mv.taunt) { if (d.taunt) this.say('그러나 실패했다!'); else { d.taunt = CONFIG.tauntTurns; this.emit('ability', q, {name:'도발'}); this.say(`${josa(T,'은/는')} 도발에 넘어가 버렸다!`); } return 0; }
     if (mv.cat==='x') { if (mv.drop) this.stage(q, mv.drop, foe); if (mv.status && !this.setStatus(q, mv.status, p)) this.say('그러나 실패했다!'); return 0; }
@@ -391,7 +392,8 @@ class Battle {
     const m = this.mon(p);
     if (byFoe && typesOf(m).includes('grass') && Object.values(obj).some(v => v<0) && [p, this.allyOf(p)].some(x => x && this.mon(x).ability==='flowerVeil')) { this.emit('ability', p, {name:ABILITIES.flowerVeil[0]}); return this.say(`${L_(this,p)}의 능력은 떨어지지 않는다!`); }
     for (const s in obj) {
-      const was = m.stages[s], now = Math.max(-6, Math.min(6, was+obj[s])), up = obj[s]>0;
+      if (s==='acc' && obj[s]<0 && byFoe && m.ability==='keenEye') { this.emit('ability', p, {name:ABILITIES.keenEye[0]}); this.say(`${L_(this,p)}의 명중률은 떨어지지 않는다!`); continue; }   // 날카로운눈
+      const was = m.stages[s]||0, now = Math.max(-6, Math.min(6, was+obj[s])), up = obj[s]>0;
       m.stages[s] = now;
       if (was===now) { this.say(`${L_(this,p)}의 ${josa(STAT_NAME[s],'은/는')} 더 ${up?'오르지':'떨어지지'} 않는다!`); continue; }
       this.emit('stage', p, {up, stages:{...m.stages}});
@@ -649,7 +651,7 @@ const AI = {
   matchup(b, p, idx) {
     if (!this.deep) return this.matchupType(b, p, idx);
     const sl = b.slot(p), old = sl.active, mm = sl.party[idx]; let v = .35*mm.hp/mm.max;
-    const keep = {...mm.stages}; sl.active = idx; mm.stages = {atk:0,def:0,spa:0,spd:0,spe:0};
+    const keep = {...mm.stages}; sl.active = idx; mm.stages = {atk:0,def:0,spa:0,spd:0,spe:0,acc:0,eva:0};
     try { for (const q of b.foes(p)) { const d = b.mon(q);
         const mine = Math.max(0, ...mm.moves.map(x => { const mv = MOVES[x.id]; return mv.cat==='x' ? 0 : Math.min(1, b.damage(p,q,mv,.92,false).dmg*(mv.aiMul||1)/d.hp); }));
         const theirs = Math.max(0, ...d.moves.map(x => { const mv = MOVES[x.id]; return mv.cat==='x' ? 0 : Math.min(1, b.damage(q,p,mv,.92,false).dmg*(mv.aiMul||1)/Math.max(1,mm.hp)); }));
