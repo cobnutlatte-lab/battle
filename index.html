@@ -126,6 +126,33 @@ button:focus{outline:none}button[aria-disabled=true]{cursor:not-allowed}
 @media (hover:hover) and (pointer:fine){.aim:hover span{background:var(--lm);color:var(--nv);box-shadow:3px 3px 0 var(--nv)}#top .bt:hover,#line .bt:hover{background:var(--lm);color:var(--nv)}}
 button{-webkit-touch-callout:none}
 #tabs,#cards,#log,.sheet{overscroll-behavior:contain}
+.boss{position:absolute;inset:0;z-index:30;container-type:size;overflow:hidden;background:#0c0b10;opacity:0;transition:opacity .12s;cursor:pointer;font-family:P,G,sans-serif;color:#f3ead8}
+.boss.cut{opacity:1}.boss.out{opacity:0;transition:opacity .26s}
+.boss .lb{position:absolute;left:0;right:0;height:0;background:#000;z-index:3;transition:height .45s cubic-bezier(.2,.8,.2,1)}.boss .lb.t{top:0}.boss .lb.b{bottom:0}
+.boss.bars .lb{height:15%}
+.boss[data-fx=cinema]{background:radial-gradient(ellipse at 50% 45%,#3a3226 0,#17140f 62%,#0a0907 100%)}
+.boss .grain{position:absolute;inset:-20%;z-index:2;pointer-events:none;opacity:0;background:repeating-linear-gradient(90deg,transparent 0 37px,rgba(255,240,210,.07) 37px 38px,transparent 38px 91px,rgba(0,0,0,.25) 91px 92px);animation:scr .18s steps(3) infinite}
+.boss[data-fx=cinema] .grain{opacity:1}
+@keyframes scr{0%{transform:translateX(0)}33%{transform:translateX(-23px)}66%{transform:translateX(11px)}}
+.boss .cd{position:absolute;left:50%;top:50%;width:44cqmin;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:1;display:none;
+  border:2px solid rgba(243,234,216,.75);box-shadow:inset 0 0 0 6px rgba(0,0,0,.35),inset 0 0 0 7px rgba(243,234,216,.35)}
+.boss[data-fx=cinema] .cd:not([hidden]){display:grid;place-items:center}
+.boss .cd::before{content:'';position:absolute;inset:7px;border-radius:50%;background:conic-gradient(rgba(243,234,216,.28) var(--a,0deg),transparent 0)}
+.boss .cd.run::before{animation:sweep .6s linear forwards}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes sweep{to{--a:360deg}}
+.boss .cd::after{content:attr(data-n);position:relative;font:700 15cqmin/1 G,sans-serif;color:#f3ead8}
+.boss .who{position:absolute;inset:15% 0;display:grid;place-content:center;justify-items:center;gap:6px;z-index:1;opacity:0;transform:scale(1.06);transition:opacity .4s,transform .9s cubic-bezier(.2,.8,.2,1)}
+.boss.show .who{opacity:1;transform:none}
+.boss .who img{height:min(34cqh,46cqw);image-rendering:pixelated;filter:brightness(0) drop-shadow(0 0 1px rgba(243,234,216,.55));transition:filter .6s}
+.boss.lit .who img{filter:brightness(.22) drop-shadow(0 0 1px rgba(243,234,216,.7))}
+.boss .al{margin:8px 0 0;font:400 max(10px,3.4cqmin)/1 G,sans-serif;letter-spacing:.32em;color:#c9b993;min-height:1em}
+.boss .nm{margin:0;font:700 max(20px,8.5cqmin)/1.1 G,sans-serif;letter-spacing:.08em;min-height:1.1em}
+.boss .nm.flip{animation:flip .22s steps(2)}
+@keyframes flip{0%{opacity:0;transform:translateX(-4px)}50%{opacity:1;transform:translateX(3px)}100%{transform:none}}
+.boss .sub{position:absolute;left:0;right:0;bottom:3.5%;z-index:4;margin:0;text-align:center;font:400 max(10px,3.6cqmin)/1.3 G,sans-serif;color:#fff6c8;opacity:0;transition:opacity .4s}
+.boss.subbed .sub{opacity:1}
+.boss.still *,.boss.still{transition:none!important;animation:none!important}
 </style></head>
 <body>
 <main id="stage">

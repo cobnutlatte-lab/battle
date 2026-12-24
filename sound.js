@@ -18,6 +18,8 @@ const SFX = (() => {
     guard:()=>{tone('square',1250,1100,.12,.12);tone('triangle',2100,2100,.18,.1);noise(.05,.25,'highpass',4000)}, dodge:()=>noise(.22,.35,'bandpass',600,3000,1.5),
     ko:()=>{noise(.35,.55,'lowpass',1000,80);tone('sine',200,35,.5,.5)}, cut:()=>{tone('sawtooth',220,880,.35,.14);noise(.35,.25,'bandpass',400,4000);tone('square',1320,1320,.25,.1,.33)},
     up:()=>[523,784].forEach((f,i)=>tone('triangle',f,f,.1,.15,i*.07)), down:()=>[523,349].forEach((f,i)=>tone('triangle',f,f,.1,.15,i*.07)), heal:()=>[523,659,784].forEach((f,i)=>tone('triangle',f,f,.18,.16,i*.07)),
+    halt:()=>{tone('sawtooth',330,40,.45,.16);noise(.12,.3,'lowpass',900,120)}, tick:()=>{noise(.025,.35,'highpass',3000);tone('square',2400,2400,.015,.05)},
+    beep:()=>tone('sine',988,988,.14,.18), reel:()=>{for(let i=0;i<14;i++)noise(.02,.18,'highpass',2600,2600,1,i*.055)}, thud:()=>{tone('sine',90,38,.5,.45);noise(.25,.35,'lowpass',500,60)},
     tag:()=>{tone('triangle',1046,1046,.07,.13);tone('triangle',1568,1568,.1,.13,.06)},
     win:()=>[523,659,784,1046].forEach((f,i)=>tone('square',f,f,i===3?.45:.12,.12,i*.11)), lose:()=>[392,349,311,262].forEach((f,i)=>tone('triangle',f,f,i===3?.6:.18,.16,i*.16)),
   };
