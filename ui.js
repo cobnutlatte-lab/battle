@@ -199,24 +199,38 @@ function pick(m, keep) {
     b.onclick = () => { if (rolling) return; bump(b); const at = slots.indexOf(t.id), free = slots.indexOf(null);
       if (at>=0) { slots[at] = null; SFX.no(); } else if (free<0) return SFX.no(); else { slots[free] = t.id; SFX.pick(); if (!still) b.animate([{translate:'0 0'},{translate:'0 -6px'},{translate:'0 0'}],{duration:200,easing:'ease-out'}); } draw(); };
     const m0 = partyFor(t, mode===2)[0], s0 = SPECIES[m0.sp];
-    box.append(b); skin(b,cw,ch,(x,y,w,h,q) => { const at = slots.indexOf(t.id), c = at<0?null:at<half?INK.sk:INK.rd, P = SK.par(x,y,w,h), gc = GROUP_COL[t.group]||INK.pp;
-      // 자격증 카드: 크림색 바탕, 왼쪽 위 소속 색 태그, 이름+별명, 소개(최대 세 줄), 오른쪽 타입 스티커, 바코드(id로 무늬 고정), 고르면 안쪽 테두리+기울어진 도장
-      const X0 = x, X1 = x+w+Math.round(h*.28)-27, cw2 = X1-X0, R = (a,b,c2,d) => [[a,b],[a+c2,b],[a+c2,b+d],[a,b+d]], no = String(pool.indexOf(t)+1).padStart(2,'0'), g = SK.G.c;
-      if (q) SK.poly(R(X0-3,y-3,cw2+6,h+6),INK.lm); SK.poly(R(X0+3,y+3,cw2,h),INK.nv); SK.poly(R(X0,y,cw2,h),q?'#fffbe8':'#f1ead6');
-      const tc = c ? (c===INK.sk?'#2b6fd6':'#e0304f') : null; if (!tc) delete inked[t.id]; if (tc) { SK.poly(R(X0+1,y+1,cw2-2,h-2),tc); SK.poly(R(X0+3,y+3,cw2-6,h-6),q?'#fffbe8':'#f1ead6'); }   // 고른 카드: 안쪽에 팀 색 테두리(우리 편 파랑, 상대 빨강)
-      SK.poly(R(X0+8,y+8,14,5),gc); const f1 = wide?9:10.5, f2 = wide?10:11.5, f3 = wide?9.5:11, lh = wide?12:13; SK.text('TRAINER', X0+24, y+4, '#7a725f', {f:'b', fs:f1}); SK.text('No.'+no, X1-7, y+4, '#7a725f', {a:1, f:'r', fs:f1}); SK.poly(R(X0+5,y+14,cw2-10,1),'#cfc4a8');
-      // 위계: 이름은 굵고 크게, 별명은 작고 연하게 이름 아랫줄에 맞춤. null = 별명 없음(빈칸 표시도 안 함), '' = 아직 안 받음
-      // 별명이 이름 옆(타입 스티커 앞까지)에 안 들어가면 설명 칸 맨 위로 내리고(최대 두 줄), 설명은 그 아래 3px 띄워 남은 줄만큼 씀
-      const fn = wide?16:16.5, fa = f2-1, nw = SK.width(t.name,{f:'b',fs:fn}), al = t.alias===null ? null : (t.alias||'별명'), aColor = t.alias?'#7d82a6':'#c9c0a8', dw = cw2-58;
-      SK.text(t.name, X0+6, y+16, INK.nv, {f:'b', fs:fn});
-      const down = al !== null && SK.width(al,{f:'r',fs:fa}) > (X1-50)-(X0+12+nw), aLines = down ? clip(wrapW(al, dw, {f:'r', fs:fa}), 2, dw, {f:'r', fs:fa}) : [];
-      if (al !== null && !down) SK.text(al, X0+12+nw, y+16+fn-fa-2, aColor, {f:'r', fs:fa});
-      aLines.forEach((s,k) => SK.text(s, X0+6, y+34+k*(lh-1), tc ? '#c4bfae' : aColor, {f:'r', fs:fa}));
-      const dy = aLines.length ? 34+aLines.length*(lh-1)+3 : 35, dmax = aLines.length ? 3-aLines.length : 3;
-      const tt = trainerTypes(t); if (tt[1]) SK.B.token({types:[tt[1]]}, 9, X1-40, y+38); SK.B.token({types:[tt[0]]}, 12, X1-22, y+30);
-      const lines = t.desc && dmax>0 ? clip(wrapW(t.desc, dw, {f:'r', fs:f3}), dmax, dw, {f:'r', fs:f3}) : []; lines.forEach((s,k) => SK.text(s, X0+6, y+dy+k*lh, tc ? '#c4bfae' : '#4a5280', {f:'r', fs:f3}));   // 고르면 설명은 연하게(도장이 위에 찍힘)
-      let bx = X1-34, sd = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,7); const by = y+h-10; while (bx < X1-6) { sd = sd*1103515245+12345>>>0; const bw = 1+(sd>>>16)%2; SK.poly(R(bx,by,bw,7),INK.nv); bx += bw+1+(sd>>>20)%2; }
-      if (tc) { const s = names[at], fs = f1+5, sw = SK.width(s,{f:'b',fs})+16, sx = X0+10, sy = y+36, sh = fs+11, box = (a,b,w2,h2,t) => { SK.poly(R(a,b,w2,t),tc); SK.poly(R(a,b+h2-t,w2,t),tc); SK.poly(R(a,b,t,h2),tc); SK.poly(R(a+w2-t,b,t,h2),tc); }; const sd2 = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,3), ang = -(5 + sd2%7)*Math.PI/180, cx = sx+sw/2, cy = sy+sh/2; const k = inkK(t.id, at, b); g.save(); g.translate(cx,cy); g.rotate(ang); g.scale(k.s,k.s); g.translate(-cx,-cy); g.globalAlpha = .82*k.a; box(sx,sy,sw,sh,2); box(sx+3,sy+3,sw-6,sh-6,1); SK.text(s, sx+sw/2, sy+4, tc, {a:.5, f:'b', fs}); g.restore(); }   // 설명 칸 위에 찍은 도장. 속이 비어 설명이 비침. 기울기는 id로 고정(5~11도)이라 다시 그려도 안 흔들림
+    box.append(b); skin(b,cw,ch,(x,y,w,h,q) => { const at = slots.indexOf(t.id), c = at<0?null:at<half?INK.sk:INK.rd, gc = GROUP_COL[t.group]||INK.pp;
+      /* 승차권 카드(2026-12): 왼쪽 좁은 쪽지(소속 색)에 세로로 TRAINER PASS + 코드, 절취선, 위아래 반원 펀칭. 본문은 크림색.
+         코드 = 소속 이름+캐릭터 이름 글자마다 문자 코드 값을 더한 수. 이름(크게) 옆에 소속·별명 두 줄, 별명이 길어 안 들어가면 소속만 이름 옆·별명은 아랫줄.
+         타입 스티커는 오른쪽 아래. 고르면 본문 안쪽에 팀 색 테두리 + 기울어진 도장, 글자는 연하게 */
+      const X0 = x, Wc = x+w+Math.round(h*.28)-27-X0, R = (a,b,c2,d) => [[a,b],[a+c2,b],[a+c2,b+d],[a,b+d]], g = SK.G.c, SW = 24, nr = 2.2, kf = wide?1:1.08;
+      const tc = c ? (c===INK.sk?'#2b6fd6':'#e0304f') : null; if (!tc) delete inked[t.id];
+      const lum = (() => { const v = parseInt(gc.slice(1),16); return (.299*(v>>16&255)+.587*(v>>8&255)+.114*(v&255))/255; })(), ink = lum < .62 ? '#fff' : INK.nv;
+      if (q) SK.poly(R(X0-3,y-3,Wc+6,h+6),INK.lm);
+      SK.poly(R(X0+3,y+3,Wc,h),INK.nv); SK.poly(R(X0,y,SW,h),gc); SK.poly(R(X0+SW,y,Wc-SW,h),q?'#fffbe8':'#f1ead6');
+      // 펀칭: 절취선 위아래 반원(그림자까지 뚫음)
+      g.save(); g.globalCompositeOperation = 'destination-out'; for (const yy of [y, y+h]) { g.beginPath(); g.arc(X0+SW, yy, nr, 0, Math.PI*2); g.fill(); } g.restore();
+      for (let yy = y+6; yy < y+h-6; yy += 2.6) SK.poly(R(X0+SW-.6,yy,1.2,1.2),'rgba(20,26,77,.5)');
+      if (tc) { SK.poly(R(X0+SW+1,y+1,Wc-SW-2,2),tc); SK.poly(R(X0+SW+1,y+h-3,Wc-SW-2,2),tc); SK.poly(R(X0+SW+1,y+1,2,h-2),tc); SK.poly(R(X0+Wc-3,y+1,2,h-2),tc); }
+      // 쪽지 글자: 아래에서 위로 읽는 세로쓰기 두 줄. TRAINER PASS는 숫자 길이에 맞춰 크기를 정함
+      const code = String([...(t.group+t.name)].reduce((s,ch) => s+ch.codePointAt(0), 0));
+      g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink; g.font = `700 ${7.4*kf}px G`; g.letterSpacing = '1px'; const nW = g.measureText(code).width;
+      g.translate(X0+SW/2+3.6, y+h/2); g.rotate(-Math.PI/2); g.fillText(code, 0, 0); g.restore();
+      g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink; g.globalAlpha = .72; g.font = '400 10px G'; g.letterSpacing = '0px'; const tW = g.measureText('TRAINER PASS').width; g.font = `400 ${10*nW/tW}px G`;
+      g.translate(X0+SW/2-4, y+h/2); g.rotate(-Math.PI/2); g.fillText('TRAINER PASS', 0, 0); g.restore();
+      // 이름·소속·별명. null = 별명 없음, '' = 아직 안 받음(연한 '별명' 자리 표시)
+      const L0 = X0+SW+7, Rm = X0+Wc-7, fn = 19*kf, nTop = y+8, nBase = nTop+fn*.88, fg = 6.4*kf, fa = 8.2*kf, fd = 8.4*kf, lh = 12*kf;
+      const al = t.alias===null ? null : (t.alias||'별명'), cA = tc ? '#c9c3b1' : t.alias ? '#5c6396' : '#c9c0a8', cG = tc ? '#c9c3b1' : '#8a8169', cD = tc ? '#c9c3b1' : '#5a5444';
+      SK.text(t.name, L0, nTop, INK.nv, {f:'b', fs:fn}); const nw = SK.width(t.name,{f:'b',fs:fn}), sx2 = L0+nw+5;
+      const two = al !== null && sx2 + SK.width(al,{f:'r',fs:fa}) <= Rm;
+      let dTop;
+      if (two) { SK.text(al, sx2, nBase-fa*.88, cA, {f:'r', fs:fa}); SK.text(t.group, sx2, nBase-fa-.8-fg*.88, cG, {f:'r', fs:fg}); dTop = y+31*kf; }
+      else { SK.text(t.group, sx2, nBase-fg*.88, cG, {f:'r', fs:fg}); if (al !== null) { const aw = Rm-L0, aL = clip(wrapW(al, aw, {f:'r', fs:fa}), 1, aw, {f:'r', fs:fa}); SK.text(aL[0], L0, y+29*kf, cA, {f:'r', fs:fa}); dTop = y+42*kf; } else dTop = y+31*kf; }
+      // 타입 스티커: 오른쪽 아래. 설명은 스티커와 겹치지 않는 폭 안에서 칸에 들어가는 줄만큼
+      const tt = trainerTypes(t); if (tt[1]) SK.B.token({types:[tt[1]]}, 7, X0+Wc-28, y+h-12); SK.B.token({types:[tt[0]]}, 9, X0+Wc-15, y+h-17);
+      const dw = Wc-SW-7-28, dmax = Math.max(0, Math.floor((y+h-5-dTop)/lh)), lines = t.desc && dmax>0 ? clip(wrapW(t.desc, dw, {f:'r', fs:fd}), dmax, dw, {f:'r', fs:fd}) : [];
+      lines.forEach((s,k) => SK.text(s, L0, dTop+k*lh, cD, {f:'r', fs:fd}));
+      if (tc) { const s = names[at], fs = 14, sw = SK.width(s,{f:'b',fs})+16, sx = X0+SW+9, sy = y+33*kf, sh = fs+11, box = (a,b,w2,h2,t) => { SK.poly(R(a,b,w2,t),tc); SK.poly(R(a,b+h2-t,w2,t),tc); SK.poly(R(a,b,t,h2),tc); SK.poly(R(a+w2-t,b,t,h2),tc); }; const sd2 = [...t.id].reduce((a,ch)=>a*31+ch.charCodeAt(0)>>>0,3), ang = -(5 + sd2%7)*Math.PI/180, cx = sx+sw/2, cy = sy+sh/2; const k = inkK(t.id, at, b); g.save(); g.translate(cx,cy); g.rotate(ang); g.scale(k.s,k.s); g.translate(-cx,-cy); g.globalAlpha = .82*k.a; box(sx,sy,sw,sh,2); box(sx+3,sy+3,sw-6,sh-6,1); SK.text(s, sx+sw/2, sy+4, tc, {a:.5, f:'b', fs}); g.restore(); }   // 설명 칸 위에 찍은 도장. 속이 비어 설명이 비침. 기울기는 id로 고정(5~11도)
       }, grp, (box.dataset.t||pool[0].id)===t.id);
   }); if (!grp.cur) { grp.cur = box.firstChild; box.firstChild.paint(); } info(TRAINERS.find(t => t.id===grp.cur.dataset.id));
   for (const [id,s0] of [['back','뒤로'],['rand','상대 무작위'],['go','승부 시작']]) { const b = $('#'+id), lab = () => id==='rand' ? randLabel() : s0, s = s0, w = id==='back'?64:wide?Math.min(130,W*.215):W*.42, h = id==='back'?26:wide?34:42; b.innerHTML = `<span>${s}</span>`; b.style.width = w+'px'; b.style.height = h+'px'; const g = {}; skin(b,w,h,(x,y,w,h,q,o) => { const go = id==='go'&&!o; if (go) { SK.poly(SK.move(SK.par(x,y,w,h),4,4),INK.nv); SK.poly(SK.par(x,y,w,h),q?INK.lm:INK.rd); } else SK.B.plate(x,y,w,h,q&&!o,o); SK.text(lab(),x+w/2+h*.14,y+h/2-6,go?INK.nv:q&&!o?INK.lm:o?INK.offt:INK.nv,{a:.5,kx:.2}); },g); b.onpointerleave = b.onblur = () => { g.cur = null; b.paint(); }; } };
