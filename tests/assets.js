@@ -9,7 +9,7 @@ for(const t of TRAINERS){const sets=[t.party,t.party2,...Object.values(t.partyWi
   if(!has('assets/stickers/'+ks[0]+'.png')&&!has('assets/stickers/'+s.dex+'.png'))bad.push(t.id+' 스티커 없음 '+ks[0]);
   if(!has('assets/cries/'+s.dex+'.mp3'))bad.push(t.id+' 울음소리 없음 '+s.dex);
   if(!ABILITIES[m.ability])bad.push(t.id+' 특성 없음 '+m.ability);if(m.item&&!ITEMS[m.item])bad.push(t.id+' 도구 없음 '+m.item);if(!NATURES[m.nature])bad.push(t.id+' 성격 없음 '+m.nature);
-  if(m.moves.length!==4||new Set(m.moves).size!==4)bad.push(t.id+' 기술 수·중복 '+s.name);
+  if((s.fewMoves?m.moves.length<1||m.moves.length>4:m.moves.length!==4)||new Set(m.moves).size!==m.moves.length)bad.push(t.id+' 기술 수·중복 '+s.name);
   for(const x of m.moves){const mv=MOVES[x];if(!mv)bad.push(t.id+' 기술 없음 '+x);else if(!mv.desc)bad.push('설명 없음 '+x)}}}
 for(const [k,v] of Object.entries(ABILITIES))if(!v[1])bad.push('특성 설명 없음 '+k);
 for(const [k,v] of Object.entries(ITEMS))if(!v[1])bad.push('도구 설명 없음 '+k);

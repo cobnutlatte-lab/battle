@@ -6,7 +6,8 @@
    =================================================================== */
 const CONFIG = {
   medic: {heal:1/6, cure:30},   // 이삭 '약사' 특기: 2대2에서 턴마다 같은 편 회복 비율과 상태 이상 치료 확률(%)
-  secretRate: .25,      // 2대2 '상대 무작위'에서 숨은 캐릭터(secret) 둘이 상대로 나올 확률
+  secretRate: .25,
+  soloRate: .2,         // 1대1 '상대 무작위'·'랜덤 매치'에서 1대1 히든 보스(solo:true)가 상대로 나올 확률      // 2대2 '상대 무작위'에서 숨은 캐릭터(secret) 둘이 상대로 나올 확률
   level: 50,
   // 포켓몬 그림 폴더. front/도감번호.png, back/도감번호.png로 찾음(폼·성별·이로치 규칙은 ui.js spriteKey). 비우면 타입 색 표식으로 대신함
   spriteDir: 'assets/sprites',
@@ -70,7 +71,8 @@ const F = {g:'f'}, Ma = {g:'m'};
 /* 히든 보스 뱃지. need에 든 트레이너가 모두 있는 판을 이기면 얻음(같은 판에서). 히든 보스가 늘면 여기에 한 줄씩 추가
    name·hint는 도감에 그대로 나옴. 만나기 전에는 이름이 ???로 가려짐 */
 const BADGES = [
-  { id:'revel', name:'폐허의 비늘', group:'REVEL HEART', need:['sunset','morning'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#ff4f9a' },
+  { id:'revel', name:'폐허의 비늘', group:'REVEL HEART', need:['sunset','morning'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#ff4f9a', img:'revel.png', frames:16 },
+  { id:'voyager', name:'골든 레코드', group:'비밀 내레이터 클럽', need:['voyager'], hint:'1대1에서 상대를 무작위로 고르면 가끔 나타나는 누군가', col:'#b68cff' },
 ];
 const TRAINERS = [
   { id:'kim', alias:'Boogie Man in the Closet', desc:'', name:'김평안', group:'이방의 묵시록', place:'ruin', hidden:['신중'], lines:{vs:'당신의 하루는 평안하십니까?', last:'기쁨 희망 소생 소생!', win:'괜찮아 나의 하루는 평안해', lose:'너의 하루는 평안해서 다행이야'}, party:[
@@ -89,7 +91,16 @@ const TRAINERS = [
     mon('aegislash','stanceChange','quiet',['kingsShield','shadowBall','flashCannon','shadowSneak'],'leftovers'),
     mon('froslass','cursedBody','timid',['icyWind','thunderWave','taunt','destinyBond'],'focusSash'),
   ]},
-  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, hidden:['능숙'], lines:{vs:'위치에 스탠바이 완료~. 아. 자기 소개 시간이었나?', last:'맡길게.', win:'아, 아. 내레이션 종료. 수고했어, 너도.', lose:'와. 놀랐어.'}, party:[
+  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', hidden:['능숙'], lines:{vs:'위치에 스탠바이 완료~. 아. 자기 소개 시간이었나?', last:'맡길게.', win:'아, 아. 내레이션 종료. 수고했어, 너도.', lose:'와. 놀랐어.'}, party:[
+    mon('minior','shieldsDown','jolly',['shellSmash','acrobatics','rockSlide','earthquake'],'sitrus'),
+    mon('clefable','magicGuard','modest',['moonblast','flamethrower','calmMind','moonlight'],'lifeOrb'),
+    mon('cosmoem','sturdy','bold',['cosmicPower','teleport'],'leftovers'),
+    mon('beheeyem','synchronize','modest',['psychic','shadowBall','thunderbolt','nastyPlot'],'focusSash'),
+    mon('eevee','adaptability','adamant',['doubleEdge','quickAttack','bite','charm'],'eviolite'),
+    mon('yamper','rattled','jolly',['spark','nuzzle','crunch','playRough'],'lum'),
+  ]},
+  /* 1대1 히든 보스 이도현(우주로 열린 극장). 예전 이도현 엔트리 그대로, 레벨 57. 선택 화면에는 안 나오고 1대1 무작위 상대로만 CONFIG.soloRate 확률로 나옴 */
+  { id:'voyager', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, secret:true, solo:true, hidden:['능숙'], lines:{vs:['상영을 시작합니다. …관객은 너 하나뿐이네.','오래 기다렸지. 여기까지 온 관객은 처음이야.'], last:['엔딩 크레딧은 아직이야.','마지막 릴, 감을게.'], win:['오늘의 상영은 여기까지. 출구는 왼쪽이야.','다음 회차에 또 와.'], lose:['…컷. 좋은 장면이었어.','이 장면은 편집 안 할게.']}, party:[
     mon('minior','shieldsDown','jolly',['shellSmash','acrobatics','rockSlide','earthquake'],'sitrus'),
     mon('clefable','magicGuard','modest',['moonblast','flamethrower','calmMind','moonlight'],'lifeOrb'),
     mon('lunala','shadowShield','timid',['moongeistBeam','moonblast','calmMind','roost'],'leftovers'),
@@ -352,6 +363,8 @@ const SPECIES = {
   gholdengo: { dex:1000, name:'타부자고',     types:['steel','ghost'],    base:[87,60,95,133,91,84] },
   corviknight:{ dex:823, name:'아머까오',     types:['flying','steel'],   base:[98,87,105,53,85,67] },
   zoroark:   { dex:571, name:'조로아크',     types:['dark'],             base:[60,105,60,120,60,105] },
+  cosmoem:   { dex:790, name:'코스모움',     types:['psychic'],          base:[43,29,131,29,131,37], nfe:true, fewMoves:true },   // 실제로 배우는 기술이 코스믹파워·순간이동(코스모그 때 튀어오르기)뿐이라 4개 미만 허용
+  beheeyem:  { dex:606, name:'리그레',       types:['psychic'],          base:[75,75,75,125,95,40] },
   lunala:    { dex:792, name:'루나아라',     types:['psychic','ghost'],  base:[137,113,89,137,107,97] },
   deoxys:    { dex:386, name:'테오키스',     types:['psychic'],          base:[50,150,50,150,50,150] },
   eevee:     { dex:133, name:'이브이',       types:['normal'],           base:[55,55,50,45,65,55], nfe:true },
@@ -467,6 +480,7 @@ const MOVES = {
   rockSlide:   M('스톤샤워','rock','p',75,95,10,{spread:'foes',sec:{ch:20,flinch:true},desc:'상대 모두를 공격한다. 가끔 풀죽게 한다.'}),
   moongeistBeam: M('섀도레이','ghost','s',100,100,5,{noAbil:true,desc:'상대의 특성을 무시하고 공격한다.'}),
   moonblast:   M('문포스','fairy','s',95,100,15,{sec:{ch:10,drop:{spa:-1}},desc:'가끔 특수공격을 떨어뜨린다.'}),
+  cosmicPower: M('코스믹파워','psychic','x',0,0,20,{self:true,boost:{def:1,spd:1},desc:'방어와 특수방어가 오른다.'}),
   calmMind:    M('명상','psychic','x',0,0,20,{self:true,boost:{spa:1,spd:1},desc:'특수공격과 특수방어가 오른다.'}),
   splash:      M('튀어오르기','normal','x',0,0,40,{self:true,nothing:true,desc:'튀어오른다. 아무 일도 일어나지 않는다.'}),
   teleport:    M('순간이동','psychic','x',0,0,20,{self:true,pivot:true,pri:-6,desc:'턴 마지막에 다른 포켓몬과 교체한다.'}),
@@ -548,7 +562,7 @@ const ABILITIES = {
   poisonPoint:['독가시','접촉한 상대를 30% 확률로 독에 걸리게 한다.'],
   thickFat:['두꺼운지방','불꽃·얼음 기술의 피해가 절반이 된다.'],
   protean:['변환자재','쓰는 기술과 같은 타입으로 변한다.'],
-  levitate:['부유','땅 기술에 맞지 않는다.'],
+  levitate:['부유','땅 기술에 맞지 않는다.'], sturdy:['옹골참','HP가 가득 찬 상태에서는 한 번에 쓰러지지 않는다.'],
   pickpocket:['나쁜손버릇','빈손일 때 접촉한 상대의 도구를 훔친다.'],
   unnerve:['긴장감','상대가 나무열매를 먹지 못한다.'],
   flashFire:['타오르는불꽃','불꽃 기술을 흡수해 자기 불꽃이 강해진다.'],

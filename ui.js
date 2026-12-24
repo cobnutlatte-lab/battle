@@ -120,6 +120,8 @@ function sprite(m, back, size) {
 /* ---------- 도감: 전적·뱃지 ---------- */
 /* 뱃지 그림(SVG). 팔각 메달 + 물결·비늘 무늬. own=false면 실루엣과 ?만 */
 function badgeSVG(bg, own, s) {
+  if (bg.img) { const k = Math.max(1, Math.ceil(s/48)), z = 48*k, n = bg.frames||1;
+    return `<span class="bdgw" style="width:${z}px;height:${z}px"><span class="bdgi${own?'':' lock'}" style="background-image:url(assets/badges/${bg.img});background-size:${z*n}px ${z}px;--bw:${-z*n}px;animation-duration:${n*.11}s;animation-timing-function:steps(${n})"></span>${own?'':'<b>?</b>'}</span>`; }
   const c = own ? bg.col : '#2a3270', e = own ? '#0c1440' : '#151c52', hi = own ? '#ffffffaa' : '#3a4388', p = [];
   for (let i=0;i<8;i++) { const a = Math.PI/8 + i*Math.PI/4; p.push(`${(20+19*Math.cos(a)).toFixed(1)},${(20+19*Math.sin(a)).toFixed(1)}`); }
   const inner = own ? `<path d="M9 23 q5.5-6 11 0 t11 0" fill="none" stroke="#0c1440" stroke-width="2.6"/><path d="M9 29 q5.5-6 11 0 t11 0" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M14 16 l6-6 6 6 -6 4z" fill="#ffe93b" stroke="#0c1440" stroke-width="1.6"/>`
@@ -309,10 +311,15 @@ function pick(m, keep) {
     const one = m===2 && slots.slice(half).filter(Boolean).length===1;      // 상대 한 명만 골라 뒀으면 그 사람은 두고 짝만 정함
     rolling = true; if (!one) slots.fill(null,half); draw(); const left = pool.map(t => t.id).filter(i => !slots.includes(i)), cards = [...box.children].filter(b => left.includes(b.dataset.id));
     await roll(cards);
-    const hide = TRAINERS.filter(t => t.secret && !slots.includes(t.id)), pair = hide.filter(t => t.group===(hide[0]||{}).group).map(t => t.id);
-    if (m===2 && !one && pair.length>=2 && Math.random()<CONFIG.secretRate) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); }
-    else foePick(left, slots, half);
+    if (one || !secretFoe(m)) foePick(left, slots, half);
     rolling = false; SFX.pick(); if (!$('#select').hidden) draw();
+  };
+  /* 히든 보스를 상대로 넣어 봄. 2대2: 같은 소속 secret 둘(solo 아닌 것), 1대1: solo 보스 하나(내 캐릭터와 같은 사람이면 안 나옴). 넣었으면 true */
+  const secretFoe = m => {
+    if (m===2) { const hide = TRAINERS.filter(t => t.secret && !t.solo), pair = hide.filter(t => t.group===(hide[0]||{}).group).map(t => t.id);
+      if (pair.length>=2 && Math.random()<CONFIG.secretRate) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); return true; } return false; }
+    const me = TRAINERS.find(t => t.id===slots[0])||{}, solo = TRAINERS.filter(t => t.secret && t.solo && t.name!==me.name && t.id!==lastFoes);
+    if (solo.length && Math.random()<(CONFIG.soloRate||0)) { slots[half] = solo[Math.floor(Math.random()*solo.length)].id; lastFoes = slots[half]; return true; } return false;
   };
   /* 랜덤 매치(완전 무작위): 나(와 파트너)부터 상대까지 전부 다시 뽑음. 상대 쪽은 '상대 무작위'와 같은 규칙(같은 소속 우선, 비밀 짝 확률 포함) */
   $('#all').onclick = async () => {
@@ -320,9 +327,8 @@ function pick(m, keep) {
     rolling = true; slots.fill(null); draw(); const ids = pool.map(t => t.id), cards = [...box.children];
     await roll(cards);
     for (let k=0;k<half;k++) { const left = ids.filter(i => !slots.includes(i)); slots[k] = left[Math.floor(Math.random()*left.length)]; }
-    const left = ids.filter(i => !slots.includes(i)), hide = TRAINERS.filter(t => t.secret), pair = hide.filter(t => t.group===(hide[0]||{}).group).map(t => t.id);
-    if (m===2 && pair.length>=2 && Math.random()<CONFIG.secretRate) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); }
-    else foePick(left, slots, half);
+    const left = ids.filter(i => !slots.includes(i));
+    if (!secretFoe(m)) foePick(left, slots, half);
     rolling = false; SFX.pick(); if (!$('#select').hidden) { draw(); const me = [...box.children].find(b => b.dataset.id===slots[0]); if (me) { const o = grp.cur; grp.cur = me; o && o.paint(); me.paint(); grp.on(me); me.scrollIntoView({block:'nearest'}); } }
   };
   $('#go').onclick = () => { if (wiping || rolling || slots.includes(null)) return SFX.no(); SFX.ok(); cancel = null; repaint = null; lastPick = [slots.slice(0,half), slots.slice(half)]; wipe(() => run(lastPick)); };

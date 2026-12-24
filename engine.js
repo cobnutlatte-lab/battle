@@ -298,11 +298,11 @@ class Battle {
       if (mv.axel && n && !this.chance(this.acc(m, mv))) break;
       if (d.ability==='disguise' && !d.busted) { d.busted = true; n++; if (!d.fake) this.emit('form', q, {look:{dex:d.dex,name:d.name,types:d.types,g:d.g,shiny:d.shiny,alt:d.alt,busted:true}}); this.emit('guard', q, {block:true}); this.say(`${T}의 탈이 대신 맞았다!`); this.hurt(q, Math.floor(d.max/8)); continue; }
       const crit = this.rng()*rate < 1, r = mv.type==='none' ? this.plain(p,q,mv,crit) : this.damage(p, q, mv, (85+Math.floor(this.rng()*16))/100, crit, mv.axel ? mv.pow*(n+1) : mv.pow);
-      let x = Math.min(d.hp, r.dmg); const sash = x>=d.hp && d.hp===d.max && d.item==='focusSash'; if (sash) x--;
+      let x = Math.min(d.hp, r.dmg); const sash = x>=d.hp && d.hp===d.max && (d.item==='focusSash' || d.ability==='sturdy'); if (sash) x--;   // 옹골참: HP가 가득일 때 한 번에 쓰러지지 않음(띠처럼)
       d.hp -= x; dealt += x; n++; crits += crit; if (foe) { m.dealt += x; if (d.hp<=0) m.kos++; }
       this.emit('hit', q, {hp:d.hp, dmg:x, eff, crit, quick:max>1});
       if (foe && d.hp<=0 && m.ability==='moxie' && m.hp>0) { this.emit('ability', p, {name:ABILITIES.moxie[0]}); this.stage(p, {atk:1}, false); }   // 자기과신: 쓰러뜨리면 공격 +1
-      if (sash) this.useItem(q, `${josa(T,'은/는')} 기합의띠로 버텼다!`);
+      if (sash) { if (d.ability==='sturdy') { this.emit('ability', q, {name:ABILITIES.sturdy[0]}); this.say(`${josa(T,'은/는')} 옹골참으로 버텼다!`); } else this.useItem(q, `${josa(T,'은/는')} 기합의띠로 버텼다!`); }
       if (d.fake) { d.fake = null; this.emit('look', q, {look:{id:d.id,name:d.name,types:d.types,dex:d.dex,g:d.g,shiny:d.shiny,alt:d.alt,busted:d.busted}}); this.say(`${this.label(q)}의 일루전이 풀렸다!`); }
       if (mv.cat==='p' && d.ability==='weakArmor' && d.hp>0) { this.emit('ability', q, {name:ABILITIES.weakArmor[0]}); this.stage(q, {def:-1,spe:2}, false); }
     }
