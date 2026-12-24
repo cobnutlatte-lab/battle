@@ -14,6 +14,18 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const opt = {fast:false, sound:true, shake:!still, motion:!still};
 try { Object.assign(opt, JSON.parse(localStorage.getItem('duel-opt')||'{}')); } catch {}
 const saveOpt = () => { try { localStorage.setItem('duel-opt', JSON.stringify(opt)); } catch {} };
+/* 전적·뱃지 기록(이 브라우저에만 남음). me[내 캐릭터 id] = {1:{w,l,d}, 2:{w,l,d}, vs:{상대 id:{w,l,d}}}, met = 만난 상대, badge[id] = {at, by, mate} */
+let REC = {}; try { REC = JSON.parse(localStorage.getItem('duel-rec')||'{}')||{}; } catch {} REC.me = REC.me||{}; REC.met = REC.met||{}; REC.badge = REC.badge||{};
+const saveRec = () => { try { localStorage.setItem('duel-rec', JSON.stringify(REC)); } catch {} };
+/* 한 판 끝날 때 부름. w: 0 내가 이김, 1 짐(포기 포함), <0 무승부. 새로 얻은 뱃지 목록을 돌려줌 */
+function record(w) {
+  const me = B.sides[0][0].trainer, mate = B.sides[0][1] && B.sides[0][1].trainer, foes = B.sides[1].map(s => s.trainer), k = w<0 ? 'd' : w===0 ? 'w' : 'l', md = B.double ? 2 : 1;
+  const r = REC.me[me.id] = REC.me[me.id] || {vs:{}}; r[md] = r[md] || {w:0,l:0,d:0}; r[md][k]++;
+  for (const f of foes) { const v = r.vs[f.id] = r.vs[f.id] || {w:0,l:0,d:0}; v[k]++; REC.met[f.id] = 1; }
+  const got = k==='w' ? BADGES.filter(bg => !REC.badge[bg.id] && bg.need.every(id => foes.some(f => f.id===id))) : [];
+  for (const bg of got) REC.badge[bg.id] = {at:Date.now(), by:me.id, mate:mate ? mate.id : null};
+  saveRec(); return got;
+}
 const OPTS = [['sound','소리'],['shake','흔들림'],['motion','배경 움직임']]; SFX.on = () => opt.sound; BGM.on = () => opt.sound;
 
 /* ---------- 화면 크기: 창을 가득 채우고, 가로형·세로형 배치를 고름 ---------- */
@@ -105,13 +117,55 @@ function sprite(m, back, size) {
   return d;
 }
 
+/* ---------- 도감: 전적·뱃지 ---------- */
+/* 뱃지 그림(SVG). 팔각 메달 + 물결·비늘 무늬. own=false면 실루엣과 ?만 */
+function badgeSVG(bg, own, s) {
+  const c = own ? bg.col : '#2a3270', e = own ? '#0c1440' : '#151c52', hi = own ? '#ffffffaa' : '#3a4388', p = [];
+  for (let i=0;i<8;i++) { const a = Math.PI/8 + i*Math.PI/4; p.push(`${(20+19*Math.cos(a)).toFixed(1)},${(20+19*Math.sin(a)).toFixed(1)}`); }
+  const inner = own ? `<path d="M9 23 q5.5-6 11 0 t11 0" fill="none" stroke="#0c1440" stroke-width="2.6"/><path d="M9 29 q5.5-6 11 0 t11 0" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M14 16 l6-6 6 6 -6 4z" fill="#ffe93b" stroke="#0c1440" stroke-width="1.6"/>`
+    : `<text x="20" y="27" text-anchor="middle" font-family="G" font-weight="700" font-size="17" fill="#5a63a8">?</text>`;
+  return `<svg class="bdg" viewBox="0 0 40 40" width="${s}" height="${s}" aria-hidden="true"><polygon points="${p.join(' ')}" transform="translate(2 2)" fill="#0c1440"/><polygon points="${p.join(' ')}" fill="${c}" stroke="${e}" stroke-width="2.4"/><polygon points="${p.join(' ')}" fill="none" stroke="${hi}" stroke-width="1" transform="translate(20 20) scale(.8) translate(-20 -20)"/>${inner}</svg>`;
+}
+function dex(tab = 'rec') {
+  cancel = $('#dexback').onclick = async () => { SFX.no(); cancel = null; while (wiping) await new Promise(r => setTimeout(r,30)); wipe(title); };
+  show('dex'); const sc = $('#dex'), body = $('#dexbody'), tabs = $('#dextabs'), gc = t => (GROUP_COL[t.group]||'#ffe93b');
+  SK.on($('#dex canvas'), W, H, () => { SK.poly([[0,0],[W,0],[W,H],[0,H]], INK.nv); SK.poly([[0,H*.86],[W,H*.62],[W,H*.68],[0,H*.92]], '#1a2466'); SK.poly([[0,H*.93],[W,H*.71],[W,H*.73],[0,H*.95]], INK.lm); });
+  const tot = {w:0,l:0,d:0}; for (const id in REC.me) for (const md of [1,2]) { const x = REC.me[id][md]; if (x) for (const k of ['w','l','d']) tot[k] += x[k]; }
+  const n = tot.w+tot.l+tot.d, nb = BADGES.filter(bg => REC.badge[bg.id]).length, pct = (w,all) => all ? Math.round(w/all*100)+'%' : '–';
+  $('#dexsum').innerHTML = `<span>${n}판</span><span>${tot.w}승 ${tot.l}패${tot.d?` ${tot.d}무`:''}</span><span>승률 ${pct(tot.w,n)}</span><span>뱃지 ${nb}/${BADGES.length}</span>`;
+  tabs.innerHTML = ''; for (const [k,s] of [['rec','전적'],['badge','뱃지']]) { const b = el('button','bt',s); b.setAttribute('role','tab'); b.setAttribute('aria-selected', k===tab); b.onclick = () => { if (k===tab) return; SFX.move(); dex(k); }; tabs.append(b); }
+  body.innerHTML = ''; body.scrollTop = 0;
+  if (tab==='rec') {
+    const pool = TRAINERS.filter(t => !t.secret), name = id => { const t = TRAINERS.find(x => x.id===id); return t ? (t.secret && !REC.met[id] ? '???' : t.name) : id; };
+    pool.sort((a,b) => { const g = r => r ? [1,2].reduce((s,md) => s+(r[md]?r[md].w+r[md].l+r[md].d:0),0) : 0; return g(REC.me[b.id])-g(REC.me[a.id]); });
+    for (const t of pool) {
+      const r = REC.me[t.id], m1 = r&&r[1]||{w:0,l:0,d:0}, m2 = r&&r[2]||{w:0,l:0,d:0}, all = m1.w+m1.l+m1.d+m2.w+m2.l+m2.d, ww = m1.w+m2.w;
+      const row = el('button','dxr'+(all?'':' none'), `<i style="background:${gc(t)}"></i><b>${t.name}</b><small>${t.group}</small><span class="m">1대1 <em>${m1.w}승 ${m1.l}패</em></span><span class="m">2대2 <em>${m2.w}승 ${m2.l}패</em></span><span class="pc"><span class="bar"><i style="transform:scaleX(${all?ww/all:0})"></i></span>${all?pct(ww,all):'아직 안 해 봄'}</span>`);
+      row.setAttribute('aria-expanded','false');
+      row.onclick = () => { if (!all) return SFX.no(); SFX.move(); const open = row.getAttribute('aria-expanded')==='true'; body.querySelectorAll('.dxr[aria-expanded=true]').forEach(x => { x.setAttribute('aria-expanded','false'); x.nextSibling && x.nextSibling.classList.contains('dxv') && x.nextSibling.remove(); }); if (open) return;
+        row.setAttribute('aria-expanded','true'); const vs = Object.entries(r.vs).sort((a,b) => (b[1].w+b[1].l+b[1].d)-(a[1].w+a[1].l+a[1].d));
+        const v = el('div','dxv', vs.map(([id,x]) => { const o = TRAINERS.find(y => y.id===id)||{group:''}; return `<span class="chip" style="--gc:${gc(o)}"><b>${name(id)}</b> ${x.w}승 ${x.l}패${x.d?` ${x.d}무`:''}</span>`; }).join('') || '<span class="chip">기록 없음</span>'); row.after(v); };
+      body.append(row);
+    }
+    const clr = el('button','bt dxclr','기록 지우기'); let sure = false; clr.onclick = () => { if (!sure) { sure = true; SFX.no(); clr.textContent = '정말 지울까요? 한 번 더 누르면 지워져요'; return; } REC = {me:{}, met:{}, badge:{}}; saveRec(); SFX.ok(); dex('rec'); };
+    body.append(clr);
+  } else {
+    const grid = el('div','dxb'); body.append(grid);
+    for (const bg of BADGES) { const got = REC.badge[bg.id], met = bg.need.some(id => REC.met[id]), who = id => (TRAINERS.find(t => t.id===id)||{}).name || '';
+      const d = got ? new Date(got.at) : null, when = d ? `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}` : '';
+      grid.append(el('div','dxbd'+(got?' got':''), `${badgeSVG(bg, !!got, 64)}<b>${got||met ? bg.name : '???'}</b><small>${got ? `${when} · ${who(got.by)}${got.mate?` & ${who(got.mate)}`:''}` : met ? `${bg.group} · 만났지만 아직 못 이겼어요` : bg.hint}</small>`)); }
+    grid.append(el('div','dxbd soon', `<svg class="bdg" viewBox="0 0 40 40" width="64" height="64" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#3a4388" stroke-width="2" stroke-dasharray="4 3"/></svg><b>더 늘어날 예정</b><small>새 히든 보스가 생기면 여기에 뱃지 자리가 생겨요</small>`));
+  }
+  repaint = () => dex(tab); focusFirst(sc);
+}
+
 /* ---------- 타이틀 ---------- */
 let mode = 1, lastPick = null, B = null, log;
 function title() {
   BGM.play('title');
   cancel = null; show('title'); const n = $('#title nav'), g = {}; let first = true;
-  const lab = () => `소리 ${opt.sound?'켜짐':'꺼짐'}`, items = [['1대1','go',() => wipe(() => pick(1))],['2대2','',() => wipe(() => pick(2))],[lab,'set',b => { opt.sound = !opt.sound; saveOpt(); draw(); }]];
-  const draw = () => { const at = g.cur ? [...n.children].indexOf(g.cur) : 0; n.innerHTML = ''; items.forEach(([s,c,f],i) => { const t = typeof s==='function'?s():s, z = wide?[3,3,2][i]:[3,3,2][i], w = wide?[Math.min(230,W*.36),Math.min(206,W*.32),150][i]:[W*.66,W*.58,150][i], h = wide?[54,44,32][i]:[54,48,40][i]; const b = el('button','pl '+c,`<span>${t}</span>`); b.style.cssText = `width:${w}px;height:${h}px;margin-right:${wide?i*21:i*14}px`; b.onclick = () => { SFX.ok(); f(b); }; n.append(b); skin(b,w,h,label(t,z),g,i===at);
+  const lab = () => `소리 ${opt.sound?'켜짐':'꺼짐'}`, items = [['1대1','go',() => wipe(() => pick(1))],['2대2','',() => wipe(() => pick(2))],['도감','',() => wipe(dex)],[lab,'set',b => { opt.sound = !opt.sound; saveOpt(); draw(); }]];
+  const draw = () => { const at = g.cur ? [...n.children].indexOf(g.cur) : 0; n.innerHTML = ''; items.forEach(([s,c,f],i) => { const t = typeof s==='function'?s():s, z = [3,3,2,2][i], w = wide?[Math.min(230,W*.36),Math.min(206,W*.32),Math.min(176,W*.28),150][i]:[W*.66,W*.58,W*.48,150][i], h = wide?[54,44,38,32][i]:[54,48,44,40][i]; const b = el('button','pl '+c,`<span>${t}</span>`); b.style.cssText = `width:${w}px;height:${h}px;margin-right:${wide?i*21:i*14}px`; b.onclick = () => { SFX.ok(); f(b); }; n.append(b); skin(b,w,h,label(t,z),g,i===at);
       if (first && !still) b.animate([{translate:'120% 0'},{translate:'0 0'}],{duration:260,delay:160+i*60,easing:'cubic-bezier(.2,1.2,.4,1)',fill:'backwards'}); }); };
   const art = () => { const cv = $('#title canvas'); SK.on(cv,W,H,() => { SK.pic([[0,0],[W,0],[W,H],[0,H]],'city',W*.72,H*.34); const x1 = wide?W*.64:W*1.3, x2 = wide?W*.41:W*1.0, hh = wide?H:H*.60, p = wide ? [[0,0],[x1+12,0],[x2+12,H],[0,H]] : [[0,0],[W,0],[W,hh-46],[0,hh+10]]; p.inner = wide ? [[0,0],[x1,0],[x2,H],[0,H]] : [[0,0],[W,0],[W,hh-58],[0,hh-4]]; SK.B.slab(p,INK.cb,H*.12,42,INK.cb2);
       const by = wide?H*.83:hh-30; SK.poly([[0,by],[W,by-(wide?H*.24:52)],[W,by-(wide?H*.18:40)],[0,by+(wide?H*.085:14)]],INK.lm); });
@@ -552,12 +606,12 @@ async function run(sides) {
   if (id===runId) result(quit ? 1 : B.winner, quit);
 }
 async function result(w, quit) {
-  const win = w===0; setFocus(null); for (const k in V) gone(V[k]); $('#top').hidden = true;
+  const win = w===0; setFocus(null); for (const k in V) gone(V[k]); $('#top').hidden = true; const got = record(w);
   const nm = B.sides[1].map(s => s.trainer.name), last = nm[nm.length-1]; BGM.play(win ? 'win' : 'lose');
   await say(quit ? '승부를 포기했다…' : w<0 ? '양쪽 모두 쓰러졌다!' : win ? `${nm.join(', ')}${josa(last,'과/와').slice(last.length)}의 승부에서 이겼다!` : '눈앞이 캄캄해졌다…');
   $('#line').hidden = true; const side = B.sides[w<0?0:w], all = side.flatMap(s => s.party.map(m => ({m,t:s.trainer}))).sort((a,b) => b.m.dealt-a.m.dealt||b.m.kos-a.m.kos), mvp = all[0], us = B.sides.map(sd => sd.map(x => x.trainer)), talk = w<0 ? [] : [[mvp.t,lineOf(mvp.t,'win',us[1-w])], ...(t => [[t,t?lineOf(t,'lose',us[w]):'']])(w ? us[0][0] : us[1].find(t => lineOf(t,'lose',us[0])))].filter(x => x[1]);
   const rows = B.sides.flatMap((sd,s) => sd.map(sl => ({n:sl.trainer.name, s, d:sl.party.reduce((n,m) => n+m.dealt,0), k:sl.party.reduce((n,m) => n+m.kos,0), l:sl.party.filter(m => m.hp>0).length}))), top = Math.max(1,...rows.map(x => x.d));
-  const s = sheet(`<div class="rh"><canvas></canvas><b class="rd">${w<0?'무승부':win?'승리':'패배'}</b><div>${B.turnNo}턴${w<0||!(mvp.m.dealt||mvp.m.kos)?'':`<br>최고 활약: ${mvp.t.name}의 ${mvp.m.name}<br>${mvp.m.dealt} 피해 · ${mvp.m.kos}마리 쓰러뜨림`}</div></div>${talk.map(([t,x]) => `<div class="dt"><b>${t.name}</b> “${x}”</div>`).join('')}<div class="rl">${rows.map(x => `<div><b>${x.n}</b><span class="bar"><i style="transform:scaleX(0)"></i><i style="transform:scaleX(${x.d/top});background:${x.s?'var(--red)':'var(--sky)'}"></i></span><span>${x.d} 피해</span><span>${x.k}마리</span></div>`).join('')}</div><div class="three"><button class="bt">다시 하기</button><button class="bt">캐릭터 선택</button><button class="bt">처음으로</button></div>`, 420); s.style.bottom = wide?(H<340?'10px':'20px'):'22%'; s.style.maxHeight = (wide?H-24:H*.72)+'px'; { const t = w<0?'무승부':win?'승리':'패배', z = wide?4:3; SK.on(s.querySelector('canvas'),SK.lettersW(t,z)+14,12*z+z*2+30,() => SK.letters(t,5,z*2+4,z,win?1:2)); }
+  const s = sheet(`<div class="rh"><canvas></canvas><b class="rd">${w<0?'무승부':win?'승리':'패배'}</b><div>${B.turnNo}턴${w<0||!(mvp.m.dealt||mvp.m.kos)?'':`<br>최고 활약: ${mvp.t.name}의 ${mvp.m.name}<br>${mvp.m.dealt} 피해 · ${mvp.m.kos}마리 쓰러뜨림`}</div></div>${talk.map(([t,x]) => `<div class="dt"><b>${t.name}</b> “${x}”</div>`).join('')}${got.map(bg => `<div class="gotb">${badgeSVG(bg,true,34)}<div><b>뱃지 획득!</b><br>${bg.name} · 도감에서 볼 수 있어요</div></div>`).join('')}<div class="rl">${rows.map(x => `<div><b>${x.n}</b><span class="bar"><i style="transform:scaleX(0)"></i><i style="transform:scaleX(${x.d/top});background:${x.s?'var(--red)':'var(--sky)'}"></i></span><span>${x.d} 피해</span><span>${x.k}마리</span></div>`).join('')}</div><div class="three"><button class="bt">다시 하기</button><button class="bt">캐릭터 선택</button><button class="bt">처음으로</button></div>`, 420); s.style.bottom = wide?(H<340?'10px':'20px'):'22%'; s.style.maxHeight = (wide?H-24:H*.72)+'px'; { const t = w<0?'무승부':win?'승리':'패배', z = wide?4:3; SK.on(s.querySelector('canvas'),SK.lettersW(t,z)+14,12*z+z*2+30,() => SK.letters(t,5,z*2+4,z,win?1:2)); }
   anim(s, [{transform:'translateX(-50%) scale(.9)',opacity:0},{transform:'translateX(-50%)',opacity:1}], {duration:240,easing:SPRING});
   redraw = null; const b = s.querySelectorAll('.bt'), go = g => () => { SFX.ok(); leave(g); }; b[0].onclick = go(() => run(lastPick)); b[1].onclick = go(() => pick(mode));   // 캐릭터 선택: 고른 것을 다 풀고 처음부터(스크롤 아래에 고른 카드가 남아 있으면 헷갈린다는 의견) b[2].onclick = go(title); focusFirst(s);
 }

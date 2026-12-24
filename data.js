@@ -67,6 +67,11 @@ const STYLES = {
    secret: true면 선택 화면에 안 나옴. 2대2에서 '상대 무작위'를 누르면 CONFIG.secretRate 확률로 같은 소속 둘이 상대로 깜짝 등장함
    party : 1~6마리 */
 const F = {g:'f'}, Ma = {g:'m'};
+/* 히든 보스 뱃지. need에 든 트레이너가 모두 있는 판을 이기면 얻음(같은 판에서). 히든 보스가 늘면 여기에 한 줄씩 추가
+   name·hint는 도감에 그대로 나옴. 만나기 전에는 이름이 ???로 가려짐 */
+const BADGES = [
+  { id:'revel', name:'폐허의 비늘', group:'REVEL HEART', need:['sunset','morning'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#ff4f9a' },
+];
 const TRAINERS = [
   { id:'kim', alias:'Boogie Man in the Closet', desc:'', name:'김평안', group:'이방의 묵시록', place:'ruin', hidden:['신중'], lines:{vs:'당신의 하루는 평안하십니까?', last:'기쁨 희망 소생 소생!', win:'괜찮아 나의 하루는 평안해', lose:'너의 하루는 평안해서 다행이야'}, party:[
     mon('greninja','protean','timid',['waterShuriken','darkPulse','sludgeWave','iceBeam'],'lifeOrb'),

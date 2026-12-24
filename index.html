@@ -46,6 +46,21 @@ button:focus{outline:none}button[aria-disabled=true]{cursor:not-allowed}
 .port #cards{left:0;top:calc(max(160px,37%) + 34px);bottom:64px;padding:12px 30px 12px 20px;align-content:start}.port #select footer{right:14px;left:8px;justify-content:space-between;gap:8px}
 .dot{width:14px;height:14px;border:2px solid var(--nv);transform:skewX(-14deg);flex:none}
 
+/* 도감 */
+#dex header{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:center;z-index:2}#dex header>b{background:var(--lm);color:var(--nv);padding:4px 16px 4px 14px;font-weight:700;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#dextabs{display:flex;gap:4px;margin-left:auto}#dextabs .bt{min-height:26px;padding:2px 16px;background:linear-gradient(var(--lm),var(--lm)) left bottom/100% 3px no-repeat,#1a2466;color:var(--pp);font-weight:700}#dextabs .bt[aria-selected=true]{background:var(--lm);color:var(--nv)}
+#dexsum{position:absolute;left:14px;right:14px;top:50px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}#dexsum span{background:#1a2466;color:var(--pp);padding:2px 10px;font-weight:700;font-size:12px;transform:skewX(-10deg)}
+#dexbody{position:absolute;left:12px;right:12px;top:80px;bottom:14px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px 6px 30px 2px;scrollbar-width:thin}
+.dxr{display:grid;grid-template-columns:8px minmax(70px,auto) 1fr auto auto 120px;gap:4px 10px;align-items:center;text-align:left;background:var(--pp);color:var(--nv);padding:7px 12px 7px 0;box-shadow:3px 3px 0 #050a2a;flex:none}
+.dxr>i{align-self:stretch;margin:-7px 0}.dxr b{font-size:15px;font-weight:700;white-space:nowrap}.dxr small{color:#8a8169;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dxr .m{font-size:11px;color:#6b6450;white-space:nowrap}.dxr .m em{font-style:normal;font-weight:700;color:var(--nv)}.dxr .pc{display:flex;gap:6px;align-items:center;font-size:11px;font-weight:700;white-space:nowrap}.dxr .pc .bar{flex:1;min-width:40px;border-color:var(--nv);background:#d9cfb4}.dxr .pc .bar i{position:absolute;inset:0;background:var(--sky);transform-origin:left}
+.dxr.none{background:#cfc8b2;color:#6b6450}.dxr.none .m em{color:#6b6450}#dexback{min-height:28px;padding:3px 18px 3px 16px;font-weight:700;background:var(--pp);color:var(--nv);box-shadow:3px 3px 0 #050a2a}#dexback:focus-visible,#dexback:active{background:var(--lm)}.dxr[aria-expanded=true]{box-shadow:3px 3px 0 var(--lm);outline:2px solid var(--nv)}.dxr:focus-visible{outline:3px solid var(--lm)}
+.dxv{display:flex;flex-wrap:wrap;gap:5px;padding:4px 4px 6px 18px;flex:none}.dxv .chip{background:#1a2466;color:var(--pp);font-size:11.5px;padding:2px 9px 2px 8px;border-left:4px solid var(--gc,var(--lm))}.dxv .chip b{color:var(--lm);margin-right:4px}
+.dxclr{align-self:flex-end;margin-top:8px;min-height:28px;background:#1a2466;color:#ff9eb0;font-weight:700;flex:none}
+.dxb{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.dxbd{background:#141c55;color:var(--pp);padding:14px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;box-shadow:3px 3px 0 #050a2a}
+.dxbd b{font-size:14px}.dxbd small{font-size:11px;color:#9aa0d8;line-height:1.4}.dxbd.got{background:var(--pp);color:var(--nv);box-shadow:4px 4px 0 var(--lm)}.dxbd.got small{color:#6b6450}.dxbd.soon{opacity:.6}
+.gotb{display:flex;gap:10px;align-items:center;background:var(--lm);color:var(--nv);padding:6px 10px;font-size:12px;line-height:1.35}
+.port .dxr{grid-template-columns:8px 1fr auto;gap:2px 10px}.port .dxr>i{grid-column:1;grid-row:1/4}.port .dxr b{grid-column:2;grid-row:1}.port .dxr small{grid-column:2;grid-row:2}.port .dxr .m:nth-of-type(1){grid-column:2;grid-row:3}.port .dxr .m:nth-of-type(2){grid-column:3;grid-row:3;text-align:right}.port .dxr .pc{grid-column:3;grid-row:1/3;flex-direction:column;align-items:flex-end;gap:2px}.port .dxr .pc .bar{width:64px;flex:none}.port #dexbody{top:84px}
 /* 전투 */
 #field,#ui{position:absolute;inset:0}#ui{pointer-events:none}#ui>*{pointer-events:auto}
 #slab{transform:translateX(-105%);transition:transform .2s cubic-bezier(.4,0,.8,.4)}#slab[data-on]{transform:none;transition:transform .24s cubic-bezier(.1,.9,.3,1)}
@@ -115,6 +130,7 @@ button{-webkit-touch-callout:none}
  <canvas id="bg"></canvas><canvas id="fx" aria-hidden="true"></canvas>
  <section id="title" class="scr"><canvas></canvas><h1 class="rd">단판 승부</h1><div class="lt" aria-hidden="true"></div><nav></nav></section>
  <section id="select" class="scr" hidden><canvas></canvas><header><button id="back">뒤로</button><b id="ask" aria-live="polite"></b></header><div id="cards"></div><footer><button id="all">랜덤 매치</button><button id="rand">상대 무작위</button><button id="go">승부 시작</button></footer></section>
+ <section id="dex" class="scr" hidden><canvas></canvas><header><button id="dexback" class="bt">뒤로</button><b>도감</b><div id="dextabs" role="tablist"></div></header><div id="dexsum"></div><div id="dexbody"></div></section>
  <section id="battle" class="scr" hidden><div id="rain" hidden></div><canvas id="slab"></canvas><div id="field"></div><div id="dim"></div><div id="ui"></div><div id="top"><button class="bt" id="halt" aria-label="일시 정지">Ⅱ</button><button class="bt" id="speed"></button><b id="turn"></b></div><div id="line"><canvas></canvas><p role="log" aria-live="polite"></p><i>▼</i><button class="bt" id="undo">뒤로</button></div><div id="pause" hidden></div></section>
  <canvas id="wipe" hidden></canvas>
 </main>
