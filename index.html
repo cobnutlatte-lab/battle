@@ -203,6 +203,11 @@ button{-webkit-touch-callout:none}
 .boss .doll .front .door{position:absolute;left:42%;right:42%;bottom:0;height:30%;background:#3a6a50;box-shadow:0 0 0 .6cqmin #fbf8f0}
 .boss.dollopen .doll .front{transform:rotateY(-118deg)}
 .boss[data-fx=doll] .who{z-index:2}.boss[data-fx=doll] .al{color:#ffe070}
+.boss .fxc{position:absolute;inset:0;width:100%;height:100%;z-index:1;transition:transform .7s cubic-bezier(.5,0,.2,1),opacity .7s,filter .5s}
+.boss.fxzoom .fxc{transform:scale(1.9) translateY(4%);opacity:.45}
+.boss.fxdim .fxc{opacity:.45}
+.boss[data-fx=door],.boss[data-fx=doll]{background:#06040a}
+.boss[data-fx=door] .who,.boss[data-fx=doll] .who{z-index:2}.boss[data-fx=door] .al{color:#f2c75a}.boss[data-fx=doll] .al{color:#ffe070}
 .boss.still *,.boss.still{transition:none!important;animation:none!important}
 </style></head>
 <body>
