@@ -28,7 +28,8 @@ function calcStats(base, nature, L) {
   return o;
 }
 function makeMon(set, level = CONFIG.level) {
-  const sp = SPECIES[set.sp], stats = calcStats(sp.base, set.nature, level);
+  const sp = SPECIES[set.sp]; level += set.up||0;   // up: 그 포켓몬만 레벨을 더 올림(진화 전 포켓몬 보정, data.js mon의 {up:N})
+  const stats = calcStats(sp.base, set.nature, level);
   return { id:set.sp, level, name:sp.name, dex:sp.dex, types:sp.types, nfe:sp.nfe, ability:set.ability, nature:set.nature, item:set.item, g:set.g, shiny:set.shiny, stats, max:stats.hp, hp:stats.hp, dealt:0, kos:0, alt:false, busted:false,
     moves:set.moves.map(m => ({id:m, pp:MOVES[m].pp, max:MOVES[m].pp, off:0})), status:null, tox:0, sleep:0, ...freshVol() };
 }

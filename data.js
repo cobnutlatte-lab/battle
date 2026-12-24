@@ -68,7 +68,7 @@ const STYLES = {
            여러 개면 무작위: vs:['하나','둘'] / 특정 상대에게만: to:{ kim:{vs:'김평안에게 하는 말'} }
    level : 이 캐릭터만 레벨을 다르게 할 때. 없으면 CONFIG.level
    secret: true면 선택 화면에 안 나옴. 2대2에서 '상대 무작위'를 누르면 CONFIG.secretRate 확률로 같은 소속 둘이 상대로 깜짝 등장함
-   party : 1~6마리 */
+   party : 1~6마리. mon(...,{up:N})이면 그 포켓몬만 레벨 +N(진화 전 보정: 두 단계 남음 +10, 한 단계 남음 +6) */
 const F = {g:'f'}, Ma = {g:'m'};
 /* 히든 보스 뱃지. need에 든 트레이너가 모두 있는 판을 이기면 얻음(같은 판에서). 히든 보스가 늘면 여기에 한 줄씩 추가
    name·hint는 도감에 그대로 나옴. 만나기 전에는 이름이 ???로 가려짐 */
@@ -319,26 +319,26 @@ const TRAINERS = [
   /* THE STRANGE KIDS — 포니: 신출귀몰. 진화 전 포켓몬이 많아 진화의휘석은 한 마리(불켜미)만 듦. 조로아는 마지막이라 고라파덕으로 둔갑함 */
   { id:'pony', alias:null, desc:'', name:'포니', group:'THE STRANGE KIDS', hidden:['신출귀몰'], lines:{}, party:[
     mon('froslass','cursedBody','timid',['shadowBall','iceBeam','willOWisp','taunt'],'focusSash',F),
-    mon('cubone','rockHead','adamant',['doubleEdge','earthquake','rockSlide','knockOff'],'thickClub',Ma),
+    mon('cubone','rockHead','adamant',['doubleEdge','earthquake','rockSlide','knockOff'],'thickClub',{g:'m',up:6}),
     mon('espeon','magicBounce','timid',['psychic','dazzlingGleam','shadowBall','calmMind'],'lifeOrb',Ma),
-    mon('litwick','flashFire','modest',['flamethrower','shadowBall','energyBall','willOWisp'],'eviolite',F),
-    mon('psyduck','swiftSwim','modest',['scald','iceBeam','psychic','calmMind'],'mysticWater',Ma),
-    mon('zorua','illusion','timid',['darkPulse','uTurn','nastyPlot','shadowBall'],'sitrus',F),
+    mon('litwick','flashFire','modest',['flamethrower','shadowBall','energyBall','willOWisp'],'eviolite',{g:'f',up:10}),
+    mon('psyduck','swiftSwim','modest',['scald','iceBeam','psychic','calmMind'],'mysticWater',{g:'m',up:6}),
+    mon('zorua','illusion','timid',['darkPulse','uTurn','nastyPlot','shadowBall'],'sitrus',{g:'f',up:6}),
   ]},
   /* THE STRANGE KIDS — 에블린 킴: 변칙. 냐스퍼가 속이다·벽을 깔고, 나루림은 배북 뒤 자뭉열매를 먹으면 곡예로 스피드 2배 */
   { id:'evelyn', alias:null, desc:'', name:'에블린 킴', group:'THE STRANGE KIDS', hidden:['변칙'], lines:{}, party:[
-    mon('espurr','keenEye','timid',['fakeOut','psychic','reflect','lightScreen'],'lightClay',F),
+    mon('espurr','keenEye','timid',['fakeOut','psychic','reflect','lightScreen'],'lightClay',{g:'f',up:6}),
     mon('slowbro','regenerator','bold',['scald','psychic','slackOff','thunderWave'],'leftovers',Ma),
     mon('slurpuff','unburden','adamant',['bellyDrum','playRough','drainPunch','protect'],'sitrus',F),
     mon('reuniclus','magicGuard','quiet',['psychic','focusBlast','shadowBall','calmMind'],'lifeOrb',F),
-    mon('kirlia','synchronize','timid',['psychic','dazzlingGleam','calmMind','thunderbolt'],'eviolite',Ma),
-    mon('elgyem','synchronize','modest',['psychic','thunderbolt','shadowBall','nastyPlot'],'expertBelt',Ma),
+    mon('kirlia','synchronize','timid',['psychic','dazzlingGleam','calmMind','thunderbolt'],'eviolite',{g:'m',up:6}),
+    mon('elgyem','synchronize','modest',['psychic','thunderbolt','shadowBall','nastyPlot'],'expertBelt',{g:'m',up:6}),
   ]},
   /* 太平天下 — 졸린 토끼: 신중. 코터스 가뭄 햇살로 불꽃 기술과 캐스퐁 웨더볼을 키움. 염버니는 도구 없이 애크러뱃(위력 2배) */
   { id:'bunny', alias:null, desc:'', name:'졸린 토끼', group:'太平天下', types:['fire'], hidden:['신중'], lines:{}, party:[
-    mon('scorbunny','blaze','jolly',['flareBlitz','acrobatics','uTurn','quickAttack'],'',Ma),
+    mon('scorbunny','blaze','jolly',['flareBlitz','acrobatics','uTurn','quickAttack'],'',{g:'m',up:10}),
     mon('castform','forecast','modest',['weatherBall','energyBall','thunderbolt','icyWind'],'expertBelt',F),
-    mon('magby','flameBody','modest',['flamethrower','overheat','willOWisp','protect'],'eviolite',Ma),
+    mon('magby','flameBody','modest',['flamethrower','overheat','willOWisp','protect'],'eviolite',{g:'m',up:10}),
     mon('torkoal','drought','bold',['heatWave','earthPower','willOWisp','protect'],'heatRock',Ma),
     mon('shuckle','sturdy','careful',['toxic','knockOff','rockSlide','protect'],'rockyHelmet',Ma),
     mon('azumarill','hugePower','adamant',['playRough','waterfall','knockOff','icePunch'],'choiceBand',{g:'f',shiny:true}),
@@ -348,8 +348,8 @@ const TRAINERS = [
     mon('dragalge','adaptability','modest',['sludgeBomb','dragonPulse','focusBlast','toxic'],'blackSludge',Ma),
     mon('hydreigon','levitate','modest',['darkPulse','dracoMeteor','flamethrower','uTurn'],'choiceScarf',F),
     mon('salamence','intimidate','jolly',['dragonDance','dragonClaw','earthquake','fireFang'],'lum',F),
-    mon('gabite','roughSkin','jolly',['earthquake','dragonClaw','rockSlide','swordsDance'],'eviolite',F),
-    mon('goomy','gooey','modest',['dragonPulse','sludgeBomb','thunderbolt','protect'],'leftovers',Ma),
+    mon('gabite','roughSkin','jolly',['earthquake','dragonClaw','rockSlide','swordsDance'],'eviolite',{g:'f',up:6}),
+    mon('goomy','gooey','modest',['dragonPulse','sludgeBomb','thunderbolt','protect'],'leftovers',{g:'m',up:10}),
     mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','focusBlast','nastyPlot'],'lifeOrb',{g:'m',shiny:true}),
   ]},
   { id:'morning', alias:'폐허의 인어', desc:'', name:'MORNING', group:'REVEL HEART', place:'sea', level:53, secret:true, perk:'rainField', hidden:['재미'], lines:{vs:['에~ 왜 나까지?','지금은 배부르니까 봐줄게.','아, 선셋! 이상한 거 주워오지 말라니까~!'], win:['이것 봐, 망가졌잖아~','정리는 선셋이 해~','(쿡쿡)']}, party:[
