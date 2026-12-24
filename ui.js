@@ -329,11 +329,17 @@ function pick(m, keep) {
     rolling = false; SFX.pick(); if (!$('#select').hidden) draw();
   };
   /* 히든 보스를 상대로 넣어 봄. 2대2: 같은 소속 secret 둘(solo 아닌 것), 1대1: solo 보스 하나(내 캐릭터와 같은 사람이면 안 나옴). 넣었으면 true */
+  /* 히든 보스를 상대로 넣어 봄. 2대2: 같은 소속 secret 둘(solo 아닌 것), 1대1: solo 보스 하나(내 캐릭터와 같은 사람이면 안 나옴). 넣었으면 true
+     방금 나온 히든(lastHid)은 다른 히든이 나올 때까지 등장 확률이 CONFIG.repeatMul배로 내려감. 브라우저에 기억해 둬서 새로 켜도 이어짐 */
   const secretFoe = m => {
-    if (m===2) { const hide = TRAINERS.filter(t => t.secret && !t.solo), gs = [...new Set(hide.map(t => t.group))].filter(g => hide.filter(t => t.group===g).length>=2 && hide.filter(t => t.group===g).map(t => t.id).sort().join()!==lastFoes), gp = gs[Math.floor(Math.random()*gs.length)], pair = hide.filter(t => t.group===gp).map(t => t.id);
-      if (pair.length>=2 && Math.random()<CONFIG.secretRate) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); return true; } return false; }
-    const me = TRAINERS.find(t => t.id===slots[0])||{}, solo = TRAINERS.filter(t => t.secret && t.solo && t.name!==me.name && t.id!==lastFoes);
-    if (solo.length && Math.random()<(CONFIG.soloRate||0)) { slots[half] = solo[Math.floor(Math.random()*solo.length)].id; lastFoes = slots[half]; return true; } return false;
+    let last = ''; try { last = localStorage.getItem('duel-lasthid')||''; } catch {}
+    const hit = (key, rate) => Math.random() < rate*(key===last ? (CONFIG.repeatMul??.3) : 1), mark = key => { try { localStorage.setItem('duel-lasthid', key); } catch {} };
+    if (m===2) { const hide = TRAINERS.filter(t => t.secret && !t.solo), gs = [...new Set(hide.map(t => t.group))].filter(g => hide.filter(t => t.group===g).length>=2);
+      if (!gs.length) return false; const gp = gs[Math.floor(Math.random()*gs.length)], pair = hide.filter(t => t.group===gp).map(t => t.id), key = pair.slice().sort().join();
+      if (pair.length>=2 && hit(key, CONFIG.secretRate)) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); mark(key); return true; } return false; }
+    const me = TRAINERS.find(t => t.id===slots[0])||{}, solo = TRAINERS.filter(t => t.secret && t.solo && t.name!==me.name);
+    if (!solo.length) return false; const t = solo[Math.floor(Math.random()*solo.length)];
+    if (hit(t.id, CONFIG.soloRate||0)) { slots[half] = t.id; lastFoes = t.id; mark(t.id); return true; } return false;
   };
   /* 랜덤 매치(완전 무작위): 나(와 파트너)부터 상대까지 전부 다시 뽑음. 상대 쪽은 '상대 무작위'와 같은 규칙(같은 소속 우선, 비밀 짝 확률 포함) */
   $('#all').onclick = async () => {
@@ -631,8 +637,23 @@ const BOSS_FX = {
     o.dataset.fx = 'sea'; o.style.setProperty('--fill', long ? '1.7s' : '.5s'); SFX.gush(); if (long) for (let i=0;i<6;i++) setTimeout(SFX.bub, 250+i*230);
     void o.offsetWidth; o.classList.add('flood'); await go(long ? 1800 : 550); o.classList.add('under'); await go(long ? 300 : 80);
   },
+  /* 히든 이비(창고지기): 어둠 속 번호 자물쇠의 다이얼 넷이 하나씩 맞춰지고 '철컥' 열린 뒤, 창고 셔터가 올라감 */
+  ivyH: async (o, go, long) => {
+    o.dataset.fx = 'vault'; const lk = o.querySelector('.lock'), ds = [...lk.querySelectorAll('.dial i')]; void o.offsetWidth; o.classList.add('lockin');
+    if (long) { await go(350); for (const [k,d] of ds.entries()) { d.style.transform = `translateY(${-(10+[3,1,4,7][k])*1.1}em)`; for (let t=0;t<4;t++) setTimeout(SFX.tick, t*70); await go(420); SFX.ok(); } }
+    else for (const [k,d] of ds.entries()) d.style.transform = `translateY(${-(10+[3,1,4,7][k])*1.1}em)`;
+    await go(long ? 250 : 80); SFX.clunk(); o.classList.add('open'); await go(long ? 550 : 150);
+    SFX.shutter(); o.classList.add('lift'); await go(long ? 1000 : 350);
+  },
+  /* 오수환·오유영(우리집): 문 두드리는 소리 세 번 → 빛바랜 사진처럼 멈춘 정원 → 가운데 틈이 갈라지며 선명한 우리집이 드러남 */
+  suhwan: async (o, go, long) => {
+    o.dataset.fx = 'knock'; void o.offsetWidth;
+    if (long) for (let i=0;i<3;i++) { SFX.knock(); if (opt.shake && !still) anim(o,[[0,0],[2,1],[-1,0],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:120}); await go(i<2 ? 380 : 700); }
+    else { SFX.knock(); await go(200); }
+    o.classList.add('photo'); await go(long ? 900 : 200); SFX.crack(); o.classList.add('split'); await go(long ? 1300 : 450);
+  },
 };
-BOSS_FX.morning = BOSS_FX.sunset;
+BOSS_FX.morning = BOSS_FX.sunset; BOSS_FX.yuyoung = BOSS_FX.suhwan;
 /* 필드 안내 띠: 히든 보스 필드(그치지 않는 비·사이코필드·그래스필드)가 깔릴 때 화면 가운데를 가로지르는 띠로 이름과 효과를 보여 줌. 누르면 넘어감 */
 async function fieldBanner(e) {
   const o = el('div','fieldban'); o.dataset.t = e.rain ? 'rain' : e.terrain; o.innerHTML = `<b>${e.field}</b><span>${e.desc||''}</span>`; $('#battle').append(o);
@@ -643,7 +664,7 @@ async function bossIntro() {
   const id = runId, long = foes.some(t => !REC.met[t.id]), faces = B.sides[1].filter(sl => sl.trainer.secret).map(sl => sl.party.find(m => m.id===BOSS_FACE[sl.trainer.id]) || sl.party[sl.party.length-1]), o = el('div','boss');
   let done = false, wake = null; const end = () => { done = true; if (wake) wake(); };
   const go = ms => done ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
-  o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><i class="water"></i><i class="rainfx"></i><div class="who"><span class="faces">${faces.map(m => `<img src="assets/sprites/front/${m.dex}.png" alt="">`).join('')}</span><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
+  o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><i class="water"></i><i class="rainfx"></i><i class="photo"></i><i class="gap"></i><div class="lock"><i class="shk"></i><span class="dials">${[0,1,2,3].map(() => `<span class="dial"><i>${[...Array(21)].map((_,n) => n%10).join('<br>')}</i></span>`).join('')}</span></div><i class="shutter"></i><div class="who"><span class="faces">${faces.map(m => `<img src="assets/sprites/front/${m.dex}.png" alt="">`).join('')}</span><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
   o.addEventListener('pointerdown', end); $('#battle').append(o); if (still) o.classList.add('still');
   BGM.stop(); SFX.halt(); o.classList.add('cut'); if (opt.shake && !still) anim($('#battle'),[[0,0],[3,-2],[-2,1],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:140});
   await go(long ? 520 : 160);

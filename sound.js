@@ -22,6 +22,8 @@ const SFX = (() => {
     beep:()=>tone('sine',988,988,.14,.18), reel:()=>{for(let i=0;i<14;i++)noise(.02,.18,'highpass',2600,2600,1,i*.055)}, thud:()=>{tone('sine',90,38,.5,.45);noise(.25,.35,'lowpass',500,60)},
     gush:()=>{noise(.6,.4,'lowpass',200,1400,1);noise(.6,.25,'bandpass',300,900,.8,.5);tone('sine',70,50,1,.3)}, bub:()=>tone('sine',500+Math.random()*500,1400+Math.random()*600,.07,.1),
     rain:()=>{for(let i=0;i<10;i++)noise(.3,.12,'highpass',3500,3500,1,i*.12)},
+    knock:()=>{tone('sine',110,70,.12,.45);noise(.06,.4,'lowpass',700,200)}, crack:()=>{noise(.35,.35,'highpass',1800,600,1);tone('triangle',900,300,.3,.08)},
+    clunk:()=>{tone('square',320,110,.12,.16);noise(.08,.35,'bandpass',1500,500,2)}, shutter:()=>{noise(1.0,.22,'bandpass',300,1400,1.5);for(let i=0;i<10;i++)noise(.03,.12,'highpass',2500,2500,1,i*.09)},
     tag:()=>{tone('triangle',1046,1046,.07,.13);tone('triangle',1568,1568,.1,.13,.06)},
     win:()=>[523,659,784,1046].forEach((f,i)=>tone('square',f,f,i===3?.45:.12,.12,i*.11)), lose:()=>[392,349,311,262].forEach((f,i)=>tone('triangle',f,f,i===3?.6:.18,.16,i*.16)),
   };
