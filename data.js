@@ -72,7 +72,7 @@ const F = {g:'f'}, Ma = {g:'m'};
    name·hint는 도감에 그대로 나옴. 만나기 전에는 이름이 ???로 가려짐 */
 const BADGES = [
   { id:'revel', name:'폐허의 비늘', group:'REVEL HEART', need:['sunset','morning'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#ff4f9a', img:'revel.png', frames:16 },
-  { id:'voyager', name:'골든 레코드', group:'비밀 내레이터 클럽', need:['voyager'], hint:'1대1에서 상대를 무작위로 고르면 가끔 나타나는 누군가', col:'#b68cff' },
+  { id:'voyager', name:'골든 레코드', group:'비밀 내레이터 클럽', need:['voyager'], hint:'1대1에서 상대를 무작위로 고르면 가끔 나타나는 누군가', col:'#b68cff', img:'voyager.png', frames:24 },
 ];
 const TRAINERS = [
   { id:'kim', alias:'Boogie Man in the Closet', desc:'', name:'김평안', group:'이방의 묵시록', place:'ruin', hidden:['신중'], lines:{vs:'당신의 하루는 평안하십니까?', last:'기쁨 희망 소생 소생!', win:'괜찮아 나의 하루는 평안해', lose:'너의 하루는 평안해서 다행이야'}, party:[
@@ -91,22 +91,30 @@ const TRAINERS = [
     mon('aegislash','stanceChange','quiet',['kingsShield','shadowBall','flashCannon','shadowSneak'],'leftovers'),
     mon('froslass','cursedBody','timid',['icyWind','thunderWave','taunt','destinyBond'],'focusSash'),
   ]},
-  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', hidden:['능숙'], lines:{}, party:[
+  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', level:52, hidden:['능숙'], lines:{}, party:[
     mon('minior','shieldsDown','jolly',['shellSmash','acrobatics','rockSlide','earthquake'],'sitrus'),
     mon('clefable','magicGuard','modest',['moonblast','flamethrower','calmMind','moonlight'],'lifeOrb'),
     mon('cosmoem','sturdy','bold',['cosmicPower','teleport'],'leftovers'),
     mon('beheeyem','synchronize','modest',['psychic','shadowBall','thunderbolt','nastyPlot'],'focusSash'),
-    mon('eevee','adaptability','adamant',['doubleEdge','quickAttack','bite','charm'],'eviolite'),
-    mon('yamper','rattled','jolly',['spark','nuzzle','crunch','playRough'],'lum'),
+    mon('eevee','adaptability','adamant',['doubleEdge','quickAttack','bite','charm'],'eviolite',{oneOf:[   // 판마다 진화형 중 하나가 무작위로 나옴(선택 화면에는 이브이로 표시)
+      mon('vaporeon','waterAbsorb','bold',['scald','iceBeam','protect','toxic'],'rockyHelmet'),
+      mon('jolteon','voltAbsorb','timid',['thunderbolt','voltSwitch','shadowBall','hyperVoice'],'choiceScarf'),
+      mon('flareon','flashFire','adamant',['flareBlitz','facade','quickAttack','bite'],'choiceBand'),
+      mon('espeon','synchronize','timid',['psychic','dazzlingGleam','shadowBall','calmMind'],'expertBelt'),
+      mon('umbreon','synchronize','careful',['foulPlay','toxic','protect','moonlight'],'blackGlasses'),
+      mon('leafeon','leafGuard','jolly',['leafBlade','swordsDance','quickAttack','knockOff'],'wideLens'),
+      mon('glaceon','snowCloak','modest',['iceBeam','freezeDry','shadowBall','calmMind'],'expertBelt'),
+      mon('sylveon','pixilate','modest',['hyperVoice','shadowBall','calmMind','protect'],'rockyHelmet')]}),
+    mon('boltund','strongJaw','jolly',['thunderFang','psychicFangs','crunch','playRough'],'lum'),
   ]},
   /* 1대1 히든 보스 이도현(우주로 열린 극장). 예전 이도현 엔트리 그대로, 레벨 57. 선택 화면에는 안 나오고 1대1 무작위 상대로만 CONFIG.soloRate 확률로 나옴 */
-  { id:'voyager', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, secret:true, solo:true, hidden:['능숙'], lines:{vs:'위치에 스탠바이 완료~. 아. 자기 소개 시간이었나?', last:'맡길게.', win:'아, 아. 내레이션 종료. 수고했어, 너도.', lose:'와. 놀랐어.'}, party:[
+  { id:'voyager', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:60, secret:true, solo:true, perk:'psychicField', hidden:['능숙'], lines:{vs:'위치에 스탠바이 완료~. 아. 자기 소개 시간이었나?', last:'맡길게.', win:'아, 아. 내레이션 종료. 수고했어, 너도.', lose:'와. 놀랐어.'}, party:[
     mon('minior','shieldsDown','jolly',['shellSmash','acrobatics','rockSlide','earthquake'],'sitrus'),
     mon('clefable','magicGuard','modest',['moonblast','flamethrower','calmMind','moonlight'],'lifeOrb'),
     mon('lunala','shadowShield','timid',['moongeistBeam','moonblast','calmMind','roost'],'leftovers'),
     mon('deoxys','pressure','naive',['psychoBoost','iceBeam','shadowBall','extremeSpeed'],'focusSash'),
     mon('eevee','adaptability','adamant',['doubleEdge','quickAttack','bite','charm'],'eviolite'),
-    mon('yamper','rattled','jolly',['spark','nuzzle','crunch','playRough'],'lum'),
+    mon('boltund','strongJaw','jolly',['thunderFang','psychicFangs','crunch','playRough'],'lum'),
   ]},
   { id:'idan', alias:'', desc:'', name:'이단', group:'까투리사냥', place:'plane', hidden:['승부욕'], lines:{}, party:[
     mon('drifblim','unburden','timid',['shadowBall','thunderbolt','willOWisp','destinyBond'],'sitrus',F),
@@ -321,6 +329,14 @@ const SPECIES = {
   clodsire:  { dex:980, name:'토오',       types:['poison','ground'],    base:[130,75,60,45,100,20] },
   florges:   { dex:671, name:'플라제스',   types:['fairy'],              base:[78,65,68,112,154,75] },
   roserade:  { dex:407, name:'로즈레이드', types:['grass','poison'],     base:[60,70,65,125,105,90] },
+  boltund:   { dex:836, name:'펄스멍',       types:['electric'],         base:[69,90,60,90,60,121] },
+  vaporeon:  { dex:134, name:'샤미드',       types:['water'],            base:[130,65,60,110,95,65] },
+  jolteon:   { dex:135, name:'쥬피썬더',     types:['electric'],         base:[65,65,60,110,95,130] },
+  flareon:   { dex:136, name:'부스터',       types:['fire'],             base:[65,130,60,95,110,65] },
+  espeon:    { dex:196, name:'에브이',       types:['psychic'],          base:[65,65,60,130,95,110] },
+  leafeon:   { dex:470, name:'리피아',       types:['grass'],            base:[65,110,130,60,65,95] },
+  glaceon:   { dex:471, name:'글레이시아',   types:['ice'],              base:[65,60,110,130,95,65] },
+  sylveon:   { dex:700, name:'님피아',       types:['fairy'],            base:[95,65,65,110,130,60] },
   umbreon:  { dex:197, name:'블래키',   types:['dark'],              base:[95,65,110,60,130,65] },
   ampharos: { dex:181, name:'전룡',     types:['electric'],          base:[90,75,85,115,90,55] },
   greninja:  { dex:658, name:'개굴닌자',     types:['water','dark'],     base:[72,95,67,103,71,122] },
@@ -430,7 +446,7 @@ const MOVES = {
   powerGem:    M('파워젬','rock','s',80,100,20,{desc:'보석 같은 빛으로 공격한다.'}),
   gigaDrain:   M('기가드레인','grass','s',75,100,10,{drain:.5,desc:'준 피해의 절반만큼 회복한다.'}),
   bodySlam:    M('누르기','normal','p',85,100,15,{contact:true,sec:{ch:30,status:'par'},desc:'가끔 마비시킨다.'}),
-  crunch:      M('깨물어부수기','dark','p',80,100,15,{contact:true,sec:{ch:20,drop:{def:-1}},desc:'가끔 방어를 떨어뜨린다.'}),
+  crunch:      M('깨물어부수기','dark','p',80,100,15,{contact:true,bite:true,sec:{ch:20,drop:{def:-1}},desc:'가끔 방어를 떨어뜨린다.'}),
   dragonClaw:  M('드래곤클로','dragon','p',80,100,15,{slice:true,contact:true,desc:'날카로운 발톱으로 공격한다.'}),
   aerialAce:   M('제비반환','flying','p',60,0,20,{contact:true,desc:'반드시 명중한다.'}),
   surf:        M('파도타기','water','s',90,100,15,{spread:'all',desc:'2대2에서는 같은 편도 맞는다.'}),
@@ -486,9 +502,12 @@ const MOVES = {
   teleport:    M('순간이동','psychic','x',0,0,20,{self:true,pivot:true,pri:-6,desc:'턴 마지막에 다른 포켓몬과 교체한다.'}),
   psychoBoost: M('사이코부스트','psychic','s',140,90,5,{after:{spa:-2},desc:'강력하지만 쓰고 나면 특수공격이 크게 떨어진다.'}),
   doubleEdge:  M('이판사판태클','normal','p',120,100,15,{recoil:.33,desc:'강력하지만 준 피해의 1/3을 반동으로 받는다.'}),
-  bite:        M('물기','dark','p',60,100,25,{sec:{ch:30,flinch:true},desc:'가끔 풀죽게 한다.'}),
+  bite:        M('물기','dark','p',60,100,25,{bite:true,sec:{ch:30,flinch:true},desc:'가끔 풀죽게 한다.'}),
   charm:       M('애교부리기','fairy','x',0,100,20,{drop:{atk:-2},desc:'상대의 공격을 크게 떨어뜨린다.'}),
   spark:       M('스파크','electric','p',65,100,20,{sec:{ch:30,status:'par'},desc:'가끔 마비시킨다.'}),
+  thunderFang: M('번개엄니','electric','p',65,95,15,{contact:true,bite:true,sec:{ch:10,status:'par',flinch:true},desc:'가끔 마비시키거나 풀죽게 한다.'}),
+  fireFang:    M('불꽃엄니','fire','p',65,95,15,{contact:true,bite:true,sec:{ch:10,status:'brn',flinch:true},desc:'가끔 화상을 입히거나 풀죽게 한다.'}),
+  psychicFangs:M('사이코팽','psychic','p',85,100,10,{contact:true,bite:true,desc:'단단한 이빨로 문다.'}),
   nuzzle:      M('볼부비부비','electric','p',20,100,20,{sec:{ch:100,status:'par'},desc:'반드시 마비시킨다.'}),
   playRough:   M('치근거리기','fairy','p',90,90,10,{sec:{ch:10,drop:{atk:-1}},desc:'가끔 공격을 떨어뜨린다.'}),
   voltSwitch:  M('볼트체인지','electric','s',70,100,20,{pivot:true,desc:'공격한 뒤 다른 포켓몬과 교체한다.'}),
@@ -562,7 +581,7 @@ const ABILITIES = {
   poisonPoint:['독가시','접촉한 상대를 30% 확률로 독에 걸리게 한다.'],
   thickFat:['두꺼운지방','불꽃·얼음 기술의 피해가 절반이 된다.'],
   protean:['변환자재','쓰는 기술과 같은 타입으로 변한다.'],
-  levitate:['부유','땅 기술에 맞지 않는다.'], sturdy:['옹골참','HP가 가득 찬 상태에서는 한 번에 쓰러지지 않는다.'],
+  levitate:['부유','땅 기술에 맞지 않는다.'], strongJaw:['옹골찬턱','무는 기술의 위력이 1.5배가 된다.'], voltAbsorb:['축전','전기 기술을 맞으면 피해 대신 회복한다.'], pixilate:['페어리스킨','노말 기술이 페어리 타입이 되고 위력이 1.2배가 된다.'], leafGuard:['리프가드','햇살이 강할 때 상태이상에 걸리지 않는다.'], snowCloak:['스노클록','싸라기눈일 때 회피율이 오른다(이 게임에는 싸라기눈이 없음).'], sturdy:['옹골참','HP가 가득 찬 상태에서는 한 번에 쓰러지지 않는다.'],
   pickpocket:['나쁜손버릇','빈손일 때 접촉한 상대의 도구를 훔친다.'],
   unnerve:['긴장감','상대가 나무열매를 먹지 못한다.'],
   flashFire:['타오르는불꽃','불꽃 기술을 흡수해 자기 불꽃이 강해진다.'],

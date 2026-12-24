@@ -490,7 +490,7 @@ async function play(events) {
       case 'look': q.dex = e.look.dex; q.mon.replaceChildren(sprite(e.look, !e.p.s, q.size)); q.info.querySelector('b').textContent = e.look.name; tag(q); SFX.tag(); burst(q,'#4f4038',12); await anim(body(q), [{transform:'scale(1.2)',filter:'brightness(2)'},{transform:'none',filter:'none'}], {duration:300}); break;
       case 'form': if (q && q.mon.firstChild) { q.mon.replaceChildren(sprite(e.look, !e.p.s, q.size)); burst(q,'#fff4c0',8); await anim(body(q), [{filter:'brightness(2.2)'},{filter:'none'}], {duration:260}); } break;
       case 'item': pop(q, e.name, '#24733b'); SFX.tag(); await pause(480); break;
-      case 'weather': $('#rain').hidden = !e.rain; if (e.rain) SFX.shot(); await pause(250); break;
+      case 'weather': if ('rain' in e) $('#rain').hidden = !e.rain; if ('terrain' in e) $('#terra').hidden = !e.terrain; if (e.rain || e.terrain) SFX.shot(); await pause(250); break;
       case 'recall': { const s = say(e.text); await pause(180); await anim(body(q), [{transform:'none'},{transform:'scale(1.15,.8)',offset:.35},{transform:'translateY(-30%) scale(.05)'}], {duration:240,easing:'ease-in',fill:'forwards'}); gone(q); await s; break; }
       case 'attack': await attack(e, q); break;
       case 'hit': await hit(e, q); break;
@@ -563,7 +563,7 @@ function detail(p, i, back, choose) {
 }
 /* 전장 정보: 누가 어떤 상태인지 */
 function field(back) {
-  redraw = () => field(back); cancel = esc(back); bar(B.rain===Infinity ? '그치지 않는 비가 내리고 있어요 (물 강화, 불꽃 약화)' : B.rain ? `비가 내리고 있어요. 앞으로 ${B.rain}턴 (물 강화, 불꽃 약화)` : '지금 전장에 있는 포켓몬이에요.', true);
+  redraw = () => field(back); cancel = esc(back); bar(B.terrain==='psychic' ? '사이코필드가 펼쳐져 있어요 (땅에 있는 포켓몬의 에스퍼 기술 강화, 선공 기술을 막음)' : B.rain===Infinity ? '그치지 않는 비가 내리고 있어요 (물 강화, 불꽃 약화)' : B.rain ? `비가 내리고 있어요. 앞으로 ${B.rain}턴 (물 강화, 불꽃 약화)` : '지금 전장에 있는 포켓몬이에요.', true);
   const s = sheet(B.positions().filter(q => B.alive(q)).map(q => { const m = B.mon(q), fx = Object.entries(m.stages).filter(x => x[1]).map(([k,n]) => `${NM[k]} ${n>0?'+':''}${n}`); if (m.status) fx.push(STATUS[m.status][0]); if (m.taunt) fx.push('도발'); if (m.chop) fx.push('소리 기술 봉인'); if (m.fire) fx.push('불꽃 강화'); if (m.conf) fx.push('혼란'); for (const [k,n] of [['p','리플렉터'],['s','빛의장막']]) if (B.screen[q.s][k]) fx.push(`${n} ${B.screen[q.s][k]}턴`); if (B.wind[q.s]) fx.push(`순풍 ${B.wind[q.s]}턴`);
     return `<div class="fd"><b>${q.s?'상대 ':q.k?'파트너 ':''}${B.shown(q).name}</b> Lv.${m.level} ${types(q.s && m.fake ? m.fake : m)}<span>${fx.join(' · ')||'변화 없음'}</span></div>`; }).join(''), wide?500:360); s.tabIndex = 0;
 }
@@ -599,7 +599,7 @@ Battle.prototype.sendOut = function (p, idx) { const m = this.slot(p).party[idx]
 const choose = p => new Promise(r => { const b = B.bench(p); if (!B.human(p)) return r(AI.pick(B,p)); if (b.length===1) return r(b[0]); party(p, null, i => { SFX.ok(); clear(); r(i); }); });
 async function playAll(ev) { await play(ev); while (B.pending) { const i = await choose(B.pending); await play(B.resume(i)); } }
 async function run(sides) {
-  const id = ++runId; clear(); B = new Battle(sides); atk = null; $('#line').hidden = $('#top').hidden = false; $('#turn').textContent = ''; $('#rain').hidden = true; show('battle'); setup();
+  const id = ++runId; clear(); B = new Battle(sides); atk = null; $('#line').hidden = $('#top').hidden = false; $('#turn').textContent = ''; $('#rain').hidden = $('#terra').hidden = true; show('battle'); setup();
   SFX.preload([...new Set(B.sides.flatMap(sd => sd.flatMap(sl => sl.party.map(m => m.dex))))]); BGM.play('battle');
   await intro(); await playAll(B.start()); let quit = false;
   while (B.winner===null && id===runId) {

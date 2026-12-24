@@ -41,10 +41,10 @@ function typesOf(m) { const t = m.as || m.types; if (!m.roost) return t; const n
 class Battle {
   /* sides: [[내 트레이너 id...], [상대 트레이너 id...]]. 트레이너 한 명이 자리 하나를 맡음(2대2면 편마다 둘) */
   constructor(sides, rng = Math.random) {
-    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, sun:0, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
+    Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, sun:0, terrain:null, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
     this.sides = sides.map(ts => ts.map(tid => {
       const tr = TRAINERS.find(t => t.id===tid), mate = ts.find(x => x!==tid);
-      return { trainer:tr, party:partyFor(tr, sides[0].length>1, mate).map(s => makeMon(s, tr.level)), active:0 };
+      return { trainer:tr, party:partyFor(tr, sides[0].length>1, mate).map(s => makeMon(s.oneOf ? s.oneOf[Math.floor(rng()*s.oneOf.length)] : s, tr.level)), active:0 };
     }));
   }
   /* 내 첫 번째 자리만 사람이 조종하고, 파트너와 상대는 AI가 맡음 */
@@ -65,6 +65,8 @@ class Battle {
   start() {
     for (const s of [1,0]) this.sides[s].forEach((_,k) => this.sendOut({s,k}, this.human({s,k}) || this.fixedLead ? 0 : AI.lead(this,{s,k})));   // AI 자리는 상대 엔트리·성격을 보고 선봉을 고름
     /* 필드 비: perk 'rainField'인 트레이너(SUNSET·MORNING)가 있으면 처음부터 비가 그치지 않음(rain=Infinity). 가뭄으로도 못 걷음 */
+    /* 사이코필드(perk 'psychicField', 히든 이도현): 땅에 있는 포켓몬의 에스퍼 기술 1.3배, 땅에 있는 포켓몬은 상대의 선공 기술을 받지 않음. 계속 이어짐 */
+    if (this.positions().some(p => this.slot(p).trainer.perk==='psychicField')) { this.terrain = 'psychic'; this.emit('weather', null, {terrain:'psychic'}); this.say('극장에 사이코필드가 펼쳐져 있다!'); }
     if (this.positions().some(p => this.slot(p).trainer.perk==='rainField')) { this.rain = Infinity; this.rainLock = true; this.emit('weather', null, {rain:true}); this.say('폐허에 그치지 않는 비가 내리고 있다…'); }
     this.entryAbilities(this.positions());
     return this.flush();
@@ -109,13 +111,14 @@ class Battle {
       : m.chop && mv.sound ? ['목 아픔','지옥찌르기 때문에 소리 기술을 쓸 수 없어요.'] : mv.first && m.out>0 ? ['첫 턴만','나온 첫 턴에만 쓸 수 있어요.'] : null;
   }
   /* 특성 때문에 바뀌는 기술 타입 */
-  adapt(m, mv) { if (m.ability==='liquidVoice' && mv.sound) return {...mv, type:'water'}; if (m.ability==='refrigerate' && mv.type==='normal') return {...mv, type:'ice', ate:true}; return mv; }   // 프리즈스킨: 노말 기술이 얼음 타입 + 1.2배
+  grounded(m) { return !typesOf(m).includes('flying') && m.ability!=='levitate'; }   // 땅에 있는지(필드 효과용)
+  adapt(m, mv) { if (m.ability==='liquidVoice' && mv.sound) return {...mv, type:'water'}; if (m.ability==='refrigerate' && mv.type==='normal') return {...mv, type:'ice', ate:true}; if (m.ability==='pixilate' && mv.type==='normal') return {...mv, type:'fairy', ate:true}; return mv; }   // 프리즈스킨: 노말 기술이 얼음 타입 + 1.2배
   priority(m, mv) { return mv.pri + (m.ability==='galeWings' && mv.type==='flying' && m.hp===m.max ? 1 : 0) + (m.ability==='prankster' && mv.cat==='x' ? 1 : 0); }
   unnerved(p) { return this.foes(p).some(q => this.mon(q).ability==='unnerve'); }
   /* 상성과 특성을 함께 본 효과 배율. look이면 겉모습(일루전) 기준으로 계산함(AI가 속게 하려는 것) */
   effect(q, mv, look) {
     const d = this.mon(q), f = look && d.fake;
-    if (!f && ((mv.type==='ground' && d.ability==='levitate') || (mv.type==='fire' && d.ability==='flashFire') || (mv.type==='water' && d.ability==='waterAbsorb'))) return 0;
+    if (!f && ((mv.type==='ground' && d.ability==='levitate') || (mv.type==='fire' && d.ability==='flashFire') || (mv.type==='water' && d.ability==='waterAbsorb') || (mv.type==='electric' && d.ability==='voltAbsorb'))) return 0;
     const t = f ? f.types : typesOf(d); return typeEff(mv.type, t) * (mv.freezeDry && t.includes('water') ? 4 : 1);
   }
   /* 명중률: 의욕이면 물리 기술 0.8배, 광각렌즈면 1.1배 */
@@ -148,13 +151,15 @@ class Battle {
     if (phy && a.item==='thickClub' && /^(cubone|marowak)/.test(a.id)) A *= 2;   // 굵은뼈: 탕구리·텅구리만 공격 2배
     if (!phy && d.item==='assaultVest') D *= 1.5; if (d.nfe && d.item==='eviolite') D *= 1.5;
     if (mv.id==='acrobatics' && !a.item) pow *= 2; if (mv.id==='knockOff' && d.item) pow *= 1.5;
-    if (mv.eruption) pow = Math.max(1, Math.floor(mv.pow*a.hp/a.max));   // 분화: 남은 HP 비율만큼
+    if (mv.eruption) pow = Math.max(1, Math.floor(mv.pow*a.hp/a.max));
+    if (mv.bite && a.ability==='strongJaw') pow *= 1.5;   // 옹골찬턱   // 분화: 남은 HP 비율만큼
     if (a.helped) pow *= 1.5;   // 도우미
     if (a.ability==='technician' && pow<=60) pow *= 1.5; if (mv.ate) pow *= 1.2;   // 테크니션: 위력 60 이하 1.5배
     let x = Math.floor(Math.floor((Math.floor(2*a.level/5)+2)*pow*A/D)/50)+2;
     if (mv.spread && (this.many ?? this.hitList(p,mv).length>1)) x *= .75;
     if (this.rain) x *= mv.type==='water' ? 1.5 : mv.type==='fire' ? .5 : 1;
     if (this.sun) x *= mv.type==='fire' ? 1.5 : mv.type==='water' ? .5 : 1;
+    if (this.terrain==='psychic' && mv.type==='psychic' && this.grounded(a)) x *= 1.3;
     if (crit) x *= a.ability==='sniper' ? 2.25 : 1.5;
     x = x*roll;
     if (a.ability==='protean' || typesOf(a).includes(mv.type)) x *= a.ability==='adaptability' ? 2 : 1.5;
@@ -280,9 +285,11 @@ class Battle {
       this.emit('guard', q, {block:true}); this.say(`${josa(T,'은/는')} 공격으로부터 몸을 지켰다!`); if (d.protect==='king' && mv.contact) this.stage(p, {atk:-1}, foe); if (mv.crash) this.crash(p); return -1;
     }
     if (mv.cat==='x' && m.ability==='prankster' && foe && typesOf(d).includes('dark')) return no();
+    if (this.terrain==='psychic' && foe && (mv.pri||0)>0 && this.grounded(d)) { this.say(`${josa(T,'은/는')} 사이코필드에 지켜지고 있다!`); return -1; }
     if (mv.cat==='x' && foe && d.ability==='goodAsGold') return no();
     if (mv.sound && d.ability==='soundproof' && !(q.s===p.s && q.k===p.k)) { this.emit('ability', q, {name:ABILITIES.soundproof[0]}); return no(); }   // 방음: 소리 기술을 안 받음
     if (mv.type==='fire' && d.ability==='flashFire') { this.emit('ability', q, {name:ABILITIES.flashFire[0]}); this.say(d.fire ? `${T}에게는 효과가 없는 것 같다…` : `${T}의 불꽃 기술이 강해졌다!`); d.fire = true; return -1; }
+    if (mv.type==='electric' && d.ability==='voltAbsorb') { this.emit('ability', q, {name:ABILITIES.voltAbsorb[0]}); if (d.hp<d.max) this.heal(q, Math.floor(d.max/4)); this.say(d.hp<d.max||before<d.max ? `${josa(T,'은/는')} 전기를 받아 회복했다!` : `${T}에게는 효과가 없는 것 같다…`); return -1; }
     if (mv.type==='water' && d.ability==='waterAbsorb') { this.emit('ability', q, {name:ABILITIES.waterAbsorb[0]}); if (d.hp<d.max) this.heal(q, Math.floor(d.max/4)); this.say(d.hp<d.max||before<d.max ? `${josa(T,'은/는')} 물을 빨아들여 회복했다!` : `${T}에게는 효과가 없는 것 같다…`); return -1; }
     // 변화 기술은 타입 상성 중 '효과 없음'만 봄(전기자석파 ↔ 땅)
     const eff = mv.type==='none' ? 1 : this.effect(q, mv);
@@ -385,7 +392,7 @@ class Battle {
   }
   canStatus(m, st, src) {   // src: 거는 쪽 포켓몬. 부식이면 독·강철도 독에 걸림
     if (m.status || (m.ability==='shieldsDown' && !m.alt)) return false; const t = x => typesOf(m).includes(x);
-    return !((st==='brn'&&t('fire')) || (st==='par'&&t('electric')) || (st==='frz'&&(t('ice')||this.sun)) || ((st==='psn'||st==='tox')&&(t('poison')||t('steel'))&&!(src&&src.ability==='corrosion')));
+    return !((st==='brn'&&t('fire')) || (st==='par'&&t('electric')) || (st==='frz'&&(t('ice')||this.sun))||(this.sun&&m.ability==='leafGuard') || ((st==='psn'||st==='tox')&&(t('poison')||t('steel'))&&!(src&&src.ability==='corrosion')));
   }
   setStatus(p, st, from) {
     const m = this.mon(p); if (!this.canStatus(m, st, from && this.mon(from))) return false;
