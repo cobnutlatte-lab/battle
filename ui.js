@@ -135,7 +135,7 @@ function sprite(m, back, size) {
 /* 뱃지 그림(SVG). 팔각 메달 + 물결·비늘 무늬. own=false면 실루엣과 ?만 */
 function badgeSVG(bg, own, s) {
   if (bg.img) { const k = Math.max(1, Math.ceil(s/48)), z = 48*k, n = bg.frames||1;
-    return `<span class="bdgw" style="width:${z}px;height:${z}px"><span class="bdgi${own?'':' lock'}" style="background-image:url(assets/badges/${bg.img});background-size:${z*n}px ${z}px;--bw:${-z*n}px;animation-duration:${n*.11}s;animation-timing-function:steps(${n})"></span>${own?'':'<b>?</b>'}</span>`; }
+    return `<span class="bdgw" style="width:${z}px;height:${z}px"><span class="bdgi${own?'':' lock'}" style="background-image:url(assets/badges/${bg.img});background-size:${z*n}px ${z}px;--bw:${-z*n}px;animation-duration:${n*(bg.ms||110)/1000}s;animation-timing-function:steps(${n})"></span>${own?'':'<b>?</b>'}</span>`; }
   const c = own ? bg.col : '#2a3270', e = own ? '#0c1440' : '#151c52', hi = own ? '#ffffffaa' : '#3a4388', p = [];
   for (let i=0;i<8;i++) { const a = Math.PI/8 + i*Math.PI/4; p.push(`${(20+19*Math.cos(a)).toFixed(1)},${(20+19*Math.sin(a)).toFixed(1)}`); }
   const inner = own ? `<path d="M9 23 q5.5-6 11 0 t11 0" fill="none" stroke="#0c1440" stroke-width="2.6"/><path d="M9 29 q5.5-6 11 0 t11 0" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M14 16 l6-6 6 6 -6 4z" fill="#ffe93b" stroke="#0c1440" stroke-width="1.6"/>`
@@ -504,7 +504,7 @@ async function play(events) {
       case 'look': q.dex = e.look.dex; q.mon.replaceChildren(sprite(e.look, !e.p.s, q.size)); q.info.querySelector('b').textContent = e.look.name; tag(q); SFX.tag(); burst(q,'#4f4038',12); await anim(body(q), [{transform:'scale(1.2)',filter:'brightness(2)'},{transform:'none',filter:'none'}], {duration:300}); break;
       case 'form': if (q && q.mon.firstChild) { q.mon.replaceChildren(sprite(e.look, !e.p.s, q.size)); burst(q,'#fff4c0',8); await anim(body(q), [{filter:'brightness(2.2)'},{filter:'none'}], {duration:260}); } break;
       case 'item': pop(q, e.name, '#24733b'); SFX.tag(); await pause(480); break;
-      case 'weather': if ('rain' in e) $('#rain').hidden = !e.rain; if ('terrain' in e) { $('#terra').hidden = !e.terrain; $('#terra').dataset.t = e.terrain||''; } if (e.rain || e.terrain) SFX.shot(); await pause(250); break;
+      case 'weather': if ('rain' in e) $('#rain').hidden = !e.rain; if ('terrain' in e) { $('#terra').hidden = !e.terrain; $('#terra').dataset.t = e.terrain||''; } if (e.rain || e.terrain) SFX.shot(); if (e.field) await fieldBanner(e); else await pause(250); break;
       case 'recall': { const s = say(e.text); await pause(180); await anim(body(q), [{transform:'none'},{transform:'scale(1.15,.8)',offset:.35},{transform:'translateY(-30%) scale(.05)'}], {duration:240,easing:'ease-in',fill:'forwards'}); gone(q); await s; break; }
       case 'attack': await attack(e, q); break;
       case 'hit': await hit(e, q); break;
@@ -633,6 +633,11 @@ const BOSS_FX = {
   },
 };
 BOSS_FX.morning = BOSS_FX.sunset;
+/* 필드 안내 띠: 히든 보스 필드(그치지 않는 비·사이코필드·그래스필드)가 깔릴 때 화면 가운데를 가로지르는 띠로 이름과 효과를 보여 줌. 누르면 넘어감 */
+async function fieldBanner(e) {
+  const o = el('div','fieldban'); o.dataset.t = e.rain ? 'rain' : e.terrain; o.innerHTML = `<b>${e.field}</b><span>${e.desc||''}</span>`; $('#battle').append(o);
+  void o.offsetWidth; o.classList.add('in'); await wait(1700); o.classList.remove('in'); o.classList.add('out'); await new Promise(r => setTimeout(r, 260)); o.remove();
+}
 async function bossIntro() {
   const foes = B.sides[1].map(s => s.trainer).filter(t => t.secret); if (!foes.length) return;
   const id = runId, long = foes.some(t => !REC.met[t.id]), faces = B.sides[1].filter(sl => sl.trainer.secret).map(sl => sl.party.find(m => m.id===BOSS_FACE[sl.trainer.id]) || sl.party[sl.party.length-1]), o = el('div','boss');

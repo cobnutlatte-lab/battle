@@ -63,13 +63,14 @@ class Battle {
   flush() { const e = this.ev; this.ev = []; return e; }
 
   start() {
+    /* 히든 보스 필드는 포켓몬이 나오기 전에 먼저 깔림(들어서자마자 필드 안내가 뜨게) */
+    if (this.positions().some(p => this.slot(p).trainer.perk==='grassyField')) { this.terrain = 'grassy'; this.emit('weather', null, {terrain:'grassy', field:'그래스필드', desc:'풀 기술 강화 · 턴마다 조금 회복 · 지진 약해짐'}); this.say('개나리 정원에 그래스필드가 펼쳐져 있다!'); }
+    if (this.positions().some(p => this.slot(p).trainer.perk==='psychicField')) { this.terrain = 'psychic'; this.emit('weather', null, {terrain:'psychic', field:'사이코필드', desc:'에스퍼 기술 강화 · 땅에 있는 포켓몬은 선공 기술을 받지 않음'}); this.say('극장에 사이코필드가 펼쳐져 있다!'); }
+    if (this.positions().some(p => this.slot(p).trainer.perk==='rainField')) { this.rain = Infinity; this.rainLock = true; this.emit('weather', null, {rain:true, field:'그치지 않는 비', desc:'물 기술 강화 · 불꽃 기술 약해짐 · 비가 걷히지 않음'}); this.say('폐허에 그치지 않는 비가 내리고 있다…'); }
     for (const s of [1,0]) this.sides[s].forEach((_,k) => this.sendOut({s,k}, this.human({s,k}) || this.fixedLead ? 0 : AI.lead(this,{s,k})));   // AI 자리는 상대 엔트리·성격을 보고 선봉을 고름
     /* 필드 비: perk 'rainField'인 트레이너(SUNSET·MORNING)가 있으면 처음부터 비가 그치지 않음(rain=Infinity). 가뭄으로도 못 걷음 */
     /* 사이코필드(perk 'psychicField', 히든 이도현): 땅에 있는 포켓몬의 에스퍼 기술 1.3배, 땅에 있는 포켓몬은 상대의 선공 기술을 받지 않음. 계속 이어짐 */
     /* 그래스필드(perk 'grassyField', 흉터 남매): 땅에 있는 포켓몬의 풀 기술 1.3배, 턴 끝에 땅에 있는 포켓몬 모두 HP 1/16 회복, 지진은 절반. 계속 이어짐 */
-    if (this.positions().some(p => this.slot(p).trainer.perk==='grassyField')) { this.terrain = 'grassy'; this.emit('weather', null, {terrain:'grassy'}); this.say('개나리 정원에 그래스필드가 펼쳐져 있다!'); }
-    if (this.positions().some(p => this.slot(p).trainer.perk==='psychicField')) { this.terrain = 'psychic'; this.emit('weather', null, {terrain:'psychic'}); this.say('극장에 사이코필드가 펼쳐져 있다!'); }
-    if (this.positions().some(p => this.slot(p).trainer.perk==='rainField')) { this.rain = Infinity; this.rainLock = true; this.emit('weather', null, {rain:true}); this.say('폐허에 그치지 않는 비가 내리고 있다…'); }
     this.entryAbilities(this.positions());
     return this.flush();
   }
@@ -553,7 +554,7 @@ const AI = {
      - 판 평가(value): 살아 있는 포켓몬 수·남은 HP·상태이상·능력 변화·순풍. 승패가 나면 크게
      - 응수들 중 최악과 평균을 섞어(최악 .55) 위험한 수를 피함. 명중률은 '빗나간 판'(행동 없음)과 섞어 반영
      - 기존 성격 점수(v)를 조금 더해 캐릭터 성격 차이를 남김. 시뮬레이션 안에서는 이 판단을 다시 하지 않음(b.sim) */
-  deep: true, knob: {worst:.65, style:.12, swap:.08, threat:.35},
+  deep: true, knob: {worst:.65, style:.2, swap:.08, threat:.35},
   clone(b) {
     const c = Object.create(Battle.prototype);
     for (const k of Object.keys(b)) { const v = b[k];
@@ -562,14 +563,17 @@ const AI = {
       else c[k] = v && typeof v==='object' ? structuredClone(v) : v; }
     c.rng = () => .5; c.sim = true; return c;
   },
-  value(c, s) {
+  /* value: 판 평가. S(성격)를 주면 성격마다 중요하게 보는 게 달라짐(2026-12: AI를 하나로 통일하지 않고 캐릭터 성격대로 쓰게 함)
+     - 내 HP(heal): 생존지향·소심은 내 체력을 더 아낌 / 쓰러뜨린 수(hit): 호전적·승부욕은 상대를 쓰러뜨리는 걸 더 높이 침
+     - 상대 상태이상(status): 악당·변칙은 상대를 괴롭힌 걸 더 쳐줌 / 능력 변화(boost): 재미·승부욕은 쌓은 랭크를 더 쳐줌 */
+  value(c, s, S) {
     if (c.winner===s) return 50; if (c.winner===1-s) return -50;
-    let v = 0;
+    let v = 0; const z = S || STYLES['균형'], wHp = Math.min(1.5,Math.max(.7,.75+.25*z.heal)), wKo = Math.min(1.4,Math.max(.8,.7+.3*z.hit)), wSt = Math.min(1.6,Math.max(.6,z.status)), wBo = Math.min(1.5,Math.max(.6,z.boost));
     for (const side of [0,1]) { const g = side===s ? 1 : -1;
       for (const sl of c.sides[side]) sl.party.forEach((m,i) => { if (m.hp<=0) return;
-        let x = .6 + m.hp/m.max;
-        if (m.status) x -= ({brn: m.stats.atk>m.stats.spa ? .35 : .1, par:.18, psn:.1, tox:.22, slp:.3, frz:.35})[m.status]||0;
-        if (i===sl.active) { const t = m.stages; x += .07*Math.max(-2,Math.min(4, Math.max(t.atk,t.spa) + .8*t.spe + .4*(t.def+t.spd)/2)); }
+        let x = (g<0 ? .6*wKo : .6) + (g>0 ? wHp : 1)*m.hp/m.max;
+        if (m.status) x -= (g<0 ? wSt : 1)*(({brn: m.stats.atk>m.stats.spa ? .35 : .1, par:.18, psn:.1, tox:.22, slp:.3, frz:.35})[m.status]||0);
+        if (i===sl.active) { const t = m.stages; x += (g>0 ? wBo : 1)*.07*Math.max(-2,Math.min(4, Math.max(t.atk,t.spa) + .8*t.spe + .4*(t.def+t.spd)/2)); }
         v += g*x; });
       if (c.wind[side]) v += g*.07*c.wind[side];
       v += g*.04*((c.screen[side].p||0)+(c.screen[side].s||0)); }
@@ -617,18 +621,20 @@ const AI = {
     for (const q of foes) { const r = this.replies(b, q, dbl ? 2 : 3, foeTop); combos = combos.flatMap(c => r.map(x => [...c, x])); }
     const wts = combos.map(c => c.reduce((n,x) => n*(x.w||1), 1)), wsum = wts.reduce((n,x) => n+x, 0);
     combos = combos.map(c => c.map(({w, ...x}) => x));
-    const base = this.value(b, p.s);
+    const base = this.value(b, p.s, S);
     let best = null, bv = -1e9;
     for (const a of cand) {
       const mv = a.type==='move' && a.i>=0 ? MOVES[m.moves[a.i].id] : null, acc = mv && mv.acc && !(mv.rainSure && b.rain) ? Math.min(100, b.acc(m, mv))/100 : 1;
       const vals = combos.map(rs => {
         const c = this.play(b, [a, ...mates, ...rs]); if (!c) return base-5;
-        let v = this.value(c, p.s);
-        if (acc<1) { const z = this.play(b, [{p, type:'pass'}, ...mates, ...rs]); v = acc*v + (1-acc)*(z ? this.value(z, p.s) : base-5); }
+        let v = this.value(c, p.s, S);
+        if (acc<1) { const z = this.play(b, [{p, type:'pass'}, ...mates, ...rs]); v = acc*v + (1-acc)*(z ? this.value(z, p.s, S) : base-5); }
         return v; });
       const worst = Math.min(...vals), mean = vals.reduce((n,x,k) => n+x*wts[k],0)/wsum;   // 응수마다 무게를 둔 평균(교체가 뻔하면 교체 쪽이 무거움)
-      const K = this.knob, tempo = a.type==='switch' ? K.swap*(m.inTurn && b.turnNo-m.inTurn<=1 ? 2.5 : 1) : 0;   // 교체는 그 턴 공격을 포기하는 것. 연달아 바꾸면 더 손해로 봄
-      const v = -tempo + (K.worst*worst + (1-K.worst)*mean - base) + K.style*(a.v||0) + b.rng()*S.whim*.5;
+      /* 성격별 손잡이: 위험(risk)을 싫어할수록 최악의 경우를 무겁게 봄(신중·소심·타산적), 과감·호전적은 평균(기대값)을 봄.
+         교체를 좋아하는 성격(swap)은 교체 손해를 작게 봄. 성격 점수(style)의 몫도 키워 캐릭터마다 고르는 수가 갈리게 함 */
+      const K = this.knob, kw = Math.min(.8, Math.max(.3, K.worst - .2 + .15*S.risk)), tempo = a.type==='switch' ? K.swap/Math.max(.3,S.swap)*(m.inTurn && b.turnNo-m.inTurn<=1 ? 2.5 : 1) : 0;   // 교체는 그 턴 공격을 포기하는 것. 연달아 바꾸면 더 손해로 봄
+      const v = -tempo + (kw*worst + (1-kw)*mean - base) + K.style*(a.v||0) + b.rng()*S.whim*.5;
       if (v>bv) { bv = v; best = a; }
     }
     const {v, ...out} = best; return out;

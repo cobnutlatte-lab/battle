@@ -73,6 +73,7 @@ const F = {g:'f'}, Ma = {g:'m'};
 const BADGES = [
   { id:'revel', name:'폐허의 비늘', group:'REVEL HEART', need:['sunset','morning'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#ff4f9a', img:'revel.png', frames:16 },
   { id:'scar', name:'개나리 정원', group:'흉터', need:['suhwan','yuyoung'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 남매', col:'#c79a6b', img:'scar.png', frames:16 },
+  { id:'ivy', name:'창고 자물쇠', group:'아사달의 계승자들', need:['ivyH'], hint:'1대1에서 상대를 무작위로 고르면 가끔 나타나는 창고지기', col:'#d8a838', img:'ivy.png', frames:32, ms:260 },
   { id:'voyager', name:'골든 레코드', group:'비밀 내레이터 클럽', need:['voyager'], hint:'1대1에서 상대를 무작위로 고르면 가끔 나타나는 누군가', col:'#b68cff', img:'voyager.png', frames:24 },
 ];
 const TRAINERS = [
@@ -127,7 +128,7 @@ const TRAINERS = [
     mon('marshadow','technician','jolly',['closeCombat','shadowSneak','shadowClaw','icePunch'],'focusSash'),
   ]},
   /* 흉터: 우리집(cobnutlatte-lab/_house_)의 신부 오수환·수녀 오유영. 2대2 히든 보스(둘이 짝으로만 나옴). 개나리 정원 → 그래스필드. 배경은 임시로 대나무 숲 저택 */
-  { id:'suhwan', alias:'너를 파괴하며', aliasPool:['너를 파괴하며','너를 사랑하며'], desc:'', name:'오수환', group:'흉터', place:'house', level:55, secret:true, perk:'grassyField', hidden:['신중'], lines:{vs:'다 왔어요. 이제 무섭지 않죠?', last:'자매님, 조금만 기다려요.', win:'상심하지 마세요. 치료는 금방 끝납니다.', lose:'...어디서 실수한 거지?'}, party:[
+  { id:'suhwan', alias:'너를 파괴하며', aliasPool:['너를 파괴하며','너를 사랑하며'], desc:'', name:'오수환', group:'흉터', place:'house', level:56, secret:true, perk:'grassyField', hidden:['신중'], lines:{vs:'다 왔어요. 이제 무섭지 않죠?', last:'자매님, 조금만 기다려요.', win:'상심하지 마세요. 치료는 금방 끝납니다.', lose:'...어디서 실수한 거지?'}, party:[
     mon('chandelure','flashFire','modest',['shadowBall','flamethrower','energyBall','willOWisp'],'expertBelt'),
     mon('celebi','naturalCure','bold',['gigaDrain','psychic','recover','thunderWave'],'leftovers'),
     mon('nihilego','beastBoost','timid',['powerGem','sludgeBomb','thunderbolt','dazzlingGleam'],'focusSash'),
@@ -135,7 +136,7 @@ const TRAINERS = [
     mon('wigglytuff','competitive','modest',['dazzlingGleam','hyperVoice','flamethrower','protect'],'sitrus'),
     mon('jumpluff','leafGuard','jolly',['sleepPowder','uTurn','acrobatics','gigaDrain']),
   ]},
-  { id:'yuyoung', alias:'너를 사랑하며', aliasPool:['너를 파괴하며','너를 사랑하며'], desc:'', name:'오유영', group:'흉터', place:'house', level:55, secret:true, perk:'grassyField', hidden:['타산적'], lines:{vs:'왔구나. 손 씻고 와.', last:'……오빠.', win:'여기가 집이야.', lose:'부러진 건 부러진 거야.'}, party:[
+  { id:'yuyoung', alias:'너를 사랑하며', aliasPool:['너를 파괴하며','너를 사랑하며'], desc:'', name:'오유영', group:'흉터', place:'house', level:56, secret:true, perk:'grassyField', hidden:['타산적'], lines:{vs:'왔구나. 손 씻고 와.', last:'……오빠.', win:'여기가 집이야.', lose:'부러진 건 부러진 거야.'}, party:[
     mon('decidueye','longReach','adamant',['leafBlade','shadowClaw','braveBird','swordsDance'],'wideLens'),
     mon('ariados','sniper','adamant',['crossPoison','leechLife','suckerPunch','knockOff'],'scopeLens'),   // 실을 뽑는 저격수. 크로스포이즌·초점렌즈로 급소를 노리고 스나이퍼로 급소 피해를 키움
     mon('tsareena','queenlyMajesty','jolly',['tropKick','knockOff','uTurn','protect'],'sitrus'),
