@@ -180,7 +180,7 @@ let mode = 1, lastPick = null, B = null, log;
 function title() {
   BGM.play('title');
   cancel = null; show('title'); const n = $('#title nav'), g = {}; let first = true;
-  const lab = () => `소리 ${opt.sound?'켜짐':'꺼짐'}`, items = [['1대1','go',() => wipe(() => pick(1))],['2대2','',() => wipe(() => pick(2))],['도감','',() => wipe(dex)],[lab,'set',b => { opt.sound = !opt.sound; saveOpt(); draw(); }]];
+  const lab = () => `소리 ${opt.sound?'켜짐':'꺼짐'}`, items = [['1대1','go',() => wipe(() => pick(1))],['2대2','',() => wipe(() => pick(2))],['도감','',() => wipe(dex)],[lab,'set',b => { opt.sound = !opt.sound; saveOpt(); BGM.sync(); draw(); }]];
   const draw = () => { const at = g.cur ? [...n.children].indexOf(g.cur) : 0; n.innerHTML = ''; items.forEach(([s,c,f],i) => { const t = typeof s==='function'?s():s, z = [3,3,2,2][i], w = wide?[Math.min(230,W*.36),Math.min(206,W*.32),Math.min(176,W*.28),150][i]:[W*.66,W*.58,W*.48,150][i], h = wide?[54,44,38,32][i]:[54,48,44,40][i]; const b = el('button','pl '+c,`<span>${t}</span>`); b.style.cssText = `width:${w}px;height:${h}px;margin-right:${wide?i*21:i*14}px`; b.onclick = () => { SFX.ok(); f(b); }; n.append(b); skin(b,w,h,label(t,z),g,i===at);
       if (first && !still) b.animate([{translate:'120% 0'},{translate:'0 0'}],{duration:260,delay:160+i*60,easing:'cubic-bezier(.2,1.2,.4,1)',fill:'backwards'}); }); };
   const art = () => { const cv = $('#title canvas'); SK.on(cv,W,H,() => { SK.pic([[0,0],[W,0],[W,H],[0,H]],'city',W*.72,H*.34); const x1 = wide?W*.64:W*1.3, x2 = wide?W*.41:W*1.0, hh = wide?H:H*.60, p = wide ? [[0,0],[x1+12,0],[x2+12,H],[0,H]] : [[0,0],[W,0],[W,hh-46],[0,hh+10]]; p.inner = wide ? [[0,0],[x1,0],[x2,H],[0,H]] : [[0,0],[W,0],[W,hh-58],[0,hh-4]]; SK.B.slab(p,INK.cb,H*.12,42,INK.cb2);
@@ -612,7 +612,13 @@ Battle.prototype.sendOut = function (p, idx) { const m = this.slot(p).party[idx]
 /* 사건을 보여주고, 유턴으로 멈췄으면 교체할 포켓몬을 정해 이어 감 */
 const choose = p => new Promise(r => { const b = B.bench(p); if (!B.human(p)) return r(AI.pick(B,p)); if (b.length===1) return r(b[0]); party(p, null, i => { SFX.ok(); clear(); r(i); }); });
 async function playAll(ev) { await play(ev); while (B.pending) { const i = await choose(B.pending); await play(B.resume(i)); } }
+/* 공통 별명(aliasPool): 같은 판에 같은 별명 묶음을 쓰는 트레이너끼리 별명을 겹치지 않게 무작위로 나눠 줌(오수환·오유영) */
+function dealAliases(sides) {
+  const ts = sides.flat().map(id => TRAINERS.find(t => t.id===id)).filter(t => t && t.aliasPool), seen = {};
+  for (const t of ts) { const k = t.aliasPool.join('|'), left = seen[k] = seen[k] || t.aliasPool.slice().sort(() => Math.random()-.5); t.alias = left.length ? left.shift() : t.aliasPool[Math.floor(Math.random()*t.aliasPool.length)]; }
+}
 async function run(sides) {
+  dealAliases(sides);
   const id = ++runId; clear(); B = new Battle(sides); atk = null; $('#line').hidden = $('#top').hidden = false; $('#turn').textContent = ''; $('#rain').hidden = $('#terra').hidden = true; show('battle'); setup();
   SFX.preload([...new Set(B.sides.flatMap(sd => sd.flatMap(sl => sl.party.map(m => m.dex))))]); BGM.play('battle');
   await intro(); await playAll(B.start()); let quit = false;

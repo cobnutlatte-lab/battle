@@ -72,7 +72,7 @@ const F = {g:'f'}, Ma = {g:'m'};
    name·hint는 도감에 그대로 나옴. 만나기 전에는 이름이 ???로 가려짐 */
 const BADGES = [
   { id:'revel', name:'폐허의 비늘', group:'REVEL HEART', need:['sunset','morning'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#ff4f9a', img:'revel.png', frames:16 },
-  { id:'scar', name:'개나리 정원', group:'흉터', need:['suhwan','yuyoung'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 남매', col:'#c79a6b' },
+  { id:'scar', name:'개나리 정원', group:'흉터', need:['suhwan','yuyoung'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 남매', col:'#c79a6b', img:'scar.png', frames:16 },
   { id:'voyager', name:'골든 레코드', group:'비밀 내레이터 클럽', need:['voyager'], hint:'1대1에서 상대를 무작위로 고르면 가끔 나타나는 누군가', col:'#b68cff', img:'voyager.png', frames:24 },
 ];
 const TRAINERS = [
@@ -127,7 +127,7 @@ const TRAINERS = [
     mon('marshadow','technician','jolly',['closeCombat','shadowSneak','shadowClaw','icePunch'],'focusSash'),
   ]},
   /* 흉터: 우리집(cobnutlatte-lab/_house_)의 신부 오수환·수녀 오유영. 2대2 히든 보스(둘이 짝으로만 나옴). 개나리 정원 → 그래스필드. 배경은 임시로 대나무 숲 저택 */
-  { id:'suhwan', alias:'', desc:'', name:'오수환', group:'흉터', level:55, secret:true, perk:'grassyField', hidden:['신중'], lines:{vs:'다 왔어요. 이제 무섭지 않죠?', last:'자매님, 조금만 기다려요.', win:'상심하지 마세요. 치료는 금방 끝납니다.', lose:'...어디서 실수한 거지?'}, party:[
+  { id:'suhwan', alias:'너를 파괴하며', aliasPool:['너를 파괴하며','너를 사랑하며'], desc:'', name:'오수환', group:'흉터', level:55, secret:true, perk:'grassyField', hidden:['신중'], lines:{vs:'다 왔어요. 이제 무섭지 않죠?', last:'자매님, 조금만 기다려요.', win:'상심하지 마세요. 치료는 금방 끝납니다.', lose:'...어디서 실수한 거지?'}, party:[
     mon('chandelure','flashFire','modest',['shadowBall','flamethrower','energyBall','willOWisp'],'expertBelt'),
     mon('celebi','naturalCure','bold',['gigaDrain','psychic','recover','thunderWave'],'leftovers'),
     mon('nihilego','beastBoost','timid',['powerGem','sludgeBomb','thunderbolt','dazzlingGleam'],'focusSash'),
@@ -135,9 +135,9 @@ const TRAINERS = [
     mon('wigglytuff','competitive','modest',['dazzlingGleam','hyperVoice','flamethrower','protect'],'sitrus'),
     mon('jumpluff','leafGuard','jolly',['sleepPowder','uTurn','acrobatics','gigaDrain']),
   ]},
-  { id:'yuyoung', alias:'', desc:'', name:'오유영', group:'흉터', level:55, secret:true, perk:'grassyField', hidden:['타산적'], lines:{vs:'왔구나. 손 씻고 와.', last:'……오빠.', win:'여기가 집이야.', lose:'부러진 건 부러진 거야.'}, party:[
+  { id:'yuyoung', alias:'너를 사랑하며', aliasPool:['너를 파괴하며','너를 사랑하며'], desc:'', name:'오유영', group:'흉터', level:55, secret:true, perk:'grassyField', hidden:['타산적'], lines:{vs:'왔구나. 손 씻고 와.', last:'……오빠.', win:'여기가 집이야.', lose:'부러진 건 부러진 거야.'}, party:[
     mon('decidueye','longReach','adamant',['leafBlade','shadowClaw','braveBird','swordsDance'],'wideLens'),
-    mon('octillery','sniper','modest',['hydroPump','iceBeam','flamethrower','energyBall'],'expertBelt'),
+    mon('ariados','sniper','adamant',['crossPoison','leechLife','suckerPunch','knockOff'],'scopeLens'),   // 실을 뽑는 저격수. 크로스포이즌·초점렌즈로 급소를 노리고 스나이퍼로 급소 피해를 키움
     mon('tsareena','queenlyMajesty','jolly',['tropKick','knockOff','uTurn','protect'],'sitrus'),
     mon('primarina','liquidVoice','modest',['hyperVoice','moonblast','iceBeam','calmMind'],'leftovers'),
     mon('noctowl','keenEye','bold',['airSlash','hypnosis','roost','nightShade'],'rockyHelmet'),
@@ -364,6 +364,7 @@ const SPECIES = {
   wigglytuff:{ dex:40,  name:'푸크린',       types:['normal','fairy'],   base:[140,70,45,85,50,45] },
   jumpluff:  { dex:189, name:'솜솜코',       types:['grass','flying'],   base:[75,55,70,55,95,110] },
   decidueye: { dex:724, name:'모크나이퍼',   types:['grass','ghost'],    base:[78,107,75,100,100,70] },
+  ariados:   { dex:168, name:'아리아도스',   types:['bug','poison'],     base:[70,90,70,60,70,40] },
   octillery: { dex:224, name:'대포무노',     types:['water'],            base:[75,105,75,105,75,45] },
   tsareena:  { dex:763, name:'달코퀸',       types:['grass'],            base:[72,120,98,50,98,72] },
   noctowl:   { dex:164, name:'야부엉',       types:['normal','flying'],  base:[100,50,50,86,96,70] },
@@ -516,6 +517,7 @@ const MOVES = {
   victoryDance:M('승리의춤','fighting','x',0,0,10,{self:true,boost:{atk:1,def:1,spe:1},desc:'공격·방어·스피드가 오른다.'}),
   helpingHand: M('도우미','normal','x',0,0,20,{self:true,help:true,pri:5,desc:'2대2에서 그 턴 같은 편 기술의 위력을 1.5배로 올린다.'}),
   ragePowder:  M('분노가루','bug','x',0,0,20,{self:true,follow:'powder',powder:true,pri:2,desc:'2대2에서 그 턴의 상대 공격을 자기에게 끌어온다. 풀 타입의 공격은 끌어오지 못한다.'}),
+  crossPoison: M('크로스포이즌','poison','p',70,100,20,{slice:true,contact:true,highCrit:1,sec:{ch:10,status:'psn'},desc:'급소에 맞기 쉽다. 가끔 독에 걸리게 한다.'}),
   nightSlash:  M('깜짝베기','dark','p',70,100,20,{slice:true,contact:true,highCrit:1,desc:'급소에 맞기 쉽다.'}),
   partingShot: M('막말내뱉기','dark','x',0,100,20,{sound:true,drop:{atk:-1,spa:-1},pivot:true,desc:'상대의 공격과 특수공격을 떨어뜨리고 다른 포켓몬과 교체한다.'}),
   uTurn:       M('유턴','bug','p',70,100,20,{pivot:true,desc:'공격한 뒤 다른 포켓몬과 교체한다.'}),
