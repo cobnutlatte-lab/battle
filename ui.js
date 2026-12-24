@@ -649,8 +649,8 @@ async function bossIntro() {
   await type(al, alias, 70); await go(long ? 260 : 60);
   if (long) { nm.textContent = '???'; await go(520); nm.classList.add('flip'); }
   nm.textContent = names; o.classList.add('lit'); SFX.tag(); if (o.dataset.fx==='sea') SFX.rain();
-  const line = foes.map(t => lineOf(t,'vs',B.sides[0].map(s => s.trainer))).find(Boolean);
-  if (line && o.dataset.fx) { sub.textContent = line; o.classList.add('subbed'); }
+  const said = foes.map(t => ({t, x:lineOf(t,'vs',B.sides[0].map(s => s.trainer))})).find(v => v.x);   // 자막은 '이름 : 대사'
+  if (said && o.dataset.fx) { sub.textContent = `${said.t.name} : ${said.x}`; o.classList.add('subbed'); }
   await go(long ? 1500 : 700); if (id!==runId) return o.remove();
   o.classList.add('out'); await new Promise(r => setTimeout(r, done ? 0 : 260)); o.remove();
 }
