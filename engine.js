@@ -584,7 +584,7 @@ const AI = {
   play(b, acts) {   // 한 턴 굴리기. 유턴 등으로 도중 교체가 필요하면 상성으로 골라 이어 감
     const c = this.clone(b); try { c.turn(acts); let n = 0; while (c.pending && n++<6) c.resume(this.pick(c, c.pending)); } catch (e) { return null; } return c;
   },
-  replies(b, q, n) {   // 상대 자리 q가 할 만한 행동 n개 + 교체 1개(균형 성격 기준)
+  replies(b, q, n, foeTop) {   // 상대 자리 q가 할 만한 행동 n개 + 교체(균형 성격 기준). foeTop: [우리 자리, 우리가 가장 세게 칠 기술]
     const m = b.mon(q), S = STYLES['균형'], o = [];
     m.moves.forEach((x,i) => { if (b.blocked(m,x)) return; const mv = MOVES[x.id], ts = b.targets(q, mv); for (const t of ts.length ? ts : [null]) o.push({p:q, type:'move', i, target:t, v:this.score(b,q,mv,t,S)}); });
     { const ok = this.sane(b, q, o); o.length = 0; o.push(...ok); }
@@ -592,7 +592,16 @@ const AI = {
     /* 상위 선수들 원칙: 상대가 방어를 쓸 수 있으면(직전에 안 썼으면) 방어도 응수로 봄 → 방어 칠 자리에 큰 기술을 꽂지 않고, 다른 쪽을 치거나 준비함 */
     const pr = o.find(x => MOVES[m.moves[x.i].id].protect); if (pr && !m.protectN && !r.includes(pr)) r.push(pr);
     if (!r.length) r.push({p:q, type:'move', i:-1, target:b.foes(q)[0]});
-    if (b.bench(q).length) r.push({p:q, type:'switch', idx:this.pick(b,q)});
+    for (const x of r) x.w = x.type==='move' && x.i>=0 && MOVES[m.moves[x.i].id].protect ? .6 : 1;
+    /* 교체 읽기(2026-12 상향): 사람은 지금 포켓몬이 불리하면 받아 낼 포켓몬으로 바꿈. 그래서 교체 응수를 둘까지 보고 무게를 둠
+       - 상성 1등(pick), 그리고 '우리 쪽이 지금 가장 세게 칠 기술'을 무효·반감으로 받는 포켓몬
+       - 무게: 지금 포켓몬이 불리할수록, 교체할 포켓몬이 유리할수록 큼(0.3~2.5). 이 무게로 평균을 내므로, 교체가 뻔할 땐 교체해 들어올 포켓몬에게도 듣는 수를 고름 */
+    const bench = b.bench(q);
+    if (bench.length) {
+      const now = this.matchup(b, q, b.slot(q).active), sw = new Set([this.pick(b,q)]);
+      if (foeTop) { const [fp, fmv] = foeTop; let lo = 1e9, who = null; for (const i of bench) { const sl = b.slot(q), old = sl.active; sl.active = i; const d = b.damage(fp, q, fmv, .92, false).dmg/Math.max(1,sl.party[i].hp); sl.active = old; if (d<lo) { lo = d; who = i; } } if (who!==null && lo<.25) sw.add(who); }
+      for (const idx of sw) { const gain = this.matchup(b, q, idx) - now; r.push({p:q, type:'switch', idx, w: Math.max(.3, Math.min(2.5, .5 + 1.2*gain))}); }
+    }
     return r;
   },
   search(b, p, opts, S, ally) {
@@ -603,7 +612,10 @@ const AI = {
     const mates = b.positions().filter(x => x.s===p.s && x.k!==p.k && b.alive(x)).map(x => ally && ally.p.k===x.k ? ally : this.quick(b, x));
     /* 상대 응수 조합(2대2는 자리마다 2개씩 → 최대 9가지) */
     let combos = [[]];
-    for (const q of foes) { const r = this.replies(b, q, dbl ? 2 : 3); combos = combos.flatMap(c => r.map(x => [...c, x])); }
+    const top = cand.find(o => o.type==='move' && o.i>=0 && MOVES[m.moves[o.i].id].cat!=='x'), foeTop = top ? [p, MOVES[m.moves[top.i].id]] : null;
+    for (const q of foes) { const r = this.replies(b, q, dbl ? 2 : 3, foeTop); combos = combos.flatMap(c => r.map(x => [...c, x])); }
+    const wts = combos.map(c => c.reduce((n,x) => n*(x.w||1), 1)), wsum = wts.reduce((n,x) => n+x, 0);
+    combos = combos.map(c => c.map(({w, ...x}) => x));
     const base = this.value(b, p.s);
     let best = null, bv = -1e9;
     for (const a of cand) {
@@ -613,7 +625,7 @@ const AI = {
         let v = this.value(c, p.s);
         if (acc<1) { const z = this.play(b, [{p, type:'pass'}, ...mates, ...rs]); v = acc*v + (1-acc)*(z ? this.value(z, p.s) : base-5); }
         return v; });
-      const worst = Math.min(...vals), mean = vals.reduce((n,x) => n+x,0)/vals.length;
+      const worst = Math.min(...vals), mean = vals.reduce((n,x,k) => n+x*wts[k],0)/wsum;   // 응수마다 무게를 둔 평균(교체가 뻔하면 교체 쪽이 무거움)
       const K = this.knob, tempo = a.type==='switch' ? K.swap*(m.inTurn && b.turnNo-m.inTurn<=1 ? 2.5 : 1) : 0;   // 교체는 그 턴 공격을 포기하는 것. 연달아 바꾸면 더 손해로 봄
       const v = -tempo + (K.worst*worst + (1-K.worst)*mean - base) + K.style*(a.v||0) + b.rng()*S.whim*.5;
       if (v>bv) { bv = v; best = a; }
