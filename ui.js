@@ -489,7 +489,7 @@ function pauseGame() {
   const w = $('#pause'); w.hidden = false; const draw = () => { w.innerHTML = `<div class="sheet"><b class="ttl">일시 정지</b><div id="log" tabindex="0"></div><div class="opt">${OPTS.map(([k,n]) => `<button class="bt" data-k="${k}" aria-pressed="${opt[k]}">${n} <b>${opt[k]?'켬':'끔'}</b></button>`).join('')}</div><div class="two"><button class="bt" data-g="sel">캐릭터 선택</button><button class="bt" data-g="go">계속하기</button></div></div>`;
     const l = w.querySelector('#log'); for (const t of log.slice(-60)) { const d = el('div'); d.textContent = t; l.append(d); } l.scrollTop = 1e6;
     w.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { opt[b.dataset.k] = !opt[b.dataset.k]; saveOpt(); draw(); SFX.ok(); BGM.sync(); });
-    w.querySelector('[data-g=go]').onclick = resume; w.querySelector('[data-g=sel]').onclick = () => { SFX.ok(); leave(() => pick(mode, true)); }; if (keyMode) w.querySelector('[data-g=go]').focus(); };
+    w.querySelector('[data-g=go]').onclick = resume; w.querySelector('[data-g=sel]').onclick = () => { SFX.ok(); leave(() => pick(mode)); }; if (keyMode) w.querySelector('[data-g=go]').focus(); };
   draw();
 }
 function resume() { if (!paused) return; $('#pause').hidden = true; halted.forEach(a => { try { a.play(); } catch {} }); halted = []; const u = unpause; paused = null; u(); SFX.ok(); }
@@ -534,7 +534,7 @@ async function result(w, quit) {
   const rows = B.sides.flatMap((sd,s) => sd.map(sl => ({n:sl.trainer.name, s, d:sl.party.reduce((n,m) => n+m.dealt,0), k:sl.party.reduce((n,m) => n+m.kos,0), l:sl.party.filter(m => m.hp>0).length}))), top = Math.max(1,...rows.map(x => x.d));
   const s = sheet(`<div class="rh"><canvas></canvas><b class="rd">${w<0?'무승부':win?'승리':'패배'}</b><div>${B.turnNo}턴${w<0||!(mvp.m.dealt||mvp.m.kos)?'':`<br>최고 활약: ${mvp.t.name}의 ${mvp.m.name}<br>${mvp.m.dealt} 피해 · ${mvp.m.kos}마리 쓰러뜨림`}</div></div>${talk.map(([t,x]) => `<div class="dt"><b>${t.name}</b> “${x}”</div>`).join('')}<div class="rl">${rows.map(x => `<div><b>${x.n}</b><span class="bar"><i style="transform:scaleX(0)"></i><i style="transform:scaleX(${x.d/top});background:${x.s?'var(--red)':'var(--sky)'}"></i></span><span>${x.d} 피해</span><span>${x.k}마리</span></div>`).join('')}</div><div class="three"><button class="bt">다시 하기</button><button class="bt">캐릭터 선택</button><button class="bt">처음으로</button></div>`, 420); s.style.bottom = wide?(H<340?'10px':'20px'):'22%'; s.style.maxHeight = (wide?H-24:H*.72)+'px'; { const t = w<0?'무승부':win?'승리':'패배', z = wide?4:3; SK.on(s.querySelector('canvas'),SK.lettersW(t,z)+14,12*z+z*2+30,() => SK.letters(t,5,z*2+4,z,win?1:2)); }
   anim(s, [{transform:'translateX(-50%) scale(.9)',opacity:0},{transform:'translateX(-50%)',opacity:1}], {duration:240,easing:SPRING});
-  redraw = null; const b = s.querySelectorAll('.bt'), go = g => () => { SFX.ok(); leave(g); }; b[0].onclick = go(() => run(lastPick)); b[1].onclick = go(() => pick(mode, true)); b[2].onclick = go(title); focusFirst(s);
+  redraw = null; const b = s.querySelectorAll('.bt'), go = g => () => { SFX.ok(); leave(g); }; b[0].onclick = go(() => run(lastPick)); b[1].onclick = go(() => pick(mode));   // 캐릭터 선택: 고른 것을 다 풀고 처음부터(스크롤 아래에 고른 카드가 남아 있으면 헷갈린다는 의견) b[2].onclick = go(title); focusFirst(s);
 }
 Promise.all([document.fonts.load('700 12px G','가A'), document.fonts.load('400 12px G','가A'), SK.load()]).catch(() => {}).then(() => { fit(); title(); $('#boot').remove(); });
 }
