@@ -81,7 +81,7 @@ const TRAINERS = [
     mon('umbreon','innerFocus','careful',['snarl','foulPlay','moonlight','protect'],'leftovers'),
     mon('hydreigon','levitate','timid',['darkPulse','dracoMeteor','flamethrower','flashCannon'],'choiceScarf'),
     mon('scraggy','intimidate','impish',['knockOff','drainPunch','taunt','rockTomb'],'rockyHelmet'),
-    mon('weavile','pickpocket','jolly',['tripleAxel','iceShard','throatChop','poisonJab'],''),      // 나쁜손버릇은 빈손이어야 상대 도구를 훔치므로 도구 없음
+    mon('weavile','pickpocket','jolly',['tripleAxel','iceSpinner','throatChop','poisonJab'],''),      // 나쁜손버릇은 빈손이어야 상대 도구를 훔치므로 도구 없음
     mon('rookidee','unnerve','careful',['roost','taunt','uTurn','braveBird'],'eviolite'),
   ]},
   { id:'joo', alias:'요괴 사냥꾼 협회 상급 사냥꾼', desc:'', name:'주해원', group:'아사달의 계승자들', place:'asadal', hidden:['신중'], lines:{vs:'요괴 사냥꾼 협회 한국지부 소속 주해원입니다', last:'그래도 상급 사냥꾼인데 질 순 없잖아?', win:'역시 같이 싸울 수 있어서 즐거웠지?', lose:'축하해! 내일을 향해 나아갈 시간이야'}, party:[
@@ -151,13 +151,23 @@ const TRAINERS = [
     mon('ampharos','static','modest',['thunderbolt','dragonPulse','powerGem','focusBlast'],'assaultVest',F),
     mon('mimikyu','disguise','adamant',['playRough','shadowSneak','shadowClaw','swordsDance'],'lum',Ma),
   ]},
-  { id:'ivy', alias:'창고지기', desc:'', name:'이비', group:'아사달의 계승자들', place:'bamboo', hidden:['타산적'], lines:{vs:'요괴 사냥ㄲ……. 하아.', last:'그래 그래.', win:'점수 미달입니다.', lose:'축하해. 뱃지는 없지만.'}, party:[
+  { id:'ivy', alias:'창고지기', desc:'', name:'이비', group:'아사달의 계승자들', hidden:['타산적'], lines:{vs:'요괴 사냥ㄲ……. 하아.', last:'그래 그래.', win:'점수 미달입니다.', lose:'축하해. 뱃지는 없지만.'}, party:[
     mon('klefki','prankster','calm',['reflect','lightScreen','thunderWave','foulPlay'],'lightClay',Ma),
     mon('banette','cursedBody','adamant',['shadowClaw','shadowSneak','knockOff','willOWisp'],'choiceBand',Ma),
     mon('bronzong','levitate','relaxed',['flashCannon','psychic','earthquake','reflect'],'rockyHelmet'),
     mon('chandelure','flashFire','timid',['flamethrower','shadowBall','energyBall','psychic'],'choiceScarf',F),
     mon('gholdengo','goodAsGold','modest',['makeItRain','shadowBall','nastyPlot','recover'],'leftovers'),
     mon('gardevoir','synchronize','modest',['moonblast','psychic','thunderbolt','shadowBall'],'sitrus',F),
+  ]},
+  /* 1대1 히든 보스 이비(예전 이비 배경인 대나무숲 저택). 선택 화면에 안 나오고 1대1 무작위 상대로만 CONFIG.soloRate 확률로 나옴(히든 이도현과 나눠 가짐).
+     창고지기답게 열쇠·금·검처럼 강철 고스트 위주. 빛의장막·리플렉터로 시작해 강하게 밀어붙임 */
+  { id:'ivyH', alias:'창고지기', desc:'', name:'이비', group:'아사달의 계승자들', place:'bamboo', level:57, secret:true, solo:true, hidden:['타산적'], lines:{vs:'빨리 끝내죠. 피차 바쁜데.', win:'불합. 내년에 다시 오세요.', lose:'뱃지 여기요. …? 왜. 아, 축하합니다?'}, party:[
+    mon('klefki','prankster','calm',['reflect','lightScreen','thunderWave','foulPlay'],'lightClay',Ma),
+    mon('gholdengo','goodAsGold','timid',['makeItRain','shadowBall','nastyPlot','recover'],'leftovers'),
+    mon('aegislash','stanceChange','quiet',['kingsShield','shadowBall','flashCannon','shadowSneak'],'weaknessPolicy',Ma),
+    mon('kingambit','supremeOverlord','adamant',['swordsDance','kowtowCleave','suckerPunch','ironHead'],'blackGlasses',Ma),
+    mon('dragapult','cursedBody','timid',['dracoMeteor','shadowBall','flamethrower','uTurn'],'lifeOrb'),
+    mon('bronzong','levitate','relaxed',['flashCannon','psychic','earthquake','reflect'],'rockyHelmet'),
   ]},
   { id:'cheongryu', alias:'편지배달부', desc:'편지 가방을 맨 트레이너.\n머리 위를 조심.', name:'이청류', group:'살아있는 시체들의 밤', place:'fog', hidden:['승부욕'], lines:{vs:'앗, 왓, 머리 조심해…!', win:'…! 해냈다!', lose:'아야야…. 아, 맞다, 편지!'}, party:[
     mon('altaria','naturalCure','calm',['dragonPulse','moonblast','cottonGuard','roost'],'leftovers'),
@@ -505,6 +515,7 @@ const MOVES = {
   rockTomb:    M('암석봉인','rock','p',60,95,15,{sec:{ch:100,drop:{spe:-1}},desc:'상대의 스피드를 떨어뜨린다.'}),
   tripleAxel:  M('트리플악셀','ice','p',20,90,10,{axel:true,aiMul:5.4,desc:'3번 연달아 찬다. 맞을수록 강해지고, 빗나가면 멈춘다.'}),
   iceShard:    M('얼음뭉치','ice','p',40,100,30,{pri:1,desc:'보통 기술보다 먼저 공격한다.'}),
+  iceSpinner:  M('아이스스피너','ice','p',80,100,15,{contact:true,clearTerrain:true,desc:'필드를 없앤다.'}),
   shadowSneak: M('야습','ghost','p',40,100,30,{pri:1,desc:'보통 기술보다 먼저 공격한다.'}),
   throatChop:  M('지옥찌르기','dark','p',80,100,15,{chop:true,desc:'맞은 상대는 2턴 동안 소리 기술을 쓸 수 없다.'}),
   poisonJab:   M('독찌르기','poison','p',80,100,20,{sec:{ch:30,status:'psn'},desc:'가끔 독에 걸리게 한다.'}),

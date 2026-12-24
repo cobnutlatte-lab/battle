@@ -620,7 +620,7 @@ function dealAliases(sides) {
 /* 히든 보스 등장 연출: 음악이 끊기고(공통) → 보스별 장면 → 실루엣과 별명·이름 공개 → 평소 VS로 넘어감.
    처음 만날 때만 길게 하고 두 번째부터는 짧게 줄임. 화면을 누르면 바로 끝남. 흔들림 설정과 동작 줄이기를 따름.
    장면은 BOSS_FX[트레이너 id]에 둠. 없는 보스는 공통 순서만 거침(지금은 voyager만 있음) */
-const BOSS_FACE = {voyager:'lunala', sunset:'greninja', morning:'primarina'};   // 실루엣으로 쓸 포켓몬. 없으면 파티 마지막(에이스) 포켓몬
+const BOSS_FACE = {voyager:'lunala', sunset:'greninja', morning:'primarina', ivyH:'gholdengo'};   // 실루엣으로 쓸 포켓몬. 없으면 파티 마지막(에이스) 포켓몬
 const BOSS_FX = {
   voyager: async (o, go, long) => {   // 극장: 화면 비율이 좁아지고 필름 카운트다운
     o.dataset.fx = 'cinema'; SFX.reel(); o.classList.add('bars'); await go(450);

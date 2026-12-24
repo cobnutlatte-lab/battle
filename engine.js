@@ -278,6 +278,7 @@ class Battle {
     if (m.item==='lifeOrb' && total && m.hp>0 && m.ability!=='magicGuard' && !(m.ability==='sheerForce' && (mv.sec||mv.sec2))) { this.hurt(p, Math.max(1,Math.floor(m.max/10))); this.say(`${josa(L,'은/는')} 생명이 조금 깎였다!`); }
     this.faintCheck(p); this.berry(p);
     if (mv.dance && landed && m.hp>0) this.form(p, !m.alt);
+    if (mv.clearTerrain && landed && this.terrain) { this.terrain = null; this.emit('weather', null, {terrain:null}); this.say('필드가 사라졌다!'); }   // 아이스스피너: 필드를 없앰
     if (mv.pivot && landed && m.hp>0 && this.bench(p).length && !this.pending) this.pending = {...p};
   }
   /* 한 대상에게 기술을 맞힘. 준 피해를 돌려주고, 안 맞았으면 -1. strike는 특성 무시 기술(noAbil)을 위해 strike0을 감싼 것 */
