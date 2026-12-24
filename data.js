@@ -116,7 +116,7 @@ const TRAINERS = [
     mon('dragonite','multiscale','adamant',['dragonDance','dragonClaw','extremeSpeed','earthquake'],'weaknessPolicy'),
     mon('togekiss','sereneGrace','timid',['airSlash','dazzlingGleam','nastyPlot','roost'],'sitrus',{g:'f',shiny:true}),
   ]},
-  { id:'sunset', alias:'인어의 폐허', desc:'', name:'SUNSET', group:'REVEL HEART', place:'sea', level:51, secret:true, perk:'rainField', hidden:['재미'], lines:{vs:['맛있어 보이네요.','잘 부탁드려요.','물 속에서 시체가 아니신 분은 오랜만이네요.'], win:['…부러졌나요?','생각보다 맛있진 않았네요.','잘 먹겠습니다.']}, party:[
+  { id:'sunset', alias:'인어의 폐허', desc:'', name:'SUNSET', group:'REVEL HEART', place:'sea', level:53, secret:true, perk:'rainField', hidden:['재미'], lines:{vs:['맛있어 보이네요.','잘 부탁드려요.','물 속에서 시체가 아니신 분은 오랜만이네요.'], win:['…부러졌나요?','생각보다 맛있진 않았네요.','잘 먹겠습니다.']}, party:[
     mon('pelipper','drizzle','modest',['hurricane','scald','tailwind','protect'],'sitrus',F),
     mon('swampert','torrent','adamant',['waterfall','earthquake','icePunch','rockSlide'],'assaultVest',Ma),
     mon('greninja','torrent','timid',['waterShuriken','iceBeam','darkPulse','protect'],'lifeOrb',Ma),
@@ -252,7 +252,7 @@ const TRAINERS = [
     mon('raticateA','thickFat','adamant',['knockOff','suckerPunch','doubleEdge','uTurn'],'choiceBand'),
     mon('zoroark','illusion','timid',['darkPulse','sludgeBomb','flamethrower','nastyPlot'],'focusSash'),
   ]},
-  { id:'morning', alias:'폐허의 인어', desc:'', name:'MORNING', group:'REVEL HEART', place:'sea', level:51, secret:true, perk:'rainField', hidden:['재미'], lines:{vs:['에~ 왜 나까지?','지금은 배부르니까 봐줄게.','아, 선셋! 이상한 거 주워오지 말라니까~!'], win:['이것 봐, 망가졌잖아~','정리는 선셋이 해~','(쿡쿡)']}, party:[
+  { id:'morning', alias:'폐허의 인어', desc:'', name:'MORNING', group:'REVEL HEART', place:'sea', level:53, secret:true, perk:'rainField', hidden:['재미'], lines:{vs:['에~ 왜 나까지?','지금은 배부르니까 봐줄게.','아, 선셋! 이상한 거 주워오지 말라니까~!'], win:['이것 봐, 망가졌잖아~','정리는 선셋이 해~','(쿡쿡)']}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
     mon('corsola','regenerator','bold',['scald','powerGem','recover','lightScreen'],'leftovers',{g:'m',shiny:true}),
     mon('primarina','liquidVoice','modest',['hyperVoice','moonblast','psychic','protect'],'mysticWater',F),
