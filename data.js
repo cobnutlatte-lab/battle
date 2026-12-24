@@ -50,6 +50,7 @@ const STYLES = {
   '심안':{hit:1.2, status:1.0, heal:.9,  boost:1.0, guard:1.0, swap:1.0, risk:1.2, ally:2.0, focus:.7, whim:0,   show:0},     // 꿰뚫어 봄. 변덕 없이 계산대로, 파트너와 같은 상대를 노려 확실히 쓰러뜨림
   '생존지향':{hit:.9,  status:1.3, heal:1.8, boost:.8,  guard:1.6, swap:1.3, risk:2.2, ally:2.6, focus:.2, whim:.03, show:0},   // 끝까지 살아남는 게 먼저. 회복·방어·같은 편 돌보기를 아끼지 않음
   '악당':   {hit:1.15,status:1.4, heal:.8,  boost:1.15,guard:.8,  swap:1.0, risk:.5,  ally:1.0, focus:.5, whim:.08, show:.12}, // 상대를 괴롭히고 약한 쪽을 끝까지 노림
+  '신출귀몰':{hit:1,   status:1.3, heal:.8,  boost:1,   guard:1.2, swap:2.2, risk:.8,  ally:1.2, focus:.1, whim:.3,  show:.05}, // 나타났다 사라졌다 함. 교체가 잦고 수를 읽기 어려움
   '재미':   {hit:1,   status:1.3, heal:.7,  boost:1.4, guard:.7,  swap:.9,  risk:0,   ally:1,   focus:.1, whim:.35, show:.25}, // 화려한 큰 기술과 뜻밖의 선택을 좋아함
 };
 
@@ -315,6 +316,42 @@ const TRAINERS = [
     mon('raticateA','thickFat','adamant',['knockOff','suckerPunch','doubleEdge','uTurn'],'choiceBand'),
     mon('zoroark','illusion','timid',['darkPulse','sludgeBomb','flamethrower','nastyPlot'],'focusSash'),
   ]},
+  /* THE STRANGE KIDS — 포니: 신출귀몰. 진화 전 포켓몬이 많아 진화의휘석은 한 마리(불켜미)만 듦. 조로아는 마지막이라 고라파덕으로 둔갑함 */
+  { id:'pony', alias:null, desc:'', name:'포니', group:'THE STRANGE KIDS', hidden:['신출귀몰'], lines:{}, party:[
+    mon('froslass','cursedBody','timid',['shadowBall','iceBeam','willOWisp','taunt'],'focusSash',F),
+    mon('cubone','rockHead','adamant',['doubleEdge','earthquake','rockSlide','knockOff'],'thickClub',Ma),
+    mon('espeon','magicBounce','timid',['psychic','dazzlingGleam','shadowBall','calmMind'],'lifeOrb',Ma),
+    mon('litwick','flashFire','modest',['flamethrower','shadowBall','energyBall','willOWisp'],'eviolite',F),
+    mon('psyduck','swiftSwim','modest',['scald','iceBeam','psychic','calmMind'],'mysticWater',Ma),
+    mon('zorua','illusion','timid',['darkPulse','uTurn','nastyPlot','shadowBall'],'sitrus',F),
+  ]},
+  /* THE STRANGE KIDS — 에블린 킴: 변칙. 냐스퍼가 속이다·벽을 깔고, 나루림은 배북 뒤 자뭉열매를 먹으면 곡예로 스피드 2배 */
+  { id:'evelyn', alias:null, desc:'', name:'에블린 킴', group:'THE STRANGE KIDS', hidden:['변칙'], lines:{}, party:[
+    mon('espurr','keenEye','timid',['fakeOut','psychic','reflect','lightScreen'],'lightClay',F),
+    mon('slowbro','regenerator','bold',['scald','psychic','slackOff','thunderWave'],'leftovers',Ma),
+    mon('slurpuff','unburden','adamant',['bellyDrum','playRough','drainPunch','protect'],'sitrus',F),
+    mon('reuniclus','magicGuard','quiet',['psychic','focusBlast','shadowBall','calmMind'],'lifeOrb',F),
+    mon('kirlia','synchronize','timid',['psychic','dazzlingGleam','calmMind','thunderbolt'],'eviolite',Ma),
+    mon('elgyem','synchronize','modest',['psychic','thunderbolt','shadowBall','nastyPlot'],'expertBelt',Ma),
+  ]},
+  /* 太平天下 — 졸린 토끼: 신중. 코터스 가뭄 햇살로 불꽃 기술과 캐스퐁 웨더볼을 키움. 염버니는 도구 없이 애크러뱃(위력 2배) */
+  { id:'bunny', alias:null, desc:'', name:'졸린 토끼', group:'太平天下', types:['fire'], hidden:['신중'], lines:{}, party:[
+    mon('scorbunny','blaze','jolly',['flareBlitz','acrobatics','uTurn','quickAttack'],'',Ma),
+    mon('castform','forecast','modest',['weatherBall','energyBall','thunderbolt','icyWind'],'expertBelt',F),
+    mon('magby','flameBody','modest',['flamethrower','overheat','willOWisp','protect'],'eviolite',Ma),
+    mon('torkoal','drought','bold',['heatWave','earthPower','willOWisp','protect'],'heatRock',Ma),
+    mon('shuckle','sturdy','careful',['toxic','knockOff','rockSlide','protect'],'rockyHelmet',Ma),
+    mon('azumarill','hugePower','adamant',['playRough','waterfall','knockOff','icePunch'],'choiceBand',{g:'f',shiny:true}),
+  ]},
+  /* 太平天下 — 남겨진 자라: 과감. 드래곤 타입 위주로 밀어붙임 */
+  { id:'jara', alias:null, desc:'', name:'남겨진 자라', group:'太平天下', types:['dragon'], hidden:['과감'], lines:{}, party:[
+    mon('dragalge','adaptability','modest',['sludgeBomb','dragonPulse','focusBlast','toxic'],'blackSludge',Ma),
+    mon('hydreigon','levitate','modest',['darkPulse','dracoMeteor','flamethrower','uTurn'],'choiceScarf',F),
+    mon('salamence','intimidate','jolly',['dragonDance','dragonClaw','earthquake','fireFang'],'lum',F),
+    mon('gabite','roughSkin','jolly',['earthquake','dragonClaw','rockSlide','swordsDance'],'eviolite',F),
+    mon('goomy','gooey','modest',['dragonPulse','sludgeBomb','thunderbolt','protect'],'leftovers',Ma),
+    mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','focusBlast','nastyPlot'],'lifeOrb',{g:'m',shiny:true}),
+  ]},
   { id:'morning', alias:'폐허의 인어', desc:'', name:'MORNING', group:'REVEL HEART', place:'sea', level:53, secret:true, perk:'rainField', hidden:['재미'], lines:{vs:['에~ 왜 나까지?','지금은 배부르니까 봐줄게.','아, 선셋! 이상한 거 주워오지 말라니까~!'], win:['이것 봐, 망가졌잖아~','정리는 선셋이 해~','(쿡쿡)']}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
     mon('corsola','regenerator','bold',['scald','powerGem','recover','lightScreen'],'leftovers',{g:'m',shiny:true}),
@@ -335,12 +372,29 @@ const ITEMS = {
   assaultVest:['돌격조끼','특방이 1.5배, 변화 기술은 쓸 수 없다.'], eviolite:['진화의휘석','진화 전이면 방어와 특방이 1.5배가 된다.'],
   rockyHelmet:['울퉁불퉁멧','접촉한 상대가 HP를 1/6 잃는다.'], weaknessPolicy:['약점보험','효과 굉장에 맞으면 공격·특공이 크게 오른다.'],
   expertBelt:['달인의띠','효과 굉장인 기술의 위력이 1.2배가 된다.'], sharpBeak:['예리한부리','비행 기술의 위력이 1.2배가 된다.'], mysticWater:['신비의물방울','물 기술의 위력이 1.2배가 된다.'],
-  scopeLens:['초점렌즈','급소에 맞히기 쉬워진다.'], thickClub:['굵은뼈','텅구리가 지니면 공격이 2배가 된다.'], heatRock:['뜨거운바위','쾌청이 8턴 이어진다.'], lightClay:['빛의점토','리플렉터와 빛의장막이 8턴 이어진다.'], dampRock:['축축한바위','비가 8턴 이어진다.'],
+  scopeLens:['초점렌즈','급소에 맞히기 쉬워진다.'], thickClub:['굵은뼈','탕구리·텅구리가 지니면 공격이 2배가 된다.'], heatRock:['뜨거운바위','쾌청이 8턴 이어진다.'], lightClay:['빛의점토','리플렉터와 빛의장막이 8턴 이어진다.'], dampRock:['축축한바위','비가 8턴 이어진다.'],
 };
 const TYPE_ITEM = {sharpBeak:'flying', mysticWater:'water', blackGlasses:'dark'};
 
 /* 포켓몬: 도감번호, 이름, 타입, 종족값[HP,공,방,특공,특방,스피드]. alt는 폼 변화(메테노·따라큐 등). 도감번호는 그림·울음소리 파일 이름도 됨 */
 const SPECIES = {
+  cubone:    { dex:104, name:'탕구리',       types:['ground'],           base:[50,50,95,40,50,35], nfe:true },
+  litwick:   { dex:607, name:'불켜미',       types:['ghost','fire'],     base:[50,30,55,65,55,20], nfe:true },
+  psyduck:   { dex:54,  name:'고라파덕',     types:['water'],            base:[50,52,48,65,50,55], nfe:true },
+  espurr:    { dex:677, name:'냐스퍼',       types:['psychic'],          base:[62,48,54,63,60,68], nfe:true },
+  slowbro:   { dex:80,  name:'야도란',       types:['water','psychic'],  base:[95,75,110,100,80,30] },
+  slurpuff:  { dex:685, name:'나루림',       types:['fairy'],            base:[82,80,86,85,75,72] },
+  reuniclus: { dex:579, name:'란쿨루스',     types:['psychic'],          base:[110,65,75,125,85,30] },
+  kirlia:    { dex:281, name:'킬리아',       types:['psychic','fairy'],  base:[38,35,35,65,55,50], nfe:true },
+  elgyem:    { dex:605, name:'리그레',       types:['psychic'],          base:[55,55,55,85,55,30], nfe:true },
+  scorbunny: { dex:813, name:'염버니',       types:['fire'],             base:[50,71,40,40,40,69], nfe:true },
+  castform:  { dex:351, name:'캐스퐁',       types:['normal'],           base:[70,70,70,70,70,70] },   // 기분파: 날씨에 따라 10013(태양)·10014(빗방울) 그림으로 바뀜(engine.js cast)
+  magby:     { dex:240, name:'마그비',       types:['fire'],             base:[45,75,37,70,55,83], nfe:true },
+  torkoal:   { dex:324, name:'코터스',       types:['fire'],             base:[70,85,140,85,70,20] },
+  shuckle:   { dex:213, name:'단단지',       types:['bug','rock'],       base:[20,10,230,10,230,5] },
+  dragalge:  { dex:691, name:'드래캄',       types:['poison','dragon'],  base:[65,75,90,97,123,44] },
+  gabite:    { dex:444, name:'한바이트',     types:['dragon','ground'],  base:[68,90,65,50,55,82], nfe:true },
+  goomy:     { dex:704, name:'미끄메라',     types:['dragon'],           base:[45,50,35,55,75,40], nfe:true },
   lucario:   { dex:448, name:'루카리오',   types:['fighting','steel'],   base:[70,110,70,115,70,90] },
   coalossal: { dex:839, name:'석탄산',     types:['rock','fire'],        base:[110,80,120,80,90,30] },
   gengar:    { dex:94,  name:'팬텀',       types:['ghost','poison'],     base:[60,65,60,130,75,110] },
@@ -598,6 +652,9 @@ const MOVES = {
   hurricane:   M('폭풍','flying','s',110,70,10,{rainSure:true,sec:{ch:30,conf:true},desc:'비가 오면 반드시 맞는다. 가끔 혼란에 빠뜨린다.'}),
   scald:       M('열탕','water','s',80,100,15,{thaws:true,sec:{ch:30,status:'brn'},desc:'가끔 화상을 입힌다.'}),
   icePunch:    M('냉동펀치','ice','p',75,100,15,{sec:{ch:10,status:'frz'},desc:'가끔 얼린다.'}),
+  slackOff:    M('태만함','normal','x',0,0,5,{heal:.5,self:true,desc:'HP를 절반 회복한다.'}),
+  bellyDrum:   M('배북','normal','x',0,0,10,{self:true,drum:true,boost:{atk:6},desc:'HP를 절반 깎아 공격을 최대로 올린다. HP가 절반 이하면 실패한다.'}),
+  weatherBall: M('웨더볼','normal','s',50,100,10,{desc:'햇살이면 불꽃 타입, 비면 물 타입이 되고 위력이 2배가 된다.'}),
   recover:     M('HP회복','normal','x',0,0,5,{heal:.5,self:true,desc:'HP를 절반 회복한다.'}),
   firstImpression:M('만나자마자','bug','p',100,100,10,{pri:2,first:true,desc:'먼저 공격한다. 나온 첫 턴에만 쓸 수 있다.'}),
   aquaJet:     M('아쿠아제트','water','p',40,100,20,{pri:1,desc:'보통 기술보다 먼저 공격한다.'}),
@@ -654,6 +711,7 @@ const ABILITIES = {
   multiscale:['멀티스케일','HP가 가득할 때 받는 피해가 절반이 된다.'], goodAsGold:['황금몸','상대의 변화 기술을 받지 않는다.'], shadowShield:['스펙터가드','HP가 가득할 때 받는 피해가 절반이 된다.'], drizzle:['잔비','등장하면 비가 내린다.'], emergencyExit:['위기회피','HP가 절반 이하가 되면 물러난다.'],
   hugePower:['천하장사','물리 공격력이 2배가 된다.'], schooling:['어군','HP가 1/4보다 많으면 무리를 지어 강해진다.'], regenerator:['재생력','교체하면 HP를 1/3 회복한다.'],
   liquidVoice:['촉촉보이스','소리 기술이 물타입이 된다.'], sniper:['스나이퍼','급소에 맞히면 더 큰 피해를 준다.'], competitive:['승기','상대가 능력을 낮추면 특공이 크게 오른다.'], swiftSwim:['쓱쓱','비가 오면 스피드가 2배가 된다.'],
+  forecast:['기분파','햇살이면 불꽃 타입, 비면 물 타입으로 모습이 바뀐다.'], flameBody:['불꽃몸','접촉한 상대를 30% 확률로 화상 입힌다.'], gooey:['미끈미끈','접촉한 상대의 스피드를 1단계 떨어뜨린다.'],
   keenEye:['날카로운눈','명중률이 떨어지지 않고, 상대의 회피율 변화를 무시한다.'],
 };
 

@@ -165,6 +165,12 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
 /* 13. 한단설·사이제 특성 */
 {const a=mk('marshadow',['shadowSneak'],{ability:'technician'}),B=bt(a,dummy({types:['water']}),()=>.5);const a2=mk('marshadow',['shadowSneak']),B2=bt(a2,dummy({types:['water']}),()=>.5);T('테크니션 1.5배',Math.abs(B.damage(me,en,MOVES.shadowSneak,1,false).dmg/B2.damage(me,en,MOVES.shadowSneak,1,false).dmg-1.5)<.06)}
 {const a=mk('eevee',['quickAttack']),b=mk('garchomp',['splash'],{ability:'roughSkin',big:1}),B=bt(a,b,R);go(B,0,0);T('까칠한피부 1/8',a.hp===a.max-Math.floor(a.max/8),a.hp+'/'+a.max)}
+/* 새 특성·기술: 미끈미끈·불꽃몸·웨더볼·기분파·배북 */
+{const a=mk('eevee',['quickAttack'],{big:1}),b=mk('goomy',['splash'],{ability:'gooey',big:1}),B=bt(a,b,R);go(B,0,0);T('미끈미끈 접촉하면 스피드 -1',a.stages.spe===-1,a.stages)}
+{const r=rate(()=>{const a=mk('eevee',['quickAttack'],{big:1}),b=mk('magby',['splash'],{ability:'flameBody',big:1}),B=bt(a,b,R);go(B,0,0);return a.status==='brn'},3000);T('불꽃몸 30%',near(r,30,3),r)}
+{const a=mk('castform',['weatherBall'],{big:1}),b=dummy(),B=bt(a,b,()=>.5);B.sun=5;const k=B.damage(me,en,MOVES.weatherBall,1,false).dmg,ty=B.adapt(a,MOVES.weatherBall).type;B.sun=0;const n=B.damage(me,en,MOVES.weatherBall,1,false).dmg;T('웨더볼 햇살이면 불꽃·위력 2배(노말 자속 1.5 대신 햇살 1.5)',ty==='fire'&&near(k/n,2,.1),[k,n,ty])}
+{const a=mk('castform',['splash'],{ability:'forecast',big:1}),b=dummy(),B=bt(a,b,()=>.5);B.sun=5;B.cast();T('기분파 햇살이면 불꽃 타입',typesOf(a).join()==='fire');B.sun=0;B.cast();T('기분파 날씨가 걷히면 노말',typesOf(a).join()==='normal')}
+{const a=mk('slurpuff',['bellyDrum'],{big:1}),b=dummy(),B=bt(a,b,()=>.5);go(B,0,0);T('배북 HP 절반·공격 최대',a.hp===a.max-Math.floor(a.max/2)&&a.stages.atk===6,[a.hp,a.stages.atk]);go(B,0,0);T('배북 HP 절반 이하면 실패',a.hp===a.max-Math.floor(a.max/2),a.hp)}
 {const a=mk('aurorus',['hyperVoice'],{ability:'refrigerate'}),B=bt(a,dummy(),R);T('프리즈스킨 얼음',B.adapt(a,MOVES.hyperVoice).type==='ice')}
 {const a=mk('eevee',['hyperVoice']),B=bt(a,mk('abomasnow',['splash'],{ability:'soundproof',big:1}),R);go(B,0,0);T('방음',B.mon(en).hp===B.mon(en).max)}
 {const a=mk('murkrow',['taunt']),B=bt(a,mk('aromatisse',['splash'],{ability:'aromaVeil',big:1}),R);go(B,0,0);T('아로마베일 도발 막음',!B.mon(en).taunt)}

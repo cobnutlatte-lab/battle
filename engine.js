@@ -66,7 +66,7 @@ class Battle {
     /* 히든 보스 필드는 포켓몬이 나오기 전에 먼저 깔림(들어서자마자 필드 안내가 뜨게) */
     if (this.positions().some(p => this.slot(p).trainer.perk==='grassyField')) { this.terrain = 'grassy'; this.emit('weather', null, {terrain:'grassy', field:'그래스필드', desc:'풀 기술 강화 · 턴마다 조금 회복 · 지진 약해짐'}); this.say('개나리 정원에 그래스필드가 펼쳐져 있다!'); }
     if (this.positions().some(p => this.slot(p).trainer.perk==='psychicField')) { this.terrain = 'psychic'; this.emit('weather', null, {terrain:'psychic', field:'사이코필드', desc:'에스퍼 기술 강화 · 땅에 있는 포켓몬은 선공 기술을 받지 않음'}); this.say('극장에 사이코필드가 펼쳐져 있다!'); }
-    if (this.positions().some(p => this.slot(p).trainer.perk==='rainField')) { this.rain = Infinity; this.rainLock = true; this.emit('weather', null, {rain:true, field:'그치지 않는 비', desc:'물 기술 강화 · 불꽃 기술 약해짐 · 비가 걷히지 않음'}); this.say('폐허에 그치지 않는 비가 내리고 있다…'); }
+    if (this.positions().some(p => this.slot(p).trainer.perk==='rainField')) { this.rain = Infinity; this.rainLock = true; this.emit('weather', null, {rain:true, field:'그치지 않는 비', desc:'물 기술 강화 · 불꽃 기술 약해짐 · 비가 걷히지 않음'}); this.say('폐허에 그치지 않는 비가 내리고 있다…'); this.cast(); }
     for (const s of [1,0]) this.sides[s].forEach((_,k) => this.sendOut({s,k}, this.human({s,k}) || this.fixedLead ? 0 : AI.lead(this,{s,k})));   // AI 자리는 상대 엔트리·성격을 보고 선봉을 고름
     /* 필드 비: perk 'rainField'인 트레이너(SUNSET·MORNING)가 있으면 처음부터 비가 그치지 않음(rain=Infinity). 가뭄으로도 못 걷음 */
     /* 사이코필드(perk 'psychicField', 히든 이도현): 땅에 있는 포켓몬의 에스퍼 기술 1.3배, 땅에 있는 포켓몬은 상대의 선공 기술을 받지 않음. 계속 이어짐 */
@@ -88,6 +88,11 @@ class Battle {
     m.alt = alt; m.stats = calcStats(alt?sp.alt.base:sp.base, m.nature, m.level); m.types = alt && sp.alt.types || sp.types; if (!m.fake) this.emit('form', p, {look:{dex:m.dex,name:m.name,types:m.types,g:m.g,shiny:m.shiny,alt:m.alt,busted:m.busted}}); if (quiet) return;
     const n = alt?sp.alt.on:sp.alt.off; this.emit('ability', p, {name:n}); this.say(`${josa(this.label(p),'은/는')} ${josa(n,'으로/로')} 바뀌었다!`);
   }
+  /* 기분파(캐스퐁): 햇살이면 불꽃, 비면 물 타입·그림으로 바뀌고 날씨가 걷히면 돌아옴. 등장·날씨 시작·날씨 끝에서 부름 */
+  cast() { for (const p of this.positions()) { const m = this.mon(p); if (!m || m.hp<=0 || m.ability!=='forecast') continue;
+    const w = this.sun ? 'fire' : this.rain ? 'water' : null; if ((m.as ? m.as[0] : null)===w) continue;
+    m.as = w ? [w] : null; const dex = w ? {fire:10013, water:10014}[w] : m.dex, nm = w ? {fire:'태양의 모습', water:'빗방울의 모습'}[w] : '평상시 모습';
+    this.emit('ability', p, {name:ABILITIES.forecast[0]}); if (!m.fake) this.emit('form', p, {look:{id:m.id, dex, name:m.name, types:typesOf(m), g:m.g, shiny:m.shiny}}); this.say(`${josa(this.label(p),'은/는')} ${nm}이 되었다!`); } }
   autoForm(p) { const m = this.mon(p); if (m.hp<=0) return; if (m.ability==='shieldsDown') this.form(p, m.hp<=m.max/2); if (m.ability==='schooling') this.form(p, m.hp>m.max/4); }
   entryAbilities(ps) {
     ps = ps.filter(p => this.alive(p)).sort((a,b) => this.speed(b)-this.speed(a));
@@ -105,6 +110,7 @@ class Battle {
       if (m.ability==='pressure') { show(); this.say(`${josa(this.label(p),'은/는')} 프레셔를 발산하고 있다!`); }
       this.autoForm(p);
     }
+    this.cast();
   }
   /* 지금 이 기술을 고를 수 없는 이유. 쓸 수 있으면 null */
   blocked(m, x) {
@@ -115,7 +121,7 @@ class Battle {
   }
   /* 특성 때문에 바뀌는 기술 타입 */
   grounded(m) { return !typesOf(m).includes('flying') && m.ability!=='levitate'; }   // 땅에 있는지(필드 효과용)
-  adapt(m, mv) { if (m.ability==='liquidVoice' && mv.sound) return {...mv, type:'water'}; if (m.ability==='refrigerate' && mv.type==='normal') return {...mv, type:'ice', ate:true}; if (m.ability==='pixilate' && mv.type==='normal') return {...mv, type:'fairy', ate:true}; return mv; }   // 프리즈스킨: 노말 기술이 얼음 타입 + 1.2배
+  adapt(m, mv) { if (mv.id==='weatherBall' && (this.sun||this.rain)) return {...mv, type:this.sun?'fire':'water', wb:true}; if (m.ability==='liquidVoice' && mv.sound) return {...mv, type:'water'}; if (m.ability==='refrigerate' && mv.type==='normal') return {...mv, type:'ice', ate:true}; if (m.ability==='pixilate' && mv.type==='normal') return {...mv, type:'fairy', ate:true}; return mv; }   // 프리즈스킨: 노말 기술이 얼음 타입 + 1.2배
   priority(m, mv) { return mv.pri + (m.ability==='galeWings' && mv.type==='flying' && m.hp===m.max ? 1 : 0) + (m.ability==='prankster' && mv.cat==='x' ? 1 : 0); }
   unnerved(p) { return this.foes(p).some(q => this.mon(q).ability==='unnerve'); }
   /* 상성과 특성을 함께 본 효과 배율. look이면 겉모습(일루전) 기준으로 계산함(AI가 속게 하려는 것) */
@@ -146,6 +152,7 @@ class Battle {
   /* 피해량. roll·crit을 주면 고정 계산(AI 예측·테스트용) */
   damage(p, q, mv0, roll, crit, pow = mv0.pow) {
     const a = this.mon(p), d = this.mon(q), mv = this.adapt(a, mv0), eff = this.effect(q, mv); if (!eff) return {dmg:0, eff};
+    if (mv.wb) pow *= 2;   // 웨더볼: 햇살·비가 있으면 위력 2배(타입은 adapt에서 바뀜)
     if (mv.sound && d.ability==='soundproof' && a!==d) return {dmg:0, eff:0};
     if (mv0.fixed) return {dmg:a.level, eff:1};   // 지구던지기: 상성(고스트 무효)만 보고 레벨만큼 고정 피해
     const phy = mv.cat==='p', src = mv.useTargetAtk ? d : a, as = phy?'atk':'spa', ds = phy?'def':'spd';
@@ -341,10 +348,11 @@ class Battle {
       if (d.item==='weaknessPolicy' && eff>1) { this.useItem(q); this.stage(q, {atk:2,spa:2}, false); }
     }
     if (mv.contact && m.ability!=='longReach') {
-      const st = {static:'par', poisonPoint:'psn'}[d.ability];
+      const st = {static:'par', poisonPoint:'psn', flameBody:'brn'}[d.ability];   // 불꽃몸: 접촉하면 30% 화상
       for (let i=0;i<n;i++) if (st && m.hp>0 && this.chance(30) && this.canStatus(m, st)) { this.emit('ability', q, {name:ABILITIES[d.ability][0]}); this.setStatus(p, st, q); }
       for (let i=0;i<n;i++) if (m.ability==='poisonTouch' && d.hp>0 && this.chance(30) && this.canStatus(d, 'psn', m)) { this.emit('ability', p, {name:ABILITIES.poisonTouch[0]}); this.setStatus(q, 'psn', p); }   // 독수: 접촉 공격으로 30% 독
       for (let i=0;i<n;i++) if (d.ability==='roughSkin' && m.hp>0 && m.ability!=='magicGuard') { this.emit('ability', q, {name:ABILITIES.roughSkin[0]}); this.hurt(p, Math.floor(m.max/8)); this.say(`${josa(L,'은/는')} 상처를 입었다!`); }   // 까칠한피부: 접촉하면 1/8
+      if (d.ability==='gooey' && m.hp>0) { this.emit('ability', q, {name:ABILITIES.gooey[0]}); this.stage(p, {spe:-1}, true); }   // 미끈미끈: 접촉한 상대 스피드 1단계 하락(연속기여도 한 번)
       for (let i=0;i<n;i++) if (d.item==='rockyHelmet' && m.hp>0 && m.ability!=='magicGuard') { this.emit('item', q, {name:ITEMS.rockyHelmet[0]}); this.hurt(p, Math.floor(m.max/6)); this.say(`${josa(L,'은/는')} 울퉁불퉁멧에 다쳤다!`); }
       if (d.ability==='pickpocket' && d.hp>0 && !d.item && m.item) { const it = m.item; m.item = ''; d.item = it; m.lock = null; if (m.ability==='unburden') m.light = true; this.emit('ability', q, {name:ABILITIES.pickpocket[0]}); this.say(`${josa(N,'은/는')} ${L}의 ${josa(ITEMS[it][0],'을/를')} 훔쳤다!`); }
     }
@@ -384,6 +392,10 @@ class Battle {
       m.status = 'slp'; m.sleep = 2; m.tox = 0; this.emit('status', p, {status:'slp'}); this.heal(p, m.max);
       return this.say(`${josa(L,'은/는')} 잠들어서 건강해졌다!`);
     }
+    if (mv.drum) {   // 배북: HP 절반을 깎아 공격을 최대(6단계)로. HP가 절반 이하거나 이미 최대면 실패
+      if (m.hp*2<=m.max || m.stages.atk>=6) return this.say('그러나 실패했다!');
+      this.hurt(p, Math.floor(m.max/2)); m.stages.atk = 6; this.emit('stage', p, {up:true}); this.say(`${josa(L,'은/는')} 체력을 깎아서 공격을 최대로 올렸다!`); return this.berry(p);
+    }
     if (mv.boost) this.stage(p, mv.boost, false);
   }
   heal(p, n) { const m = this.mon(p); m.hp = Math.min(m.max, m.hp+n); this.emit('hp', p, {hp:m.hp, up:true}); }
@@ -416,9 +428,9 @@ class Battle {
   endTurn() {
     [0,1].forEach(s => { if (this.wind[s] && --this.wind[s]===0) this.say(`${s?'상대':'우리'} 편의 순풍이 멎었다.`);
       for (const k of ['p','s']) if (this.screen[s][k] && --this.screen[s][k]===0) this.say(`${s?'상대':'우리'} 편의 ${k==='p'?'리플렉터가':'빛의장막이'} 사라졌다.`); });
-    if (this.rain && --this.rain===0) { this.emit('weather', null, {rain:false}); this.say('비가 그쳤다.'); }
+    if (this.rain && --this.rain===0) { this.emit('weather', null, {rain:false}); this.say('비가 그쳤다.'); this.cast(); }
     if (this.terrain==='grassy') for (const p of this.positions()) { if (!this.alive(p)) continue; const m = this.mon(p); if (m.hp<m.max && this.grounded(m)) { this.heal(p, Math.max(1, Math.floor(m.max/16))); this.say(`${josa(this.label(p),'은/는')} 그래스필드로 체력이 회복되었다!`); } }
-    if (this.sun && --this.sun===0) { this.emit('weather', null, {sun:false}); this.say('햇살이 원래대로 돌아왔다.'); }
+    if (this.sun && --this.sun===0) { this.emit('weather', null, {sun:false}); this.say('햇살이 원래대로 돌아왔다.'); this.cast(); }
     /* 약사(이삭의 2대2 특기): 이삭이 있는 편은 턴이 끝날 때 나와 있는 포켓몬이 모두 HP를 조금(MEDIC) 회복하고, 가끔 상태 이상이 나음 */
     if (this.double) [0,1].forEach(s => { if (!this.sides[s].some(sl => sl.trainer.perk==='medic' && sl.party.some(m => m.hp>0))) return; let said = false;
       for (const p of this.positions().filter(x => x.s===s && this.alive(x))) { const m = this.mon(p), n = Math.floor(m.max*CONFIG.medic.heal);

@@ -478,7 +478,7 @@ async function hit(e, q) {
   await anim(body(q), [{transform:sq},{transform:'none'}], {duration:(e.quick?110:200)*slow,easing:SPRING,fill:'forwards'}); settle(q);          // ⑤
 }
 /* 소속(커뮤니티)별 색. 선택 화면 탭과 대사 말풍선 이름표가 같이 씀 */
-const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f','통학열차':'#2fd0b0','백악사':'#e8504a','흉터':'#c79a6b'};
+const GROUP_COL = {'REVEL HEART':'#ff4f9a','이방의 묵시록':'#ff8a3d','까투리사냥':'#5ab8ff','비밀 내레이터 클럽':'#b68cff','살아있는 시체들의 밤':'#7ad06a','아사달의 계승자들':'#ffd23f','통학열차':'#2fd0b0','백악사':'#e8504a','흉터':'#c79a6b','THE STRANGE KIDS':'#c4ef3a','太平天下':'#ffb3a7'};
 /* 대사 말풍선: 화면 위쪽에 트레이너 이름표 + 대사가 한 글자씩 찍힘. 우리 편은 왼쪽, 상대는 오른쪽에서 나옴
    누르면(또는 Enter) 글자를 다 보여 주고, 한 번 더 누르면 넘어감. 글자 수에 맞춰 기다렸다가 사라짐 */
 async function talkBubble(t, text, s) {

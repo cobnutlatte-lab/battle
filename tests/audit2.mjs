@@ -15,6 +15,7 @@ for (const k of used) {
   let d = mv.slice(i, mv.indexOf('\n    new ', i+8)).replace(/\s+/g,' '), p = [], has = re => re.test(d), atk = m.cat!=='x';
   // 범위
   const sp = has(/MoveTarget\.ALL_NEAR_ENEMIES/) ? 'foes' : has(/MoveTarget\.ALL_NEAR_OTHERS/) ? 'all' : undefined;
+  if (has(/CutHpStatStageBoostAttr/)) d += ' StatStageChangeAttr, [Stat.ATK], 6, true';   // 배북은 원작에서 'HP를 깎아 최대로' 전용 속성이라 우리 표시(자기 공격 +6)로 풀어서 비교
   if (has(/PartingShotAttr/)) d += ' StatStageChangeAttr, [Stat.ATK, Stat.SPATK], -1 ForceSwitchOutAttr, true';   // 막말내뱉기는 원작에서 전용 속성 하나로 묶여 있어 풀어서 비교
   if (atk && sp !== m.spread) p.push(`범위 ${m.spread} ↔ ${sp}`);
   // 성질
