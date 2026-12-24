@@ -91,7 +91,7 @@ const TRAINERS = [
     mon('aegislash','stanceChange','quiet',['kingsShield','shadowBall','flashCannon','shadowSneak'],'leftovers'),
     mon('froslass','cursedBody','timid',['icyWind','thunderWave','taunt','destinyBond'],'focusSash'),
   ]},
-  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', hidden:['능숙'], lines:{vs:'위치에 스탠바이 완료~. 아. 자기 소개 시간이었나?', last:'맡길게.', win:'아, 아. 내레이션 종료. 수고했어, 너도.', lose:'와. 놀랐어.'}, party:[
+  { id:'dohyun', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', hidden:['능숙'], lines:{}, party:[
     mon('minior','shieldsDown','jolly',['shellSmash','acrobatics','rockSlide','earthquake'],'sitrus'),
     mon('clefable','magicGuard','modest',['moonblast','flamethrower','calmMind','moonlight'],'lifeOrb'),
     mon('cosmoem','sturdy','bold',['cosmicPower','teleport'],'leftovers'),
@@ -100,7 +100,7 @@ const TRAINERS = [
     mon('yamper','rattled','jolly',['spark','nuzzle','crunch','playRough'],'lum'),
   ]},
   /* 1대1 히든 보스 이도현(우주로 열린 극장). 예전 이도현 엔트리 그대로, 레벨 57. 선택 화면에는 안 나오고 1대1 무작위 상대로만 CONFIG.soloRate 확률로 나옴 */
-  { id:'voyager', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, secret:true, solo:true, hidden:['능숙'], lines:{vs:['상영을 시작합니다. …관객은 너 하나뿐이네.','오래 기다렸지. 여기까지 온 관객은 처음이야.'], last:['엔딩 크레딧은 아직이야.','마지막 릴, 감을게.'], win:['오늘의 상영은 여기까지. 출구는 왼쪽이야.','다음 회차에 또 와.'], lose:['…컷. 좋은 장면이었어.','이 장면은 편집 안 할게.']}, party:[
+  { id:'voyager', alias:'Voyager', desc:'', name:'이도현', group:'비밀 내레이터 클럽', place:'cinema', level:57, secret:true, solo:true, hidden:['능숙'], lines:{vs:'위치에 스탠바이 완료~. 아. 자기 소개 시간이었나?', last:'맡길게.', win:'아, 아. 내레이션 종료. 수고했어, 너도.', lose:'와. 놀랐어.'}, party:[
     mon('minior','shieldsDown','jolly',['shellSmash','acrobatics','rockSlide','earthquake'],'sitrus'),
     mon('clefable','magicGuard','modest',['moonblast','flamethrower','calmMind','moonlight'],'lifeOrb'),
     mon('lunala','shadowShield','timid',['moongeistBeam','moonblast','calmMind','roost'],'leftovers'),
