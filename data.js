@@ -140,7 +140,7 @@ const TRAINERS = [
     mon('octillery','sniper','modest',['hydroPump','iceBeam','flamethrower','energyBall'],'expertBelt'),
     mon('tsareena','queenlyMajesty','jolly',['tropKick','knockOff','uTurn','protect'],'sitrus'),
     mon('primarina','liquidVoice','modest',['hyperVoice','moonblast','iceBeam','calmMind'],'leftovers'),
-    mon('sigilyph','magicGuard','timid',['psychic','airSlash','shadowBall','calmMind'],'lifeOrb'),   // 시선을 떼지 않는 수호신(쳐다보는 저격수)
+    mon('noctowl','keenEye','bold',['airSlash','hypnosis','roost','nightShade'],'rockyHelmet'),
     mon('gothitelle','competitive','calm',['psychic','shadowBall','thunderbolt','calmMind'],'focusSash'),
   ]},
   { id:'idan', alias:'', desc:'', name:'이단', group:'까투리사냥', place:'plane', hidden:['승부욕'], lines:{}, party:[
@@ -366,7 +366,6 @@ const SPECIES = {
   decidueye: { dex:724, name:'모크나이퍼',   types:['grass','ghost'],    base:[78,107,75,100,100,70] },
   octillery: { dex:224, name:'대포무노',     types:['water'],            base:[75,105,75,105,75,45] },
   tsareena:  { dex:763, name:'달코퀸',       types:['grass'],            base:[72,120,98,50,98,72] },
-  sigilyph:  { dex:561, name:'심보러',       types:['psychic','flying'], base:[72,58,80,103,80,97] },
   noctowl:   { dex:164, name:'야부엉',       types:['normal','flying'],  base:[100,50,50,86,96,70] },
   gothitelle:{ dex:576, name:'고디모아젤',   types:['psychic'],          base:[70,55,95,95,110,65] },
   boltund:   { dex:836, name:'펄스멍',       types:['electric'],         base:[69,90,60,90,60,121] },
