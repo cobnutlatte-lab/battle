@@ -157,12 +157,7 @@ def build_dal():
         im = base.copy()
         for L, dx, dy in layers: paste(im, L, dx, dy)
         return im
-    F.append(frame([(bell_layer(0), 0, 0)])); M['shake'] = []
-    for k in range(3):
-        M['shake'].append(len(F))
-        for ang, rb in ((14, -4), (-14, 4), (0, 0)):
-            F.append(frame([(bell_layer(ang, rb, spark=(ang != 0)), 0, 0)]))
-    M['flip'] = len(F)
+    M['flip'] = len(F)   # 방울 흔들기는 뺌(사용자 요청: 뒷부분만). bell_layer는 남겨 둠
     for w, front in ((1, 0), (.62, 0), (.28, 0), (.06, 0), (.28, 1), (.62, 1), (1, 1)):
         cd = card(front, w); F.append(frame([(cd, 96-cd.width//2, 24)]))
     M['hold'] = len(F)
@@ -241,7 +236,7 @@ def seal_face():
             c.put(x, y, STONE[v])
     for y in range(4, 36):
         for x in range(4, 36): c.put(x, y, STONE[1])
-    glyph_on(c, '契', 28, 6, 6, STONE[4], thr=110, mirror=True)
+    glyph_on(c, '鶴', 32, 4, 4, STONE[4], thr=105, mirror=True)   # 두루미 학(사용자 지정)
     return c.im
 def seam(y): return 20 + (2 if (y//5) % 2 else -2)
 def halves():
@@ -260,19 +255,18 @@ def impression():
     for y in range(2, 42):
         for x in range(2, 42):
             c.put(x, y, RED[3] if (x*7+y*13) % 9 else RED[2])
-    glyph_on(c, '契', 30, 7, 7, PAPER[4], thr=110)
+    glyph_on(c, '鶴', 34, 5, 5, PAPER[4], thr=105)
     for (x, y) in ((3, 5), (40, 20), (12, 40), (30, 3)):
         c.put(x, y, (0, 0, 0, 0))
     return c.im
 
 def build_yak():
-    base = yak_base(); F = []; M = {}
+    F = []; M = {}
     def fr(t, layers):
-        im = base.copy(); c = C(W, Hh); c.im = im; c.px = im.load(); steam(c, t)
+        im = Image.new('RGBA', (W, Hh)); c = C(W, Hh); c.im = im; c.px = im.load()
         for L, dx, dy in layers: paste(im, L, dx, dy)
         return im
     Lh, Rh = halves()
-    for i in range(3): F.append(fr(i/3, []))
     M['slide'] = len(F)
     for j in range(1, 8):
         d = 110*(1-ease(j/7))
@@ -393,15 +387,17 @@ def build_bridge():
                 for x in range(W):
                     if BAY[y%4][x%4] < dim: r, g, b, a = c.px[x, y]; c.px[x, y] = (r//2, g//2, b//2, 255)
         return im
-    F.append(scene()); M['train'] = len(F)
-    for tx in range(-280, W+8, 24): F.append(scene(tx))
-    M['quiet'] = len(F); F.append(scene())
-    M['paper'] = len(F); np_ = newspaper()
-    for j in range(1, 10):
-        t = ease(j/9); s = .1+.9*t; ang = 720*(1-t)
+    np_ = newspaper(); txs = list(range(-280, W+8, 24)); P0 = 6   # 열차 몇 칸째부터 신문이 날아오기 시작하는지
+    def paper_at(im, j):
+        t = ease(min(1, j/9)); s = .1+.9*t; ang = 720*(1-t)
         p = np_.resize((max(1, round(112*s)), max(1, round(78*s))), Image.NEAREST).rotate(ang, resample=Image.NEAREST, expand=True)
-        cx = 168+(96-168)*t; cy = 14+(54-14)*t
-        im = scene(dim=int(8*t)); paste(im, p, cx-p.width/2, cy-p.height/2); F.append(im)
+        cx = 168+(96-168)*t; cy = 14+(54-14)*t; paste(im, p, cx-p.width/2, cy-p.height/2)
+    F.append(scene()); M['train'] = len(F); M['paper'] = len(F)+P0
+    for i, tx in enumerate(txs):
+        j = i-P0+1; im = scene(tx, dim=int(8*ease(min(1, max(0, j)/9))))
+        if j > 0: paper_at(im, j)
+        F.append(im)
+    M['end'] = len(F); im = scene(dim=8); paper_at(im, 9); F.append(im)
     save('bridge_fx', F, M)
 
 build_dal(); build_yak(); build_bridge()

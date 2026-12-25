@@ -27,11 +27,10 @@ const SFX = (() => {
     musicbox:()=>[1568,1319,1175,1319,1047,880].forEach((f,i)=>{tone('sine',f,f,.5,.09,i*.22);tone('sine',f*2,f*2,.25,.03,i*.22)}),
     creak:()=>{tone('sawtooth',90,140,.9,.07);tone('sawtooth',130,95,.7,.05,.25);noise(.9,.12,'bandpass',300,600,6)},
     tag:()=>{tone('triangle',1046,1046,.07,.13);tone('triangle',1568,1568,.1,.13,.06)},
-    // 히든 짝 연출용: 무당 방울, 종이 뒤집기, 낙인(쿵 + 지글), 약탕기 김, 돌도장 미끄러짐, 도장 찍기, 철교 열차(웅웅 + 덜컹덜컹), 신문 펄럭임
+    // 히든 짝 연출용: 무당 방울, 종이 뒤집기, 낙인(쿵 + 지글), 돌도장 미끄러짐, 도장 찍기, 철교 열차(웅웅 + 덜컹덜컹), 신문 펄럭임
     bell:()=>{[2093,2637,3136,2349,2794].forEach((f,i)=>tone('sine',f,f*.995,.45,.05,i*.025));noise(.08,.12,'highpass',6000)},
     flip:()=>{noise(.07,.3,'bandpass',1800,900,2);noise(.06,.2,'bandpass',2600,1300,2,.1)},
     brand:()=>{tone('sine',85,36,.45,.5);noise(.12,.45,'lowpass',1200,200);for(let i=0;i<3;i++)noise(.5,.12,'highpass',3500,5200,1,.08+i*.45)},
-    steam:()=>{for(let i=0;i<3;i++)noise(.55,.06,'highpass',3800,2600,.7,i*.45)},
     slide:()=>{noise(.45,.25,'bandpass',450,1100,3);noise(.45,.18,'bandpass',500,1200,3,.05)},
     stamp:()=>{tone('sine',115,48,.32,.5);noise(.12,.4,'lowpass',900,150)},
     train:()=>{for(let i=0;i<6;i++)noise(.55,.3,'lowpass',320,240,1,i*.24);tone('sine',55,48,1.4,.2);for(let i=0;i<5;i++){noise(.04,.4,'bandpass',900,600,3,.1+i*.28);noise(.04,.35,'bandpass',800,550,3,.19+i*.28)}},

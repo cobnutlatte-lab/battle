@@ -680,31 +680,30 @@ const BOSS_FX = {
     await P.run(0, 0, long ? 350 : 80); await P.run(1, 4, long ? 110 : 40); SFX.creak(); await P.run(5, 11, long ? 120 : 45); SFX.musicbox();
     o.classList.add('fxin'); await go(long ? 900 : 300);
   },
-  /* 달장난(키리티·스티그마): 무당 방울이 세 번 흔들림 → 점괘 패가 뒤집혀 '大吉' → 달군 낙인 쇠가 내려와 '烙' 자국을 찍고 연기.
-     그림 assets/fx/dal_fx.png(28프레임, tools/fx/hidden3.py). 0 대기, 1~9 흔들림(3칸씩 세 번), 10~16 뒤집기, 17 멈춤, 18~20 쇠 내려옴, 21 찍힘, 22~27 자국과 연기 */
+  /* 달장난(키리티·스티그마): 점괘 패가 뒤집혀 '大吉' → 달군 낙인 쇠가 내려와 '烙' 자국을 찍고 연기(방울 흔들기는 뺌).
+     그림 assets/fx/dal_fx.png(18프레임, tools/fx/hidden3.py). 0~6 뒤집기, 7 멈춤, 8~10 쇠 내려옴, 11 찍힘, 12~17 자국과 연기 */
   kiriti: async (o, go, long) => {
-    o.dataset.fx = 'dal'; const P = await fxStrip(o, 'assets/fx/dal_fx.png', 28, go);
-    if (long) { await P.run(0, 0, 320); for (const a of [1,4,7]) { SFX.bell(); await P.run(a, a+2, 90); await go(170); } await go(180); SFX.flip(); await P.run(10, 16, 55); await P.run(17, 17, 480); }
-    else await P.run(17, 17, 150);
-    await P.run(18, 20, long ? 60 : 35); SFX.brand(); jolt(o); await P.run(21, 21, long ? 130 : 60); await P.run(22, 27, long ? 120 : 45);
+    o.dataset.fx = 'dal'; const P = await fxStrip(o, 'assets/fx/dal_fx.png', 18, go);
+    if (long) { await P.run(0, 0, 500); SFX.flip(); await P.run(1, 6, 55); await P.run(7, 7, 480); }
+    else await P.run(7, 7, 150);
+    await P.run(8, 10, long ? 60 : 35); SFX.brand(); jolt(o); await P.run(11, 11, long ? 130 : 60); await P.run(12, 17, long ? 120 : 45);
     o.classList.add('fxdim');
   },
-  /* 약당(이달마·이삭): 어두운 약방에 약탕기 김 → 반쪽 돌도장 둘이 양옆에서 들어와 맞물림 → 눌렀다 들리면 붉은 인장 '契'(맺을 계. 쪼갠 부절을 맞춘다는 뜻)
-     그림 assets/fx/yak_fx.png(20프레임). 0~2 김, 3~9 들어옴, 10 맞물림, 11 누름, 12~16 들림, 17~19 인장 */
+  /* 약당(이달마·이삭): 배틀 배경(약당) 위에 검정을 깔고, 반쪽 돌도장 둘이 양옆에서 들어와 맞물림 → 눌렀다 들리면 붉은 인장 '鶴'(두루미 학)
+     그림 assets/fx/yak_fx.png(17프레임, 바탕 투명). 0~6 들어옴, 7 맞물림, 8 누름, 9~13 들림, 14~16 인장 */
   dalmaH: async (o, go, long) => {
-    o.dataset.fx = 'yak'; const P = await fxStrip(o, 'assets/fx/yak_fx.png', 20, go);
-    if (long) { SFX.steam(); for (let i=0;i<2;i++) await P.run(0, 2, 200); }
-    SFX.slide(); await P.run(3, 9, long ? 65 : 30); SFX.clunk(); SFX.tag(); await P.run(10, 10, long ? 300 : 100);
-    await P.run(11, 11, long ? 140 : 60); SFX.stamp(); jolt(o); await P.run(12, 16, long ? 60 : 35); await P.run(17, 19, long ? 150 : 60);
+    o.dataset.fx = 'yak'; const P = await fxStrip(o, 'assets/fx/yak_fx.png', 17, go, 192, 108, false);
+    if (long) await go(450);
+    SFX.slide(); await P.run(0, 6, long ? 65 : 30); SFX.clunk(); SFX.tag(); await P.run(7, 7, long ? 300 : 100);
+    await P.run(8, 8, long ? 140 : 60); SFX.stamp(); jolt(o); await P.run(9, 13, long ? 60 : 35); await P.run(14, 16, long ? 150 : 60);
     o.classList.add('fxdim');
   },
-  /* 요도가와 철교(신유청·아즈마): 밤 철교 위로 열차가 지나가며 화면이 떨림 → 조용해진 뒤 호외 신문이 빙글 날아와 멈춤
-     그림 assets/fx/bridge_fx.png(31프레임). 0 빈 다리, 1~20 열차, 21 조용, 22~30 신문 */
+  /* 요도가와 철교(신유청·아즈마): 밤 철교 위로 열차가 지나가며 화면이 떨리고, 그 사이 호외 신문이 빙글 날아와 멈춤
+     그림 assets/fx/bridge_fx.png(22프레임). 0 빈 다리, 1~20 열차(7부터 신문이 같이 날아옴), 21 열차가 지나간 뒤 신문만 */
   shinH: async (o, go, long) => {
-    o.dataset.fx = 'rail'; const P = await fxStrip(o, 'assets/fx/bridge_fx.png', 31, go);
-    if (long) { await P.run(0, 0, 380); SFX.train(); const sh = setInterval(() => jolt(o, 1), 150); await P.run(1, 20, 65); clearInterval(sh); await P.run(21, 21, 520); }
-    else await P.run(21, 21, 120);
-    SFX.paper(); await P.run(22, 30, long ? 60 : 35); await go(long ? 260 : 80);
+    o.dataset.fx = 'rail'; const P = await fxStrip(o, 'assets/fx/bridge_fx.png', 22, go);
+    if (long) { await P.run(0, 0, 380); SFX.train(); const sh = setInterval(() => jolt(o, 1), 150); await P.run(1, 6, 65); SFX.paper(); await P.run(7, 20, 65); clearInterval(sh); }
+    await P.run(21, 21, long ? 300 : 120);
     o.classList.add('fxdim');
   },
 };
@@ -718,11 +717,11 @@ async function fieldBanner(e) {
 }
 /* 도트 프레임 띠 재생: 192×108 프레임을 가로로 이은 PNG를 화면에 정수 배율로 꽉 차게(세로 화면은 가운데를 크게) 그림.
    run(a,b,ms): a~b 프레임을 한 칸에 ms씩. 화면을 누르면(go가 바로 끝나면) 마지막 칸으로 건너뜀 */
-async function fxStrip(o, src, n, go, fw = 192, fh = 108) {
+async function fxStrip(o, src, n, go, fw = 192, fh = 108, fill = true) {   // fill=false면 바탕을 칠하지 않음(투명 그림을 배경 위에 얹을 때)
   const cv = el('canvas','fxc'), im = new Image(); im.src = src; o.querySelector('.who').before(cv);
   await new Promise(r => { if (im.complete) r(); im.onload = r; im.onerror = r; });
   const draw = i => { const r = o.getBoundingClientRect(), d = devicePixelRatio||1; cv.width = Math.round(r.width*d); cv.height = Math.round(r.height*d);
-    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#06040a'; c.fillRect(0,0,cv.width,cv.height);
+    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; if (fill) { c.fillStyle = '#06040a'; c.fillRect(0,0,cv.width,cv.height); }
     let k = Math.max(cv.width/fw, cv.height/fh); if (fw<=192) { if (cv.width < cv.height) k = cv.width/fw*1.5; k = Math.max(1, Math.floor(k)); }   // 작은 도트 그림은 정수 배율, 배경 크기 그림은 화면을 꽉 채움
     c.drawImage(im, i*fw, 0, fw, fh, Math.round((cv.width-fw*k)/2), Math.round((cv.height-fh*k)/2), fw*k, fh*k); };
   let cur = 0; draw(0);
