@@ -30,7 +30,8 @@ const SFX = (() => {
     // 히든 짝 연출용: 무당 방울, 종이 뒤집기, 낙인(쿵 + 지글), 돌도장 미끄러짐, 도장 찍기, 철교 열차(웅웅 + 덜컹덜컹), 신문 펄럭임
     bell:()=>{[2093,2637,3136,2349,2794].forEach((f,i)=>tone('sine',f,f*.995,.45,.05,i*.025));noise(.08,.12,'highpass',6000)},
     flip:()=>{noise(.07,.3,'bandpass',1800,900,2);noise(.06,.2,'bandpass',2600,1300,2,.1)},
-    brand:()=>{tone('sine',85,36,.45,.5);noise(.12,.45,'lowpass',1200,200);for(let i=0;i<3;i++)noise(.5,.12,'highpass',3500,5200,1,.08+i*.45)},
+    // 낙인: 달군 쇠가 종이에 닿는 둔한 소리 → '치이익' 하고 점점 잦아드는 지글거림 → 사이사이 탁탁 튀는 소리. 쿵 하는 저음은 짧고 약하게
+    brand:()=>{tone('sine',100,52,.18,.28);noise(.05,.25,'bandpass',1600,800,2);[.16,.13,.09,.06].forEach((v,i)=>noise(.6,v,'bandpass',5600-i*600,4200-i*500,1.4,.04+i*.32));for(let i=0;i<12;i++)noise(.012,.06+Math.random()*.12,'highpass',2800+Math.random()*3200,2800,1,.1+Math.random()*1.1)},
     slide:()=>{noise(.45,.25,'bandpass',450,1100,3);noise(.45,.18,'bandpass',500,1200,3,.05)},
     stamp:()=>{tone('sine',115,48,.32,.5);noise(.12,.4,'lowpass',900,150)},
     train:()=>{for(let i=0;i<6;i++)noise(.55,.3,'lowpass',320,240,1,i*.24);tone('sine',55,48,1.4,.2);for(let i=0;i<5;i++){noise(.04,.4,'bandpass',900,600,3,.1+i*.28);noise(.04,.35,'bandpass',800,550,3,.19+i*.28)}},
