@@ -271,17 +271,29 @@ function pick(m, keep) {
       if (at>=0) { slots[at] = null; SFX.no(); } else if (free<0) return SFX.no(); else { slots[free] = t.id; SFX.pick(); if (!still) b.animate([{translate:'0 0'},{translate:'0 -6px'},{translate:'0 0'}],{duration:200,easing:'ease-out'}); } draw(); };
     const m0 = partyFor(t, mode===2)[0], s0 = SPECIES[m0.sp];
     box.append(b); skin(b,cw,ch,(x,y,w,h,q) => { const at = slots.indexOf(t.id), c = at<0?null:at<half?INK.sk:INK.rd, gc = GROUP_COL[t.group]||INK.pp;
-      /* 승차권 카드(2026-12): 왼쪽 좁은 쪽지(소속 색)에 세로로 TRAINER PASS + 코드, 절취선, 위아래 반원 펀칭. 본문은 크림색.
+      /* 승차권 카드(2026-12): 왼쪽 좁은 쪽지(소속 색)에 세로로 TRAINER PASS + 코드, 둥근 점 절취선, 위아래 반원 홈, 양 끝 우표 톱니. 본문은 크림색.
          코드 = 소속 이름+캐릭터 이름 글자마다 문자 코드 값을 더한 수. 이름(크게) 옆에 소속·별명 두 줄, 별명이 길어 안 들어가면 소속만 이름 옆·별명은 아랫줄.
          타입 스티커는 오른쪽 아래. 고르면 본문 안쪽에 팀 색 테두리 + 기울어진 도장, 글자는 연하게 */
       const X0 = x, Wc = x+w+Math.round(h*.28)-27-X0, R = (a,b,c2,d) => [[a,b],[a+c2,b],[a+c2,b+d],[a,b+d]], g = SK.G.c, SW = 24, nr = 2.2, kf = wide?1:1.08;
       const tc = c ? (c===INK.sk?'#2b6fd6':'#e0304f') : null; if (!tc) delete inked[t.id];
       const lum = (() => { const v = parseInt(gc.slice(1),16); return (.299*(v>>16&255)+.587*(v>>8&255)+.114*(v&255))/255; })(), ink = lum < .62 ? '#fff' : INK.nv;
-      if (q) SK.poly(R(X0-3,y-3,Wc+6,h+6),INK.lm);
-      SK.poly(R(X0+3,y+3,Wc,h),INK.nv); SK.poly(R(X0,y,SW,h),gc); SK.poly(R(X0+SW,y,Wc-SW,h),q?'#fffbe8':'#f1ead6');
-      // 펀칭: 절취선 위아래 반원(그림자까지 뚫음)
-      g.save(); g.globalCompositeOperation = 'destination-out'; for (const yy of [y, y+h]) { g.beginPath(); g.arc(X0+SW, yy, nr, 0, Math.PI*2); g.fill(); } g.restore();
-      for (let yy = y+6; yy < y+h-6; yy += 2.6) SK.poly(R(X0+SW-.6,yy,1.2,1.2),'rgba(20,26,77,.5)');
+      /* 표 모양(2026-12 개편): 우표처럼 짧은 두 변(왼쪽·오른쪽)에 반원 톱니, 절취선 위아래에 큰 반원 홈. 구멍을 지우개로 뚫지 않고
+         테두리 경로 자체에 넣어서, 마우스를 올렸을 때 노란 테두리도 같은 모양을 따라감(예전엔 사각 노란 테두리에 구멍이 뚫려 회색 점이 드러났음) */
+      const rn = 4.2, rs = 2.4, sp = 8.5, ns = Math.max(3, Math.round((h-6)/sp)), st = (h-6)/ns;
+      const tk = (dx, dy) => { const P = new Path2D(), a = X0+dx, b = y+dy, cx = a+SW, r = a+Wc;
+        P.moveTo(a, b); P.arc(cx, b, rn, Math.PI, 0, true); P.lineTo(r, b);
+        for (let k=0;k<ns;k++) { const c = b+3+st*(k+.5); P.lineTo(r, c-rs); P.arc(r, c, rs, -Math.PI/2, Math.PI/2, true); } P.lineTo(r, b+h);
+        P.arc(cx, b+h, rn, 0, Math.PI, true); P.lineTo(a, b+h);
+        for (let k=ns-1;k>=0;k--) { const c = b+3+st*(k+.5); P.lineTo(a, c+rs); P.arc(a, c, rs, Math.PI/2, -Math.PI/2, true); } P.closePath(); return P; };
+      const shape = tk(0,0);
+      // 그림자: 같은 모양을 오른쪽 아래로 밀고, 표의 홈·톱니 자리는 지움(안 지우면 구멍마다 남색 점이 박혀 보임)
+      g.save(); g.fillStyle = INK.nv; g.fill(tk(3,3)); g.globalCompositeOperation = 'destination-out'; g.beginPath();
+      for (const yy of [y, y+h]) { g.moveTo(X0+SW+rn+.6, yy); g.arc(X0+SW, yy, rn+.6, 0, Math.PI*2); }
+      for (let k=0;k<ns;k++) { const c = y+3+st*(k+.5); for (const xx of [X0, X0+Wc]) { g.moveTo(xx+rs+.6, c); g.arc(xx, c, rs+.6, 0, Math.PI*2); } } g.fill(); g.restore();
+      if (q) { g.save(); g.strokeStyle = INK.lm; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke(shape); g.restore(); }   // 고를 수 있는 표 위에 올리면 표 모양 그대로 노란 테두리
+      g.save(); g.clip(shape); SK.poly(R(X0,y,SW,h),gc); SK.poly(R(X0+SW,y,Wc-SW,h),q?'#fffbe8':'#f1ead6'); g.restore();
+      // 절취선: 둥근 점선(참고: 영화표). 홈 사이만 그림
+      g.save(); g.fillStyle = 'rgba(20,26,77,.42)'; for (let yy = y+rn+3; yy <= y+h-rn-3; yy += 3.4) { g.beginPath(); g.arc(X0+SW, yy, .75, 0, Math.PI*2); g.fill(); } g.restore();
       if (tc) { SK.poly(R(X0+SW+1,y+1,Wc-SW-2,2),tc); SK.poly(R(X0+SW+1,y+h-3,Wc-SW-2,2),tc); SK.poly(R(X0+SW+1,y+1,2,h-2),tc); SK.poly(R(X0+Wc-3,y+1,2,h-2),tc); }
       // 쪽지 글자: 아래에서 위로 읽는 세로쓰기 두 줄. TRAINER PASS는 숫자 길이에 맞춰 크기를 정함
       const code = String([...(t.group+t.name)].reduce((s,ch) => s+ch.codePointAt(0), 0));
