@@ -233,9 +233,9 @@ const TRAINERS = [
     mon('darmanitan','sheerForce','jolly',['flareBlitz','rockSlide','earthquake','uTurn'],'weaknessPolicy'),
     mon('hariyama','thickFat','adamant',['fakeOut','closeCombat','knockOff','icePunch'],'assaultVest'),
     mon('gallade','sharpness','jolly',['protect','psychoCut','sacredSword','leafBlade'],'lum'),
-    mon('ursaring','guts','adamant',['facade','closeCombat','crunch','protect'],'leftovers'),
+    mon('ursaluna','guts','adamant',['facade','earthquake','crunch','protect'],'flameOrb'),   // 다투곰(링곰 아님). 근성은 화염구슬로 켬
     mon('lycanroc','keenEye','jolly',['accelerock','rockSlide','closeCombat','swordsDance'],'sitrus'),
-    mon('ceruledge','flashFire','adamant',['bitterBlade','shadowClaw','shadowSneak','swordsDance'],'lifeOrb'),
+    mon('sirfetchd','scrappy','adamant',['closeCombat','braveBird','leafBlade','swordsDance'],'leek'),   // 창파나이트(파라블레이즈 아님)
   ]},
   { id:'isak', alias:'약사', desc:'약과 독은 통한다.', name:'이삭', group:'백악사', hidden:['생존지향'], perk:'medic', lines:{vs:'싸우는 건 특기가 아니지만….', last:'너무 무리하진 마.', win:'뭐, 어떻게든 되는 법이네.', win2:'만족스러웠어?', lose:'평범하게 불운하네~. 수고했어.'}, party:[
     mon('blissey','naturalCure','bold',['seismicToss','softBoiled','toxic','flamethrower'],'leftovers'),
@@ -412,6 +412,42 @@ const DRAFT_TRAINERS = [
     mon('malamar','contrary','adamant',['superpower','knockOff','psychoCut','protect'],'leftovers',Ma),              // 뒤집는 자(배신): 엄청난힘으로 오히려 세짐
     mon('houndoom','flashFire','timid',['darkPulse','flamethrower','nastyPlot','protect'],'focusSash',F),            // 검은 겉옷, 붉은 안감
   ]},
+  /* 2대2 히든 짝: 약당(이달마·이삭). 함께 두루미 도장을 이은 둘. 배경 'yak'(약당 뒷방, 밤). 이삭은 약사 특기 그대로,
+     포푸니크 독수로 독을 퍼뜨리고 회복은 이삭 쪽이 맡음. 이달마의 지진은 이삭 쪽 고니(비행)가 안 맞음 */
+  { id:'dalmaH', alias:'아금강역사', desc:'', name:'이달마', group:'약당', place:'yak', secret:true, level:53, hidden:['승리지향'], lines:{}, party:[
+    mon('darmanitan','sheerForce','jolly',['flareBlitz','rockSlide','uTurn','earthquake'],'choiceScarf'),
+    mon('hariyama','thickFat','adamant',['fakeOut','closeCombat','knockOff','icePunch'],'assaultVest'),
+    mon('gallade','sharpness','jolly',['sacredSword','psychoCut','leafBlade','swordsDance'],'lifeOrb'),
+    mon('ursaluna','guts','adamant',['facade','earthquake','crunch','protect'],'flameOrb'),
+    mon('lycanroc','keenEye','jolly',['accelerock','rockSlide','closeCombat','swordsDance'],'focusSash'),
+    mon('sirfetchd','scrappy','adamant',['closeCombat','braveBird','leafBlade','firstImpression'],'leek'),
+  ]},
+  { id:'isakH', alias:'약사', desc:'', name:'이삭', group:'약당', place:'yak', secret:true, level:53, hidden:['생존지향'], perk:'medic', lines:{}, party:[
+    mon('amoonguss','regenerator','calm',['ragePowder','spore','pollenPuff','protect'],'rockyHelmet'),
+    mon('sneasler','poisonTouch','jolly',['closeCombat','poisonJab','uTurn','protect'],'lifeOrb'),   // 독을 약으로: 닿으면 독이 퍼짐
+    mon('swanna','keenEye','timid',['tailwind','hurricane','scald','protect'],'sharpBeak'),
+    mon('blissey','naturalCure','bold',['helpingHand','softBoiled','seismicToss','protect'],'leftovers'),
+    mon('clodsire','unaware','careful',['poisonJab','toxic','recover','protect'],'blackSludge'),
+    mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
+  ]},
+  /* 2대2 히든 짝: 요도가와 철교(신유청·아즈마). 1988년 오사카, 밤의 철교 밑 강변. 배경 'bridge'.
+     신유청은 석탄산 대신 폭음룡(확성기): 배짱으로 고스트에게도 하이퍼보이스가 맞음. 아즈마는 순풍·도우미로 받쳐 줌 */
+  { id:'shinH', alias:'확성기', desc:'', name:'신유청', group:'요도가와 철교', place:'bridge', secret:true, level:55, hidden:['호전적'], lines:{}, party:[
+    mon('lucario','innerFocus','timid',['auraSphere','flashCannon','darkPulse','nastyPlot'],'lifeOrb'),
+    mon('exploud','scrappy','modest',['hyperVoice','overheat','focusBlast','surf'],'expertBelt'),
+    mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','thunderbolt','protect'],'focusSash'),
+    mon('arcanineH','intimidate','adamant',['flareBlitz','rockSlide','extremeSpeed','closeCombat'],'choiceBand'),
+    mon('umbreon','synchronize','bold',['foulPlay','toxic','moonlight','protect'],'leftovers'),
+    mon('salamence','intimidate','jolly',['dragonDance','dragonClaw','earthquake','roost'],'lum'),
+  ]},
+  { id:'azumaH', alias:null, desc:'', name:'아즈마 유타카', group:'요도가와 철교', place:'bridge', secret:true, level:55, hidden:['승리지향'], lines:{}, party:[
+    mon('whimsicott','prankster','timid',['tailwind','helpingHand','moonblast','taunt'],'focusSash'),
+    mon('gyarados','intimidate','adamant',['waterfall','iceFang','dragonDance','protect'],'sitrus'),
+    mon('seismitoad','waterAbsorb','modest',['scald','earthPower','sludgeBomb','protect'],'leftovers'),
+    mon('incineroar','intimidate','careful',['flareBlitz','knockOff','uTurn','closeCombat'],'assaultVest'),
+    mon('rotomWash','levitate','bold',['hydroPump','thunderbolt','voltSwitch','willOWisp'],'lum'),
+    mon('mamoswine','thickFat','adamant',['earthquake','iceShard','rockSlide','iceFang'],'lifeOrb'),
+  ]},
 ];
 
 
@@ -431,6 +467,9 @@ const TYPE_ITEM = {sharpBeak:'flying', mysticWater:'water', blackGlasses:'dark'}
 
 /* 포켓몬: 도감번호, 이름, 타입, 종족값[HP,공,방,특공,특방,스피드]. alt는 폼 변화(메테노·따라큐 등). 도감번호는 그림·울음소리 파일 이름도 됨 */
 const SPECIES = {
+  ursaluna:  { dex:901, name:'다투곰',       types:['ground','normal'],  base:[130,140,105,45,80,50] },
+  sneasler:  { dex:903, name:'포푸니크',     types:['fighting','poison'],base:[80,130,60,40,80,120] },
+  exploud:   { dex:295, name:'폭음룡',       types:['normal'],           base:[104,91,63,91,73,68] },
   rapidashG: { dex:10163, name:'날쌩마',       types:['psychic','fairy'],  base:[65,100,70,80,80,105], ref:'GALAR_RAPIDASH' },   // 가라르 모습. 그림·울음소리 번호가 10163
   trevenant: { dex:709, name:'대로트',         types:['ghost','grass'],    base:[85,110,76,65,82,56] },
   araquanid: { dex:752, name:'깨비물거미',     types:['water','bug'],      base:[68,70,92,50,132,42] },
