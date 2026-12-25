@@ -789,7 +789,7 @@ function hiddenAsk(foes) {
     const o = el('div','hask'); o.style.setProperty('--gc', col);
     o.innerHTML = `<div class="hk" role="dialog" aria-modal="true" aria-labelledby="hkT"><b class="tg">HIDDEN BOSS</b><p class="hal"></p><h2 id="hkT"></h2>
       <div class="warn"><b>난이도가 높은 상대예요</b><span class="rt"></span></div>
-      <div class="two"><button class="bt give">항복</button><button class="bt fight">대결</button></div><p class="hint">항복하면 기록 없이 상대를 다시 골라요</p></div>`;
+      <div class="two"><button class="bt give">항복</button><button class="bt fight">대결</button></div><p class="hint">항복하면 기록 없이 캐릭터 선택창으로 돌아갑니다</p></div>`;
     o.querySelector('.hal').textContent = al; const rt = (CONFIG.bossRate||{})[foes[0].group]; o.querySelector('.rt').textContent = rt ? `상대 승률 ${rt}%` : ''; o.querySelector('h2').textContent = foes.map(t => t.name).join(' · ');
     const pick = v => () => { SFX.ok(); o.classList.add('out'); setTimeout(() => o.remove(), 180); done(v); };
     o.querySelector('.give').onclick = pick('give'); o.querySelector('.fight').onclick = pick('fight');
