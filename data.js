@@ -432,10 +432,10 @@ const DRAFT_TRAINERS = [
     mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
   ]},
   /* 2대2 히든 짝: 요도가와 철교(신유청·아즈마). 1988년 오사카, 밤의 철교 밑 강변. 배경 'bridge'.
-     신유청은 석탄산 대신 폭음룡(확성기): 배짱으로 고스트에게도 하이퍼보이스가 맞음. 아즈마는 순풍·도우미로 받쳐 줌 */
+     신유청 엔트리는 일반과 같음(석탄산 유지). 아즈마는 순풍·도우미로 받쳐 줌 */
   { id:'shinH', alias:'확성기', desc:'', name:'신유청', group:'요도가와 철교', place:'bridge', secret:true, level:55, hidden:['호전적'], lines:{}, party:[
     mon('lucario','innerFocus','timid',['auraSphere','flashCannon','darkPulse','nastyPlot'],'lifeOrb'),
-    mon('exploud','scrappy','modest',['hyperVoice','overheat','focusBlast','surf'],'expertBelt'),
+    mon('coalossal','flashFire','quiet',['heatWave','rockSlide','willOWisp','protect'],'sitrus'),
     mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','thunderbolt','protect'],'focusSash'),
     mon('arcanineH','intimidate','adamant',['flareBlitz','rockSlide','extremeSpeed','closeCombat'],'choiceBand'),
     mon('umbreon','synchronize','bold',['foulPlay','toxic','moonlight','protect'],'leftovers'),
