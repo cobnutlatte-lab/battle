@@ -756,7 +756,7 @@ async function run(sides) {
   await bossIntro(); if (id!==runId) return;
   // 히든 입장 확인: 대결이면 그대로, 항복이면 기록 없이(만남도 안 남김) 선택 화면으로 돌아가 내 쪽은 그대로 두고 상대만 다시 고름
   const hid = B.sides[1].map(s => s.trainer).filter(t => t.secret);
-  if (hid.length && await hiddenAsk(hid)==='give') { if (id!==runId) return; ++runId; slots = [...sides[0], ...sides[1].map(() => null)]; wipe(() => pick(mode, true)); return; }
+  if (hid.length && await hiddenAsk(hid)==='give') { if (id!==runId) return; ++runId; slots = [...sides[0], ...sides[1].map(() => null)]; $('#cards').dataset.t = ''; wipe(() => pick(mode, true)); return; }   // 미리보기 칸은 처음 들어올 때처럼(맨 앞 카드). 상대 무작위 때 훑던 카드가 남지 않게
   if (id!==runId) return; BGM.play('battle'); await intro(); await playAll(B.start()); let quit = false;
   while (B.winner===null && id===runId) {
     const me = {s:0,k:0}, mine = [];                       // 파트너는 AI가 알아서 움직임
