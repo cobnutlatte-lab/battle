@@ -867,3 +867,5 @@ const CHART = {
   fairy:[['fighting','dragon','dark'],['fire','poison','steel'],[]],
 };
 
+// 히든 짝 셋(달장난·약당·요도가와 철교)을 본 게임에 넣음. 확률은 CONFIG.pairRate(달장난 .05, 나머지 base .07)
+TRAINERS.push(...DRAFT_TRAINERS);

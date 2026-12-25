@@ -7,6 +7,8 @@
 <style>
 @font-face{font-family:G;src:url(assets/Galmuri11.woff2);font-weight:400}@font-face{font-family:P;src:url(assets/P-Regular.woff2);font-weight:400 500}@font-face{font-family:P;src:url(assets/P-Bold.woff2);font-weight:600 800}
 @font-face{font-family:G;src:url(assets/Galmuri11-Bold.woff2);font-weight:700}
+/* 한자: 게임 글꼴엔 한자가 없어서 갈무리 원본에서 쓰인 한자만 뽑은 파일(tools/han_font.py). 한자 범위에서만 쓰고, 굵게 쓰는 자리도 이 모양 그대로 */
+@font-face{font-family:G;src:url(assets/Galmuri11-Han.woff2);font-weight:400 700;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF}
 :root{color-scheme:light;--nv:#0c1440;--pp:#f7f3e6;--lm:#ffe93b;--sky:#7fd0ff;--red:#ff5d73;--dim:#4c5482;--ink:var(--nv);--paper:var(--pp)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--nv);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
