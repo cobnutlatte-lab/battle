@@ -788,9 +788,9 @@ function hiddenAsk(foes) {
     const col = GROUP_COL[foes[0].group] || '#f2c75a', al = [...new Set(foes.map(t => t.alias).filter(Boolean))].join(' · ');
     const o = el('div','hask'); o.style.setProperty('--gc', col);
     o.innerHTML = `<div class="hk" role="dialog" aria-modal="true" aria-labelledby="hkT"><b class="tg">HIDDEN BOSS</b><p class="hal"></p><h2 id="hkT"></h2>
-      <div class="warn"><b>! 난이도가 높은 상대예요</b><span>일반 상대보다 레벨이 높고 엔트리가 강해요. 질 각오를 하고 들어가세요.</span></div>
+      <div class="warn"><b>난이도가 높은 상대예요</b><span class="rt"></span></div>
       <div class="two"><button class="bt give">항복</button><button class="bt fight">대결</button></div><p class="hint">항복하면 기록 없이 상대를 다시 골라요</p></div>`;
-    o.querySelector('.hal').textContent = al; o.querySelector('h2').textContent = foes.map(t => t.name).join(' · ');
+    o.querySelector('.hal').textContent = al; const rt = (CONFIG.bossRate||{})[foes[0].group]; o.querySelector('.rt').textContent = rt ? `상대 승률 ${rt}%` : ''; o.querySelector('h2').textContent = foes.map(t => t.name).join(' · ');
     const pick = v => () => { SFX.ok(); o.classList.add('out'); setTimeout(() => o.remove(), 180); done(v); };
     o.querySelector('.give').onclick = pick('give'); o.querySelector('.fight').onclick = pick('fight');
     $('#battle').append(o); void o.offsetWidth; o.classList.add('in'); SFX.tag(); o.querySelector('.fight').focus();
