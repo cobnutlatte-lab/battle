@@ -667,7 +667,7 @@ const BOSS_FX = {
     o.dataset.fx = 'door'; const P = await fxStrip(o, 'assets/fx/ivy_fx.png', 60, go);
     if (long) { await P.run(0, 4, 110); for (let k=0;k<4;k++) { const a = 5+k*8; for (let t=0;t<5;t++) setTimeout(SFX.tick, t*40); await P.run(a, a+6, 26); SFX.ok(); await P.run(a+7, a+7, 120); } }
     else await P.run(36, 36, 200);
-    SFX.clunk(); await P.run(37, 40, 90); await P.run(41, 47, 55); SFX.thud(); SFX.creak(); await P.run(48, 59, long ? 85 : 45); await go(long ? 300 : 100);
+    SFX.clunk(); await P.run(37, 40, 90); await P.run(41, 47, 55); SFX.thud(); SFX.creak(); o.classList.add('show'); await P.run(48, 59, long ? 85 : 45);   // 문이 열리기 시작하면 검은 안쪽으로 포켓몬이 바로 보임(사용자 요청) await go(long ? 300 : 100);
     o.classList.add('fxdim');
   },
   /* 오수환·오유영(우리집): 문 두드리는 소리 세 번 → 지금 배경(우리집 정원)에서 현관 쪽으로 다가가고, 현관문이 안쪽으로 열리며 따뜻한 빛이 쏟아짐
@@ -680,8 +680,37 @@ const BOSS_FX = {
     await P.run(0, 0, long ? 350 : 80); await P.run(1, 4, long ? 110 : 40); SFX.creak(); await P.run(5, 11, long ? 120 : 45); SFX.musicbox();
     o.classList.add('fxin'); await go(long ? 900 : 300);
   },
+  /* 달장난(키리티·스티그마): 무당 방울이 세 번 흔들림 → 점괘 패가 뒤집혀 '大吉' → 달군 낙인 쇠가 내려와 '烙' 자국을 찍고 연기.
+     그림 assets/fx/dal_fx.png(28프레임, tools/fx/hidden3.py). 0 대기, 1~9 흔들림(3칸씩 세 번), 10~16 뒤집기, 17 멈춤, 18~20 쇠 내려옴, 21 찍힘, 22~27 자국과 연기 */
+  kiriti: async (o, go, long) => {
+    o.dataset.fx = 'dal'; const P = await fxStrip(o, 'assets/fx/dal_fx.png', 28, go);
+    if (long) { await P.run(0, 0, 320); for (const a of [1,4,7]) { SFX.bell(); await P.run(a, a+2, 90); await go(170); } await go(180); SFX.flip(); await P.run(10, 16, 55); await P.run(17, 17, 480); }
+    else await P.run(17, 17, 150);
+    await P.run(18, 20, long ? 60 : 35); SFX.brand(); jolt(o); await P.run(21, 21, long ? 130 : 60); await P.run(22, 27, long ? 120 : 45);
+    o.classList.add('fxdim');
+  },
+  /* 약당(이달마·이삭): 어두운 약방에 약탕기 김 → 반쪽 돌도장 둘이 양옆에서 들어와 맞물림 → 눌렀다 들리면 붉은 인장 '契'(맺을 계. 쪼갠 부절을 맞춘다는 뜻)
+     그림 assets/fx/yak_fx.png(20프레임). 0~2 김, 3~9 들어옴, 10 맞물림, 11 누름, 12~16 들림, 17~19 인장 */
+  dalmaH: async (o, go, long) => {
+    o.dataset.fx = 'yak'; const P = await fxStrip(o, 'assets/fx/yak_fx.png', 20, go);
+    if (long) { SFX.steam(); for (let i=0;i<2;i++) await P.run(0, 2, 200); }
+    SFX.slide(); await P.run(3, 9, long ? 65 : 30); SFX.clunk(); SFX.tag(); await P.run(10, 10, long ? 300 : 100);
+    await P.run(11, 11, long ? 140 : 60); SFX.stamp(); jolt(o); await P.run(12, 16, long ? 60 : 35); await P.run(17, 19, long ? 150 : 60);
+    o.classList.add('fxdim');
+  },
+  /* 요도가와 철교(신유청·아즈마): 밤 철교 위로 열차가 지나가며 화면이 떨림 → 조용해진 뒤 호외 신문이 빙글 날아와 멈춤
+     그림 assets/fx/bridge_fx.png(31프레임). 0 빈 다리, 1~20 열차, 21 조용, 22~30 신문 */
+  shinH: async (o, go, long) => {
+    o.dataset.fx = 'rail'; const P = await fxStrip(o, 'assets/fx/bridge_fx.png', 31, go);
+    if (long) { await P.run(0, 0, 380); SFX.train(); const sh = setInterval(() => jolt(o, 1), 150); await P.run(1, 20, 65); clearInterval(sh); await P.run(21, 21, 520); }
+    else await P.run(21, 21, 120);
+    SFX.paper(); await P.run(22, 30, long ? 60 : 35); await go(long ? 260 : 80);
+    o.classList.add('fxdim');
+  },
 };
-BOSS_FX.morning = BOSS_FX.sunset; BOSS_FX.yuyoung = BOSS_FX.suhwan;
+BOSS_FX.morning = BOSS_FX.sunset; BOSS_FX.yuyoung = BOSS_FX.suhwan; BOSS_FX.stigma = BOSS_FX.kiriti; BOSS_FX.isakH = BOSS_FX.dalmaH; BOSS_FX.azumaH = BOSS_FX.shinH;
+/* 연출용 화면 흔들림(설정에서 흔들림을 끄면 안 함). k: 세기 */
+function jolt(o, k = 2) { if (opt.shake && !still) anim(o, [[0,0],[k,-k],[-k,k*.5],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})), {duration:120}); }
 /* 필드 안내 띠: 히든 보스 필드(그치지 않는 비·사이코필드·그래스필드)가 깔릴 때 화면 가운데를 가로지르는 띠로 이름과 효과를 보여 줌. 누르면 넘어감 */
 async function fieldBanner(e) {
   const o = el('div','fieldban'); o.dataset.t = e.rain ? 'rain' : e.terrain; o.innerHTML = `<b>${e.field}</b><span>${e.desc||''}</span>`; $('#battle').append(o);
@@ -701,7 +730,7 @@ async function fxStrip(o, src, n, go, fw = 192, fh = 108) {
 }
 async function bossIntro() {
   const foes = B.sides[1].map(s => s.trainer).filter(t => t.secret); if (!foes.length) return;
-  const id = runId, long = foes.some(t => !REC.met[t.id]), faces = B.sides[1].filter(sl => sl.trainer.secret).map(sl => sl.party.find(m => m.id===BOSS_FACE[sl.trainer.id]) || sl.party[sl.party.length-1]), o = el('div','boss');
+  const id = runId, long = fxLong ?? foes.some(t => !REC.met[t.id]), faces = B.sides[1].filter(sl => sl.trainer.secret).map(sl => sl.party.find(m => m.id===BOSS_FACE[sl.trainer.id]) || sl.party[sl.party.length-1]), o = el('div','boss');
   let done = false, wake = null; const end = () => { done = true; if (wake) wake(); };
   const go = ms => done ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
   o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><i class="water"></i><i class="rainfx"></i><div class="who"><span class="faces">${faces.map(m => `<img data-k="${m.dex}" alt="">`).join('')}</span><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
@@ -746,5 +775,19 @@ async function result(w, quit) {
   redraw = null; const b = s.querySelectorAll('.bt'), go = g => () => { SFX.ok(); leave(g); }; b[0].onclick = go(() => run(lastPick)); b[1].onclick = go(() => pick(mode)); b[2].onclick = go(title); focusFirst(s);
   // 캐릭터 선택은 고른 것을 다 풀고 처음부터(스크롤 아래에 고른 카드가 남아 있으면 헷갈린다는 의견). 예전엔 이 주석이 같은 줄 뒤쪽 코드(처음으로 버튼 연결)를 삼켜서 '처음으로'가 안 먹혔음
 }
-Promise.all([document.fonts.load('700 12px G','가A'), document.fonts.load('400 12px G','가A'), SK.load()]).catch(() => {}).then(() => { fit(); title(); $('#boot').remove(); });
+/* 연출 보기 도구(CONFIG.fxView가 켜진 판에서만 씀): 첫 화면 대신 히든 보스 목록을 보여 주고, 누르면 그 보스의 등장 장면만 틀어 줌.
+   fxLong: null이면 평소대로(처음 만나면 긴 연출), true/false면 긴/짧은 연출로 고정 */
+let fxLong = null;
+function fxViewer() {
+  const hid = TRAINERS.filter(t => t.secret), groups = [];
+  for (const t of hid) { const g = t.solo ? [t] : hid.filter(x => !x.solo && x.group===t.group); if (!groups.some(x => x[0]===g[0])) groups.push(g); }
+  const o = el('div','fxv'), al = g => [...new Set(g.map(t => t.alias).filter(Boolean))].join(' · ');
+  o.innerHTML = `<h1>히든 보스 연출 보기</h1><p>누르면 등장 장면이 나와요. 장면 중에 화면을 누르면 건너뜀</p><label><input type="checkbox" checked> 처음 만남(긴 연출)</label><div class="fl">${groups.map((g,i) => `<button data-i="${i}"><b>${g[0].group}${g.length<2?' · 1대1':''}</b><span>${g.map(t => t.name).join(' · ')}</span><i>${al(g)}</i></button>`).join('')}</div>`;
+  document.body.append(o);
+  o.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const g = groups[b.dataset.i], me = TRAINERS.filter(t => !t.secret).slice(0, g.length).map(t => t.id), sides = [me, g.map(t => t.id)];
+    fxLong = o.querySelector('input').checked; o.hidden = true; dealAliases(sides); ++runId; clear(); B = new Battle(sides); $('#line').hidden = $('#top').hidden = true; show('battle'); setup();
+    try { await bossIntro(); } catch (e) { console.error(e); } BGM.stop(); o.hidden = false; });
+}
+Promise.all([document.fonts.load('700 12px G','가A'), document.fonts.load('400 12px G','가A'), SK.load()]).catch(() => {}).then(() => { fit(); CONFIG.fxView ? fxViewer() : title(); $('#boot').remove(); });
 }

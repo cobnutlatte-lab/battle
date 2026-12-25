@@ -140,14 +140,12 @@ def compose(base, lock=None, dy=0, rot=0, open_=0):
     return im
 
 def open_doors(base, th):
-    """문짝이 안쪽으로 열림: 경첩(바깥쪽) 기준으로 폭이 줄고, 안쪽 모서리가 멀어지며 낮아짐. 안은 어둡고 바닥에 따뜻한 빛"""
+    """문짝이 안쪽으로 열림: 경첩(바깥쪽) 기준으로 폭이 줄고, 안쪽 모서리가 멀어지며 낮아짐. 안은 등장 화면 바탕과 같은 검정"""
     out=Image.new('RGBA',(W,Hh),(0,0,0,255)); po=out.load(); src=base.im.load()
     # 창고 안: 어둠 + 문 사이로 들어가는 빛줄기
     for y in range(9,Hh):
         for x in range(14,178):
-            d=abs(x-96)/82; f=max(0,(y-30)/78)
-            v=int(14+30*f*(1-d)*min(1,th*1.6))
-            po[x,y]=(v+6,int(v*.75)+4,int(v*.55)+6,255)
+            po[x,y]=(6,4,10,255)   # 안은 등장 화면 바탕과 같은 검정(사용자 요청: 문이 열리면 검은 바탕 위로 포켓몬이 바로 보이게)
     for y in range(Hh):
         for x in range(W):
             if not (14<=x<178 and y>=9): po[x,y]=src[x,y]
