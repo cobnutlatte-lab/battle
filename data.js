@@ -155,7 +155,17 @@ const TRAINERS = [
     mon('zoroark','illusion','timid',['sludgeBomb','nastyPlot','uTurn','flamethrower'],'lifeOrb',Ma),
     mon('ampharos','static','modest',['thunderbolt','dragonPulse','powerGem','focusBlast'],'assaultVest',F),
     mon('mimikyu','disguise','adamant',['playRough','shadowSneak','shadowClaw','swordsDance'],'lum',Ma),
-  ]},  /* 까투리사냥 — 백조. 성향은 아직 안 받아서 임시로 '균형'(사용자 확인 필요).
+  ]},
+  /* 살아있는 시체들의 밤 — 예류잔: 타산적. 하이에나 무리(그라에나)·매사냥(워글)·검은 말(만마드)·바느질(모아머)·실(아리아도스)·노란 빛과 양(전룡). 힘4 민첩2라 물리 위주. 배경은 소속 기본(undead) */
+  { id:'yeryu', alias:'', desc:'', name:'예류잔', group:'살아있는 시체들의 밤', hidden:['타산적'], lines:{vs:'같이 즐거운 시간을 만들어 볼까?', win:'좋은 승부였어. 넌 어때? 다음에는 나를 꺾어 볼래?', lose:'좋은 승부였어. 더 넓은 세상으로 나아가.'}, party:[
+    mon('mightyena','intimidate','adamant',['crunch','suckerPunch','playRough','protect'],'blackGlasses',Ma),
+    mon('braviary','sheerForce','adamant',['braveBird','closeCombat','rockSlide','tailwind'],'lifeOrb',Ma),
+    mon('mudsdale','innerFocus','adamant',['highHorsepower','rockSlide','closeCombat','protect'],'lum',Ma),
+    mon('leavanny','swarm','jolly',['leafBlade','xScissor','knockOff','swordsDance'],'focusSash',Ma),
+    mon('ariados','sniper','adamant',['crossPoison','suckerPunch','leechLife','knockOff'],'scopeLens',Ma),
+    mon('ampharos','static','modest',['thunderbolt','dragonPulse','voltSwitch','thunderWave'],'sitrus',F),
+  ]},
+  /* 까투리사냥 — 백조. 성향 균형(사용자 확인).
      나몰빼미(1단계, 레벨 +10)·치라미(1단계, +6)는 진화 전이라 레벨을 올림. 치라미는 테크니션으로 스위프뺨치기·트리플악셀을 키움 */
   { id:'baekjo', alias:'', desc:'', name:'백조', group:'까투리사냥', place:'plane', hidden:['균형'], lines:{}, party:[
     mon('hydreigon','levitate','modest',['darkPulse','dragonPulse','flamethrower','nastyPlot'],'lifeOrb',Ma),
@@ -695,9 +705,9 @@ const MOVES = {
   bitterBlade: M('원념의칼','fire','p',90,100,10,{slice:true,drain:.5,desc:'준 피해의 절반만큼 회복한다.'}),
   taunt:       M('도발','dark','x',0,100,20,{taunt:true,desc:'한동안 공격 기술만 쓰게 만든다.'}),
   rockTomb:    M('암석봉인','rock','p',60,95,15,{sec:{ch:100,drop:{spe:-1}},desc:'상대의 스피드를 떨어뜨린다.'}),
-  highHorsepower: M('10만마력','ground','p',95,95,10,{desc:'온몸의 힘으로 들이받는다.'}),
-  xScissor:    M('시저크로스','bug','p',80,100,15,{desc:'낫을 가위처럼 교차해 벤다.'}),
-  tailSlap:    M('스위프뺨치기','normal','p',25,85,10,{hits:[2,5],desc:'2~5번 연달아 꼬리로 때린다.'}),
+  highHorsepower: M('10만마력','ground','p',95,95,10,{contact:true,desc:'온몸의 힘으로 들이받는다.'}),
+  xScissor:    M('시저크로스','bug','p',80,100,15,{contact:true,slice:true,desc:'낫을 가위처럼 교차해 벤다.'}),
+  tailSlap:    M('스위프뺨치기','normal','p',25,85,10,{contact:true,hits:[2,5],desc:'2~5번 연달아 꼬리로 때린다.'}),
   tripleAxel:  M('트리플악셀','ice','p',20,90,10,{axel:true,aiMul:5.4,desc:'3번 연달아 찬다. 맞을수록 강해지고, 빗나가면 멈춘다.'}),
   iceShard:    M('얼음뭉치','ice','p',40,100,30,{pri:1,desc:'보통 기술보다 먼저 공격한다.'}),
   iceSpinner:  M('아이스스피너','ice','p',80,100,15,{contact:true,clearTerrain:true,desc:'필드를 없앤다.'}),

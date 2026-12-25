@@ -753,7 +753,11 @@ async function run(sides) {
   dealAliases(sides);
   const id = ++runId; clear(); B = new Battle(sides); atk = null; $('#line').hidden = $('#top').hidden = false; $('#turn').textContent = ''; $('#rain').hidden = $('#terra').hidden = true; show('battle'); setup();
   SFX.preload([...new Set(B.sides.flatMap(sd => sd.flatMap(sl => sl.party.map(m => m.dex))))]);
-  await bossIntro(); if (id!==runId) return; BGM.play('battle'); await intro(); await playAll(B.start()); let quit = false;
+  await bossIntro(); if (id!==runId) return;
+  // 히든 입장 확인: 대결이면 그대로, 항복이면 기록 없이(만남도 안 남김) 선택 화면으로 돌아가 내 쪽은 그대로 두고 상대만 다시 고름
+  const hid = B.sides[1].map(s => s.trainer).filter(t => t.secret);
+  if (hid.length && await hiddenAsk(hid)==='give') { if (id!==runId) return; ++runId; slots = [...sides[0], ...sides[1].map(() => null)]; wipe(() => pick(mode, true)); return; }
+  if (id!==runId) return; BGM.play('battle'); await intro(); await playAll(B.start()); let quit = false;
   while (B.winner===null && id===runId) {
     const me = {s:0,k:0}, mine = [];                       // 파트너는 AI가 알아서 움직임
     if (B.alive(me)) { const r = await command(me, false); if (r==='quit') { quit = true; break; } mine.push(r); }
@@ -777,7 +781,7 @@ async function result(w, quit) {
 /* 연출 보기 도구(CONFIG.fxView가 켜진 판에서만 씀): 첫 화면 대신 히든 보스 목록을 보여 주고, 누르면 그 보스의 등장 장면만 틀어 줌.
    fxLong: null이면 평소대로(처음 만나면 긴 연출), true/false면 긴/짧은 연출로 고정 */
 let fxLong = null;
-/* 히든 입장 확인 창(시안, 아직 본 게임 흐름에는 안 붙임): 등장 장면이 끝난 뒤 '대결/항복'을 고르게 함. 난이도 경고 포함.
+/* 히든 입장 확인 창: 등장 장면이 끝난 뒤 '대결/항복'을 고르게 함(run에서 부름). 난이도 경고 포함. 항복은 기록 없이 상대 다시 고르기.
    고른 값('fight'|'give')을 돌려줌. Esc는 항복이 아니라 아무것도 안 함(실수로 지는 일 없게), Enter는 지금 포커스된 버튼 */
 function hiddenAsk(foes) {
   return new Promise(done => {
@@ -785,7 +789,7 @@ function hiddenAsk(foes) {
     const o = el('div','hask'); o.style.setProperty('--gc', col);
     o.innerHTML = `<div class="hk" role="dialog" aria-modal="true" aria-labelledby="hkT"><b class="tg">HIDDEN BOSS</b><p class="hal"></p><h2 id="hkT"></h2>
       <div class="warn"><b>! 난이도가 높은 상대예요</b><span>일반 상대보다 레벨이 높고 엔트리가 강해요. 질 각오를 하고 들어가세요.</span></div>
-      <div class="two"><button class="bt give">항복</button><button class="bt fight">대결</button></div><p class="hint">항복하면 이번 판은 패배로 기록돼요</p></div>`;
+      <div class="two"><button class="bt give">항복</button><button class="bt fight">대결</button></div><p class="hint">항복하면 기록 없이 상대를 다시 골라요</p></div>`;
     o.querySelector('.hal').textContent = al; o.querySelector('h2').textContent = foes.map(t => t.name).join(' · ');
     const pick = v => () => { SFX.ok(); o.classList.add('out'); setTimeout(() => o.remove(), 180); done(v); };
     o.querySelector('.give').onclick = pick('give'); o.querySelector('.fight').onclick = pick('fight');
@@ -796,7 +800,7 @@ function fxViewer() {
   const hid = TRAINERS.filter(t => t.secret), groups = [];
   for (const t of hid) { const g = t.solo ? [t] : hid.filter(x => !x.solo && x.group===t.group); if (!groups.some(x => x[0]===g[0])) groups.push(g); }
   const o = el('div','fxv'), al = g => [...new Set(g.map(t => t.alias).filter(Boolean))].join(' · ');
-  o.innerHTML = `<h1>히든 보스 연출 보기</h1><p>누르면 등장 장면이 나와요. 장면 중에 화면을 누르면 건너뜀</p><label><input type="checkbox" checked> 처음 만남(긴 연출)</label> <label><input type="checkbox" class="ask" checked> 끝나면 입장 확인 창(시안)</label><div class="fl">${groups.map((g,i) => `<button data-i="${i}"><b>${g[0].group}${g.length<2?' · 1대1':''}</b><span>${g.map(t => t.name).join(' · ')}</span><i>${al(g)}</i></button>`).join('')}</div>`;
+  o.innerHTML = `<h1>히든 보스 연출 보기</h1><p>누르면 등장 장면이 나와요. 장면 중에 화면을 누르면 건너뜀</p><label><input type="checkbox" checked> 처음 만남(긴 연출)</label> <label><input type="checkbox" class="ask" checked> 끝나면 입장 확인 창</label><div class="fl">${groups.map((g,i) => `<button data-i="${i}"><b>${g[0].group}${g.length<2?' · 1대1':''}</b><span>${g.map(t => t.name).join(' · ')}</span><i>${al(g)}</i></button>`).join('')}</div>`;
   document.body.append(o);
   o.querySelectorAll('button').forEach(b => b.onclick = async () => {
     const g = groups[b.dataset.i], me = TRAINERS.filter(t => !t.secret).slice(0, g.length).map(t => t.id), sides = [me, g.map(t => t.id)];
