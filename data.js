@@ -7,7 +7,7 @@
 const CONFIG = {
   medic: {heal:1/6, cure:30},   // 이삭 '약사' 특기: 2대2에서 턴마다 같은 편 회복 비율과 상태 이상 치료 확률(%)
   // 2대2 '상대 무작위'에서 히든 짝이 나올 확률(짝마다 따로). 예전엔 20%를 짝 둘이 나눠 가져 짝마다 약 10%였음
-  pairRate: { base: .10, '달실수': .08 },
+  pairRate: { base: .07, '달실수': .05 },
   repeatMul: .3,        // 방금 나온 히든은 다른 히든이 나올 때까지 등장 확률이 이 배수로 내려감
   soloRate: .15,        // 1대1 '상대 무작위'·'랜덤 매치'에서 1대1 히든 보스(solo:true)가 상대로 나올 확률      // 2대2 '상대 무작위'에서 숨은 캐릭터(secret) 둘이 상대로 나올 확률
   level: 50,
@@ -369,26 +369,6 @@ const TRAINERS = [
     mon('goomy','gooey','modest',['dragonPulse','sludgeBomb','thunderbolt','protect'],'leftovers',{g:'m',up:10}),
     mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','focusBlast','nastyPlot'],'lifeOrb',{g:'m',shiny:true}),
   ]},
-  /* 2대2 히든 보스 짝: 달실수(키리티·스티그마). 선택 화면에 안 나오고 2대2 '상대 무작위'로만 CONFIG.pairRate['달실수'](다른 두 짝보다 2%p 낮음) 확률로 나옴.
-     스티그마의 화학변화가스(낙인)는 같은 편 키리티의 특성까지 막음 — 스티그마 곁에서는 키리티도 영혼의 빛깔이 안 보이는 설정을 그대로 옮김 */
-  /* 키리티 — 왕관 씌우는 자. 무당·궁수·사기꾼, 모티브 울프우드(트라이건)·안안리(리버스 1999). 못의 신을 쏘아 죽이고 섬을 떠난 무녀 */
-  { id:'kiriti', alias:'왕관 씌우는 자', desc:'', name:'키리티', group:'달실수', secret:true, level:55, hidden:['신출귀몰'], lines:{}, party:[
-    mon('decidueye','longReach','adamant',['leafBlade','shadowSneak','braveBird','swordsDance'],'lifeOrb'),            // 궁수: 멀리서 쏨(원격 — 접촉하지 않음)
-    mon('mismagius','levitate','timid',['shadowBall','mysticalFire','nastyPlot','protect'],'focusSash',F),            // 무당
-    mon('basculegion','adaptability','adamant',['waveCrash','lastRespects','aquaJet','psychicFangs'],'choiceBand',Ma),  // 못의 신(물고기 신)과 죽은 넋 — 쓰러진 편이 늘수록 성묘가 세짐
-    mon('grimmsnarl','prankster','careful',['reflect','lightScreen','spiritBreak','thunderWave'],'lightClay',Ma),      // 사기꾼
-    mon('slowkingG','regenerator','calm',['helpingHand','sludgeBomb','psychic','flamethrower'],'leftovers'),          // 왕관: 짝에게 도우미로 관을 씌워 줌
-    mon('spiritomb','pressure','careful',['foulPlay','willOWisp','shadowSneak','protect'],'sitrus'),                  // 넋을 보고 넋에 간섭함
-  ]},
-  /* 스티그마(예원수) — 낙인 효과. 스파이·배신자, 모티브 동조자(비엣 타인 응우옌)·오가타(골든카무이). 남의 이능력을 지움 */
-  { id:'stigma', alias:'낙인', desc:'', name:'스티그마', group:'달실수', secret:true, level:55, hidden:['변칙'], lines:{}, party:[
-    mon('weezingG','neutralizingGas','bold',['strangeSteam','sludgeBomb','willOWisp','protect'],'blackSludge'),       // 낙인: 필드의 특성을 모두 지움
-    mon('inteleon','sniper','timid',['snipeShot','darkPulse','iceBeam','uTurn'],'scopeLens',F),                     // 스파이·저격수(오가타)
-    mon('meowscarada','protean','jolly',['flowerTrick','knockOff','uTurn','suckerPunch'],'choiceScarf',F),            // 숨어드는 도둑
-    mon('mimikyu','disguise','jolly',['playRough','shadowClaw','shadowSneak','swordsDance'],'lum'),                 // 탈을 쓴 정체
-    mon('malamar','contrary','adamant',['superpower','knockOff','psychoCut','protect'],'leftovers',Ma),              // 뒤집는 자(배신): 엄청난힘으로 오히려 세짐
-    mon('houndoom','flashFire','timid',['darkPulse','flamethrower','nastyPlot','protect'],'focusSash',F),            // 검은 겉옷, 붉은 안감
-  ]},
   { id:'morning', alias:'폐허의 인어', desc:'', name:'MORNING', group:'REVEL HEART', place:'sea', level:53, secret:true, perk:'rainField', hidden:['재미'], lines:{vs:['에~ 왜 나까지?','지금은 배부르니까 봐줄게.','아, 선셋! 이상한 거 주워오지 말라니까~!'], win:['이것 봐, 망가졌잖아~','정리는 선셋이 해~','(쿡쿡)']}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
     mon('corsola','regenerator','bold',['scald','powerGem','recover','lightScreen'],'leftovers',{g:'m',shiny:true}),
@@ -398,6 +378,32 @@ const TRAINERS = [
     mon('kingdra','swiftSwim','modest',['hydroPump','dracoMeteor','iceBeam','protect'],'lifeOrb',Ma),   // 추천: SUNSET의 비와 잘 맞음
   ]},
 ];
+
+/* 만들어만 두고 아직 게임에 안 넣은 트레이너(2026-12, 사용자 요청). 넣을 때: 이 목록에서 TRAINERS로 옮기고,
+   배경 'dal'(달동네 언덕의 밤) 그림을 src_assets/places_draft에서 assets/places로 옮긴 뒤 skin.js PLACES에 dal을 추가함 */
+const DRAFT_TRAINERS = [
+  /* 2대2 히든 보스 짝: 달실수(키리티·스티그마). 선택 화면에 안 나오고 2대2 '상대 무작위'로만 CONFIG.pairRate['달실수'](다른 두 짝보다 2%p 낮음) 확률로 나옴.
+     스티그마의 화학변화가스(낙인)는 같은 편 키리티의 특성까지 막음 — 스티그마 곁에서는 키리티도 영혼의 빛깔이 안 보이는 설정을 그대로 옮김 */
+  /* 키리티 — 왕관 씌우는 자. 무당·궁수·사기꾼, 모티브 울프우드(트라이건)·안안리(리버스 1999). 못의 신을 쏘아 죽이고 섬을 떠난 무녀 */
+  { id:'kiriti', alias:'왕관 씌우는 자', desc:'', name:'키리티', group:'달실수', place:'dal', secret:true, level:55, hidden:['신출귀몰'], lines:{vs:['어데, 관 하나 남는 거 있는데 써 볼래?','야아, 네 운세 오늘 아~주 좋다.'], last:['됐다, 내 혼자 해도 된다.'], win:['잘~ 보내드렸습니데이.'], lose:['하하, 니 억수 씩씩하네.']}, party:[
+    mon('decidueye','longReach','adamant',['leafBlade','shadowSneak','braveBird','swordsDance'],'lifeOrb'),            // 궁수: 멀리서 쏨(원격 — 접촉하지 않음)
+    mon('mismagius','levitate','timid',['shadowBall','mysticalFire','nastyPlot','protect'],'focusSash',F),            // 무당
+    mon('basculegion','adaptability','adamant',['waveCrash','lastRespects','aquaJet','psychicFangs'],'choiceBand',Ma),  // 못의 신(물고기 신)과 죽은 넋 — 쓰러진 편이 늘수록 성묘가 세짐
+    mon('grimmsnarl','prankster','careful',['reflect','lightScreen','spiritBreak','thunderWave'],'lightClay',Ma),      // 사기꾼
+    mon('slowkingG','regenerator','calm',['helpingHand','sludgeBomb','psychic','flamethrower'],'leftovers'),          // 왕관: 짝에게 도우미로 관을 씌워 줌
+    mon('spiritomb','pressure','careful',['foulPlay','willOWisp','shadowSneak','protect'],'sitrus'),                  // 넋을 보고 넋에 간섭함
+  ]},
+  /* 스티그마(예원수) — 낙인 효과. 스파이·배신자, 모티브 동조자(비엣 타인 응우옌)·오가타(골든카무이). 남의 이능력을 지움 */
+  { id:'stigma', alias:'낙인', desc:'', name:'스티그마', group:'달실수', place:'dal', secret:true, level:55, hidden:['변칙'], lines:{vs:['뭘 봐. 네 능력, 여기선 안 통해.'], last:['끝까지 남는 건 나야. 익숙해.'], win:['표시해 뒀어. 다음엔 피해서 가.'], lose:['…그래. 이번엔 네 편 들어줄게.']}, party:[
+    mon('weezingG','neutralizingGas','bold',['strangeSteam','sludgeBomb','willOWisp','protect'],'blackSludge'),       // 낙인: 필드의 특성을 모두 지움
+    mon('inteleon','sniper','timid',['snipeShot','darkPulse','iceBeam','uTurn'],'scopeLens',F),                     // 스파이·저격수(오가타)
+    mon('meowscarada','protean','jolly',['flowerTrick','knockOff','uTurn','suckerPunch'],'choiceScarf',F),            // 숨어드는 도둑
+    mon('mimikyu','disguise','jolly',['playRough','shadowClaw','shadowSneak','swordsDance'],'lum'),                 // 탈을 쓴 정체
+    mon('malamar','contrary','adamant',['superpower','knockOff','psychoCut','protect'],'leftovers',Ma),              // 뒤집는 자(배신): 엄청난힘으로 오히려 세짐
+    mon('houndoom','flashFire','timid',['darkPulse','flamethrower','nastyPlot','protect'],'focusSash',F),            // 검은 겉옷, 붉은 안감
+  ]},
+];
+
 
 /* 도구: [이름, 설명]. 효과 처리는 engine.js 도구 부분. PokéRogue에 같은 도구가 없어 본가 효과를 따름 */
 const ITEMS = {
