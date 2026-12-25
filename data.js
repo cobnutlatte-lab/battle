@@ -433,7 +433,7 @@ const DRAFT_TRAINERS = [
   ]},
   /* 2대2 히든 짝: 요도가와 철교(신유청·아즈마). 1988년 오사카, 밤의 철교 밑 강변. 배경 'bridge'.
      신유청 엔트리는 일반과 같음(석탄산 유지). 아즈마는 순풍·도우미로 받쳐 줌 */
-  { id:'shinH', alias:'확성기', desc:'', name:'신유청', group:'요도가와 철교', place:'bridge', secret:true, level:55, hidden:['호전적'], lines:{}, party:[
+  { id:'shinH', alias:'확성기', desc:'', name:'신유청', group:'요도가와 철교', place:'bridge', secret:true, level:54, hidden:['호전적'], lines:{}, party:[
     mon('lucario','innerFocus','timid',['auraSphere','flashCannon','darkPulse','nastyPlot'],'lifeOrb'),
     mon('coalossal','flashFire','quiet',['heatWave','rockSlide','willOWisp','protect'],'sitrus'),
     mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','thunderbolt','protect'],'focusSash'),
@@ -441,7 +441,7 @@ const DRAFT_TRAINERS = [
     mon('umbreon','synchronize','bold',['foulPlay','toxic','moonlight','protect'],'leftovers'),
     mon('salamence','intimidate','jolly',['dragonDance','dragonClaw','earthquake','roost'],'lum'),
   ]},
-  { id:'azumaH', alias:null, desc:'', name:'아즈마 유타카', group:'요도가와 철교', place:'bridge', secret:true, level:55, hidden:['승리지향'], lines:{}, party:[
+  { id:'azumaH', alias:null, desc:'', name:'아즈마 유타카', group:'요도가와 철교', place:'bridge', secret:true, level:54, hidden:['승리지향'], lines:{}, party:[
     mon('whimsicott','prankster','timid',['tailwind','helpingHand','moonblast','taunt'],'focusSash'),
     mon('gyarados','intimidate','adamant',['waterfall','iceFang','dragonDance','protect'],'sitrus'),
     mon('seismitoad','waterAbsorb','modest',['scald','earthPower','sludgeBomb','protect'],'leftovers'),
