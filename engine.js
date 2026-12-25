@@ -102,10 +102,12 @@ class Battle {
       if (m.ability==='intimidate') { show();
         for (const q of this.foes(p)) {
           if (this.mon(q).ability==='innerFocus') this.say(`${josa(this.label(q),'은/는')} 정신력으로 겁먹지 않는다!`);
+          else if (this.mon(q).ability==='scrappy') this.say(`${josa(this.label(q),'은/는')} 배짱으로 겁먹지 않는다!`);   // 배짱: 위협도 안 통함(8세대부터)
           else { this.stage(q, {atk:-1}, true); if (this.mon(q).ability==='rattled') { this.emit('ability', q, {name:ABILITIES.rattled[0]}); this.stage(q, {spe:1}, false); } }
         } }
       if (m.ability==='drizzle' && !this.rain) { show(); this.sun = 0; this.rain = m.item==='dampRock' ? 8 : 5; this.emit('weather', null, {rain:true}); this.say('비가 내리기 시작했다!'); }
       // 가뭄: 쾌청(햇살이 강함). 비와 둘 중 하나만 있음. 뜨거운바위면 8턴
+      if (m.ability==='grassySurge' && this.terrain!=='grassy') { show(); this.terrain = 'grassy'; this.tleft = 5; this.emit('weather', null, {terrain:'grassy'}); this.say('발밑에 풀이 무성해졌다!'); }   // 그래스메이커: 5턴 그래스필드(흉터 perk 필드는 tleft 0 = 끝없음)
       if (m.ability==='drought' && !this.sun && !this.rainLock) { show(); this.rain = 0; this.sun = m.item==='heatRock' ? 8 : 5; this.emit('weather', null, {sun:true}); this.say('햇살이 강해졌다!'); }
       if (m.ability==='unnerve') { show(); this.say(`${p.s?'우리':'상대'} 편은 긴장해서 나무열매를 먹을 수 없다!`); }
       if (m.ability==='pressure') { show(); this.say(`${josa(this.label(p),'은/는')} 프레셔를 발산하고 있다!`); }
@@ -122,14 +124,17 @@ class Battle {
   }
   /* 특성 때문에 바뀌는 기술 타입 */
   grounded(m) { return !typesOf(m).includes('flying') && m.ability!=='levitate'; }   // 땅에 있는지(필드 효과용)
-  adapt(m, mv) { if (mv.id==='weatherBall' && (this.sun||this.rain)) return {...mv, type:this.sun?'fire':'water', wb:true}; if (m.ability==='liquidVoice' && mv.sound) return {...mv, type:'water'}; if (m.ability==='refrigerate' && mv.type==='normal') return {...mv, type:'ice', ate:true}; if (m.ability==='pixilate' && mv.type==='normal') return {...mv, type:'fairy', ate:true}; return mv; }   // 프리즈스킨: 노말 기술이 얼음 타입 + 1.2배
-  priority(m, mv) { return mv.pri + (m.ability==='galeWings' && mv.type==='flying' && m.hp===m.max ? 1 : 0) + (m.ability==='prankster' && mv.cat==='x' ? 1 : 0); }
+  /* 배짱(scrappy): 노말·격투 기술이 고스트에게도 맞음. adapt 결과에 표시만 하고 effect에서 고스트를 뺌 */
+  adapt(m, mv) { const r = this.adapt0(m, mv); return m.ability==='scrappy' && (r.type==='normal' || r.type==='fighting') ? {...r, scrappy:true} : r; }
+  adapt0(m, mv) { if (mv.id==='ragingBull') return {...mv, type:{taurosB:'fire'}[m.id]||'fighting'};   // 레이징불: 켄타로스 모습에 따라 타입
+    if (mv.id==='weatherBall' && (this.sun||this.rain)) return {...mv, type:this.sun?'fire':'water', wb:true}; if (m.ability==='liquidVoice' && mv.sound) return {...mv, type:'water'}; if (m.ability==='refrigerate' && mv.type==='normal') return {...mv, type:'ice', ate:true}; if (m.ability==='pixilate' && mv.type==='normal') return {...mv, type:'fairy', ate:true}; return mv; }   // 프리즈스킨: 노말 기술이 얼음 타입 + 1.2배
+  priority(m, mv) { return mv.pri + (mv.id==='grassyGlide' && this.terrain==='grassy' && this.grounded(m) ? 1 : 0) + (m.ability==='galeWings' && mv.type==='flying' && m.hp===m.max ? 1 : 0) + (m.ability==='prankster' && mv.cat==='x' ? 1 : 0); }
   unnerved(p) { return this.foes(p).some(q => this.mon(q).ability==='unnerve'); }
   /* 상성과 특성을 함께 본 효과 배율. look이면 겉모습(일루전) 기준으로 계산함(AI가 속게 하려는 것) */
   effect(q, mv, look) {
     const d = this.mon(q), f = look && d.fake;
     if (!f && ((mv.type==='ground' && d.ability==='levitate') || (mv.type==='fire' && d.ability==='flashFire') || (mv.type==='water' && d.ability==='waterAbsorb') || (mv.type==='electric' && d.ability==='voltAbsorb'))) return 0;
-    const t = f ? f.types : typesOf(d); return typeEff(mv.type, t) * (mv.freezeDry && t.includes('water') ? 4 : 1);
+    let t = f ? f.types : typesOf(d); if (mv.scrappy && t.includes('ghost')) t = t.filter(x => x!=='ghost'); if (!t.length) t = ['normal']; return typeEff(mv.type, t) * (mv.freezeDry && t.includes('water') ? 4 : 1);
   }
   /* 명중률: 의욕이면 물리 기술 0.8배, 광각렌즈면 1.1배 */
   acc(m, mv, d) { const st = n => n>=0 ? (3+n)/3 : 3/(3-n), ac = m.stages.acc||0, ev = d && m.ability!=='keenEye' ? (d.stages.eva||0) : 0;   // 명중·회피 단계. 날카로운눈은 상대 회피 변화를 무시(명중이 떨어지지 않는 건 stage()에서 막음)
@@ -279,6 +284,7 @@ class Battle {
     if (own) own.pp = Math.max(0, own.pp - list.filter(q => q.s!==p.s && this.mon(q).ability==='pressure').length);
     this.emit('attack', p, {to:list, type:mv.type, cat:mv.cat, pow:mv.pow, contact:mv.contact});
     let total = 0, landed = false; this.many = list.length>1;
+    if (mv.breaks) { const f = list.find(q => q.s!==p.s); const sc = f && this.screen[f.s]; if (sc && (sc.p||sc.s) && this.effect(f, this.adapt(m, mv))) { sc.p = sc.s = 0; this.say('벽이 깨졌다!'); } }   // 레이징불: 맞기 전에 상대 편 리플렉터·빛의장막을 깸(효과 없는 상대면 안 깸)
     for (const q of list) { if (m.hp<=0) break; const n = this.strike(p, q, mv, own, list.length>1); if (n>=0) { landed = true; total += n; } }
     this.many = undefined;
     if (mv.drain && total && m.hp>0 && m.hp<m.max) { this.heal(p, Math.max(1,Math.floor(total*mv.drain))); this.say(`${josa(L,'은/는')} 체력을 흡수했다!`); }
@@ -288,7 +294,7 @@ class Battle {
     if (m.item==='lifeOrb' && total && m.hp>0 && m.ability!=='magicGuard' && !(m.ability==='sheerForce' && (mv.sec||mv.sec2))) { this.hurt(p, Math.max(1,Math.floor(m.max/10))); this.say(`${josa(L,'은/는')} 생명이 조금 깎였다!`); }
     this.faintCheck(p); this.berry(p);
     if (mv.dance && landed && m.hp>0) this.form(p, !m.alt);
-    if (mv.clearTerrain && landed && this.terrain) { this.terrain = null; this.emit('weather', null, {terrain:null}); this.say('필드가 사라졌다!'); }   // 아이스스피너: 필드를 없앰
+    if (mv.clearTerrain && landed && this.terrain) { this.terrain = null; this.tleft = 0; this.emit('weather', null, {terrain:null}); this.say('필드가 사라졌다!'); }   // 아이스스피너: 필드를 없앰
     if (mv.pivot && landed && m.hp>0 && this.bench(p).length && !this.pending) this.pending = {...p};
   }
   /* 한 대상에게 기술을 맞힘. 준 피해를 돌려주고, 안 맞았으면 -1. strike는 특성 무시 기술(noAbil)을 위해 strike0을 감싼 것 */
@@ -317,7 +323,8 @@ class Battle {
     if (mv.cat==='x') { if (mv.drop) this.stage(q, mv.drop, foe); if (mv.status && !this.setStatus(q, mv.status, p)) this.say('그러나 실패했다!'); return 0; }
 
     const k = this.rng(), max = mv.axel ? 3 : mv.hits ? (k<.35?2:k<.7?3:k<.85?4:5) : 1; let dealt = 0, n = 0, crits = 0;
-    const stage = (mv.highCrit||0)+(m.item==='scopeLens'?1:0), rate = [24,8,2,1][Math.min(3,stage)];
+    const stage = (mv.highCrit||0)+(m.item==='scopeLens'?1:0)+(m.item==='leek' && m.id==='sirfetchd'?2:0),   // 대파: 창파나이트가 지니면 급소 2단계
+          rate = [24,8,2,1][Math.min(3,stage)];
     while (n<max && d.hp>0) {
       if (mv.axel && n && !this.chance(this.acc(m, mv))) break;
       if (d.ability==='disguise' && !d.busted) { d.busted = true; n++; if (!d.fake) this.emit('form', q, {look:{dex:d.dex,name:d.name,types:d.types,g:d.g,shiny:d.shiny,alt:d.alt,busted:true}}); this.emit('guard', q, {block:true}); this.say(`${T}의 탈이 대신 맞았다!`); this.hurt(q, Math.floor(d.max/8)); continue; }
@@ -341,6 +348,7 @@ class Battle {
       if (sec.status) this.setStatus(q, sec.status, p);
       if (sec.drop) this.stage(q, sec.drop, foe);
       if (sec.conf) this.confuse(q);
+      if (sec.self) this.stage(p, sec.self, false);   // 코멧펀치: 확률로 내 능력 상승
       if (sec.flinch && d.ability!=='innerFocus') d.flinch = true;
     }
     if (mv.chop && d.hp>0) d.chop = 2;
@@ -404,6 +412,7 @@ class Battle {
   stage(p, obj, byFoe) {
     const m = this.mon(p);
     if (byFoe && typesOf(m).includes('grass') && Object.values(obj).some(v => v<0) && [p, this.allyOf(p)].some(x => x && this.mon(x).ability==='flowerVeil')) { this.emit('ability', p, {name:ABILITIES.flowerVeil[0]}); return this.say(`${L_(this,p)}의 능력은 떨어지지 않는다!`); }
+    if (byFoe && m.ability==='clearBody' && Object.values(obj).some(v => v<0)) { this.emit('ability', p, {name:ABILITIES.clearBody[0]}); return this.say(`${L_(this,p)}의 능력은 떨어지지 않는다!`); }   // 클리어바디: 상대가 떨어뜨리는 능력 변화를 모두 막음
     for (const s in obj) {
       if (s==='acc' && obj[s]<0 && byFoe && m.ability==='keenEye') { this.emit('ability', p, {name:ABILITIES.keenEye[0]}); this.say(`${L_(this,p)}의 명중률은 떨어지지 않는다!`); continue; }   // 날카로운눈
       const was = m.stages[s]||0, now = Math.max(-6, Math.min(6, was+obj[s])), up = obj[s]>0;
@@ -430,6 +439,7 @@ class Battle {
     [0,1].forEach(s => { if (this.wind[s] && --this.wind[s]===0) this.say(`${s?'상대':'우리'} 편의 순풍이 멎었다.`);
       for (const k of ['p','s']) if (this.screen[s][k] && --this.screen[s][k]===0) this.say(`${s?'상대':'우리'} 편의 ${k==='p'?'리플렉터가':'빛의장막이'} 사라졌다.`); });
     if (this.rain && --this.rain===0) { this.emit('weather', null, {rain:false}); this.say('비가 그쳤다.'); this.cast(); }
+    if (this.tleft && --this.tleft===0) { this.terrain = null; this.emit('weather', null, {terrain:null}); this.say('발밑의 풀이 사라졌다.'); }
     if (this.terrain==='grassy') for (const p of this.positions()) { if (!this.alive(p)) continue; const m = this.mon(p); if (m.hp<m.max && this.grounded(m)) { this.heal(p, Math.max(1, Math.floor(m.max/16))); this.say(`${josa(this.label(p),'은/는')} 그래스필드로 체력이 회복되었다!`); } }
     if (this.sun && --this.sun===0) { this.emit('weather', null, {sun:false}); this.say('햇살이 원래대로 돌아왔다.'); this.cast(); }
     /* 약사(이삭의 2대2 특기): 이삭이 있는 편은 턴이 끝날 때 나와 있는 포켓몬이 모두 HP를 조금(MEDIC) 회복하고, 가끔 상태 이상이 나음 */

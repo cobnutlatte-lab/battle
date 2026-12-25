@@ -29,7 +29,7 @@ for (const k of used) {
   // 능력 변화: 자기(true) / 상대
   const self = {}, foe = {};
   for (const x of d.matchAll(/StatStageChangeAttr, \[([^\]]+)\], (-?\d+)(, true)?/g)) for (const s of x[1].split(',')) (x[3]?self:foe)[ST[s.trim().split('.')[1]]] = +x[2];
-  const mySelf = atk ? m.after : (m.self ? m.boost : undefined), myFoe = atk ? (m.sec?.drop||m.sec2?.drop) : (!m.self ? (m.boost||m.drop) : undefined);
+  const mySelf = atk ? (m.after||m.sec?.self) : (m.self ? m.boost : undefined), myFoe = atk ? (m.sec?.drop||m.sec2?.drop) : (!m.self ? (m.boost||m.drop) : undefined);
   if (fmt(self)!==fmt(mySelf) && Object.keys(self).length+Object.keys(mySelf||{}).length) p.push(`자기 능력 ${fmt(mySelf)} ↔ ${fmt(self)}`);
   if (fmt(foe)!==fmt(myFoe) && Object.keys(foe).length+Object.keys(myFoe||{}).length) p.push(`상대 능력 ${fmt(myFoe)} ↔ ${fmt(foe)}`);
   // 상태이상·풀죽음·혼란

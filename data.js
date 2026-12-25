@@ -317,6 +317,15 @@ const TRAINERS = [
     mon('zoroark','illusion','timid',['darkPulse','sludgeBomb','flamethrower','nastyPlot'],'focusSash'),
   ]},
   /* THE STRANGE KIDS — 포니: 신출귀몰. 진화 전 포켓몬이 많아 진화의휘석은 한 마리(불켜미)만 듦. 조로아는 마지막이라 고라파덕으로 둔갑함 */
+  /* 백악사 — 이은결: 신중. 고릴타 그래스메이커로 필드를 깔고 그래스슬라이더를 선공으로 씀 */
+  { id:'eungyeol', alias:null, desc:'', name:'이은결', group:'백악사', hidden:['신중'], lines:{}, party:[
+    mon('sirfetchd','scrappy','adamant',['closeCombat','braveBird','leafBlade','firstImpression'],'leek'),
+    mon('scizor','technician','adamant',['bulletPunch','uTurn','knockOff','swordsDance'],'lifeOrb'),
+    mon('metagross','clearBody','adamant',['meteorMash','earthquake','bulletPunch','icePunch'],'assaultVest'),
+    mon('taurosB','intimidate','jolly',['ragingBull','closeCombat','earthquake','ironHead'],'choiceScarf',Ma),
+    mon('rillaboom','grassySurge','adamant',['grassyGlide','woodHammer','knockOff','uTurn'],'choiceBand'),
+    mon('aegislash','stanceChange','adamant',['kingsShield','shadowClaw','ironHead','shadowSneak'],'leftovers'),
+  ]},
   { id:'pony', alias:null, desc:'', name:'포니', group:'THE STRANGE KIDS', hidden:['신출귀몰'], lines:{}, party:[
     mon('froslass','cursedBody','timid',['shadowBall','iceBeam','willOWisp','taunt'],'focusSash',F),
     mon('cubone','rockHead','adamant',['doubleEdge','earthquake','rockSlide','knockOff'],'thickClub',{g:'m',up:6}),
@@ -372,12 +381,17 @@ const ITEMS = {
   assaultVest:['돌격조끼','특방이 1.5배, 변화 기술은 쓸 수 없다.'], eviolite:['진화의휘석','진화 전이면 방어와 특방이 1.5배가 된다.'],
   rockyHelmet:['울퉁불퉁멧','접촉한 상대가 HP를 1/6 잃는다.'], weaknessPolicy:['약점보험','효과 굉장에 맞으면 공격·특공이 크게 오른다.'],
   expertBelt:['달인의띠','효과 굉장인 기술의 위력이 1.2배가 된다.'], sharpBeak:['예리한부리','비행 기술의 위력이 1.2배가 된다.'], mysticWater:['신비의물방울','물 기술의 위력이 1.2배가 된다.'],
-  scopeLens:['초점렌즈','급소에 맞히기 쉬워진다.'], thickClub:['굵은뼈','탕구리·텅구리가 지니면 공격이 2배가 된다.'], heatRock:['뜨거운바위','쾌청이 8턴 이어진다.'], lightClay:['빛의점토','리플렉터와 빛의장막이 8턴 이어진다.'], dampRock:['축축한바위','비가 8턴 이어진다.'],
+  scopeLens:['초점렌즈','급소에 맞히기 쉬워진다.'], leek:['대파','창파나이트가 지니면 급소에 아주 잘 맞는다.'], thickClub:['굵은뼈','탕구리·텅구리가 지니면 공격이 2배가 된다.'], heatRock:['뜨거운바위','쾌청이 8턴 이어진다.'], lightClay:['빛의점토','리플렉터와 빛의장막이 8턴 이어진다.'], dampRock:['축축한바위','비가 8턴 이어진다.'],
 };
 const TYPE_ITEM = {sharpBeak:'flying', mysticWater:'water', blackGlasses:'dark'};
 
 /* 포켓몬: 도감번호, 이름, 타입, 종족값[HP,공,방,특공,특방,스피드]. alt는 폼 변화(메테노·따라큐 등). 도감번호는 그림·울음소리 파일 이름도 됨 */
 const SPECIES = {
+  sirfetchd: { dex:865, name:'창파나이트',   types:['fighting'],         base:[62,135,95,68,82,65] },
+  scizor:    { dex:212, name:'핫삼',         types:['bug','steel'],      base:[70,130,100,55,80,65] },
+  metagross: { dex:376, name:'메타그로스',   types:['steel','psychic'],  base:[80,135,130,95,90,70] },
+  rillaboom: { dex:812, name:'고릴타',       types:['grass'],            base:[100,125,90,60,70,85] },
+  taurosB:   { dex:10251, name:'켄타로스',   types:['fighting','fire'],  base:[75,110,105,30,70,100], ref:'PALDEA_TAUROS', form:'blaze' },   // 팔데아 블레이즈종. 그림·울음소리 번호가 10251
   cubone:    { dex:104, name:'탕구리',       types:['ground'],           base:[50,50,95,40,50,35], nfe:true },
   litwick:   { dex:607, name:'불켜미',       types:['ghost','fire'],     base:[50,30,55,65,55,20], nfe:true },
   psyduck:   { dex:54,  name:'고라파덕',     types:['water'],            base:[50,52,48,65,50,55], nfe:true },
@@ -652,6 +666,11 @@ const MOVES = {
   hurricane:   M('폭풍','flying','s',110,70,10,{rainSure:true,sec:{ch:30,conf:true},desc:'비가 오면 반드시 맞는다. 가끔 혼란에 빠뜨린다.'}),
   scald:       M('열탕','water','s',80,100,15,{thaws:true,sec:{ch:30,status:'brn'},desc:'가끔 화상을 입힌다.'}),
   icePunch:    M('냉동펀치','ice','p',75,100,15,{sec:{ch:10,status:'frz'},desc:'가끔 얼린다.'}),
+  bulletPunch: M('불릿펀치','steel','p',40,100,30,{pri:1,contact:true,punch:true,desc:'보통 기술보다 먼저 공격한다.'}),
+  meteorMash:  M('코멧펀치','steel','p',90,90,10,{contact:true,punch:true,sec:{ch:20,self:{atk:1}},desc:'20% 확률로 내 공격이 1단계 올라간다.'}),
+  ragingBull:  M('레이징불','normal','p',90,100,10,{contact:true,breaks:true,desc:'켄타로스의 모습에 따라 타입이 바뀐다(블레이즈종은 불꽃). 리플렉터·빛의장막을 깬다.'}),
+  woodHammer:  M('우드해머','grass','p',120,100,15,{contact:true,recoil:.33,desc:'강력하지만 준 피해의 1/3을 반동으로 받는다.'}),
+  grassyGlide: M('그래스슬라이더','grass','p',55,100,20,{contact:true,desc:'그래스필드에서는 보통 기술보다 먼저 공격한다.'}),
   slackOff:    M('태만함','normal','x',0,0,5,{heal:.5,self:true,desc:'HP를 절반 회복한다.'}),
   bellyDrum:   M('배북','normal','x',0,0,10,{self:true,drum:true,boost:{atk:6},desc:'HP를 절반 깎아 공격을 최대로 올린다. HP가 절반 이하면 실패한다.'}),
   weatherBall: M('웨더볼','normal','s',50,100,10,{desc:'햇살이면 불꽃 타입, 비면 물 타입이 되고 위력이 2배가 된다.'}),
@@ -711,6 +730,8 @@ const ABILITIES = {
   multiscale:['멀티스케일','HP가 가득할 때 받는 피해가 절반이 된다.'], goodAsGold:['황금몸','상대의 변화 기술을 받지 않는다.'], shadowShield:['스펙터가드','HP가 가득할 때 받는 피해가 절반이 된다.'], drizzle:['잔비','등장하면 비가 내린다.'], emergencyExit:['위기회피','HP가 절반 이하가 되면 물러난다.'],
   hugePower:['천하장사','물리 공격력이 2배가 된다.'], schooling:['어군','HP가 1/4보다 많으면 무리를 지어 강해진다.'], regenerator:['재생력','교체하면 HP를 1/3 회복한다.'],
   liquidVoice:['촉촉보이스','소리 기술이 물타입이 된다.'], sniper:['스나이퍼','급소에 맞히면 더 큰 피해를 준다.'], competitive:['승기','상대가 능력을 낮추면 특공이 크게 오른다.'], swiftSwim:['쓱쓱','비가 오면 스피드가 2배가 된다.'],
+  scrappy:['배짱','노말·격투 기술이 고스트 타입에게도 맞는다. 위협에 걸리지 않는다.'],
+  grassySurge:['그래스메이커','등장하면 5턴 동안 그래스필드를 만든다.'], clearBody:['클리어바디','상대가 능력을 떨어뜨리지 못한다.'],
   forecast:['기분파','햇살이면 불꽃 타입, 비면 물 타입으로 모습이 바뀐다.'], flameBody:['불꽃몸','접촉한 상대를 30% 확률로 화상 입힌다.'], gooey:['미끈미끈','접촉한 상대의 스피드를 1단계 떨어뜨린다.'],
   keenEye:['날카로운눈','명중률이 떨어지지 않고, 상대의 회피율 변화를 무시한다.'],
 };

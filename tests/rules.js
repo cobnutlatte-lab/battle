@@ -24,7 +24,7 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
  if(mv.cat!=='x'){
   if(mv.sucker){const B1=bt(mk('eevee',[id],{big:1}),mk('eevee',['bodySlam'],{big:1}),R),e1=go(B1,0,0),B2=bt(mk('eevee',[id],{big:1}),dummy(),R),e2=go(B2,0,0);T(N(id)+' 상대가 공격할 때만 성공',e1.some(e=>e.t==='hit'&&e.p.s===1)&&!e2.some(e=>e.t==='hit'&&e.p.s===1));continue;}
   const acc=rate(()=>{const {ev}=run();return ev.some(e=>e.t==='hit'&&e.p.s===1)},3000);T(N(id)+' 명중 '+mv.acc,near(acc,mv.acc||100,3),acc.toFixed(1));
-  if(mv.sec){const s=mv.sec,chk=x=>s.status?x.b.status===s.status:s.drop?Object.entries(s.drop).every(([k,n])=>x.b.stages[k]===n):s.flinch?x.b.flinch:s.conf?x.b.conf>0:false;
+  if(mv.sec){const s=mv.sec,chk=x=>s.status?x.b.status===s.status:s.drop?Object.entries(s.drop).every(([k,n])=>x.b.stages[k]===n):s.flinch?x.b.flinch:s.conf?x.b.conf>0:s.self?Object.entries(s.self).every(([k,n])=>x.a.stages[k]===n):false;
    const hitOnly=rate(()=>{let x;do x=run();while(!x.ev.some(e=>e.t==='hit'&&e.p.s===1));return chk(x)},4000);T(N(id)+' 추가 효과 '+s.ch+'%',near(hitOnly,s.ch),hitOnly.toFixed(1));}
   if(mv.after){const x=run(()=>.5);T(N(id)+' 쓴 뒤 자기 능력',Object.entries(mv.after).every(([k,n])=>x.a.stages[k]===n),x.a.stages)}
   if(mv.drain){const x=run(()=>.5,{},{pre:(B,a)=>a.hp=1000});const dmg=5000-x.b.hp;T(N(id)+' 흡수',x.a.hp===1000+Math.floor(dmg*mv.drain),[dmg,x.a.hp])}
@@ -166,6 +166,12 @@ for(const id of used){const mv=MOVES[id];const tgt=(o)=>dummy(o);
 {const a=mk('marshadow',['shadowSneak'],{ability:'technician'}),B=bt(a,dummy({types:['water']}),()=>.5);const a2=mk('marshadow',['shadowSneak']),B2=bt(a2,dummy({types:['water']}),()=>.5);T('테크니션 1.5배',Math.abs(B.damage(me,en,MOVES.shadowSneak,1,false).dmg/B2.damage(me,en,MOVES.shadowSneak,1,false).dmg-1.5)<.06)}
 {const a=mk('eevee',['quickAttack']),b=mk('garchomp',['splash'],{ability:'roughSkin',big:1}),B=bt(a,b,R);go(B,0,0);T('까칠한피부 1/8',a.hp===a.max-Math.floor(a.max/8),a.hp+'/'+a.max)}
 /* 새 특성·기술: 미끈미끈·불꽃몸·웨더볼·기분파·배북 */
+{const a=mk('sirfetchd',['closeCombat'],{ability:'scrappy',big:1}),b=mk('gengar',['splash'],{big:1}),B=bt(a,b,()=>.5);T('배짱 격투 기술이 고스트에게 맞음',B.damage(me,en,MOVES.closeCombat,1,false).dmg>0);const c=mk('sirfetchd',['closeCombat'],{big:1}),B2=bt(c,b,()=>.5);T('배짱 없으면 고스트에 무효',B2.damage(me,en,MOVES.closeCombat,1,false).dmg===0)}
+{const r=rate(()=>{const a=mk('sirfetchd',['leafBlade'],{item:'leek',big:1}),b=dummy(),B=bt(a,b,R);return go(B,0,0).some(e=>e.t==='msg'&&/급소/.test(e.text||''))},3000);T('대파 급소 2단계(리프블레이드 +1 → 3단계 100%)',r>95,r)}
+{const a=mk('rillaboom',['grassyGlide'],{ability:'grassySurge',big:1}),b=dummy(),B=bt(a,b,()=>.5);B.start();T('그래스메이커 등장하면 그래스필드 5턴',B.terrain==='grassy'&&B.tleft===5,[B.terrain,B.tleft]);T('그래스슬라이더 그래스필드에서 선공',B.priority(a,MOVES.grassyGlide)===1);for(let i=0;i<5;i++)B.endTurn();T('그래스필드 5턴 뒤 사라짐',B.terrain===null,B.terrain)}
+{const a=mk('taurosB',['ragingBull'],{big:1}),b=dummy(),B=bt(a,b,()=>.5);T('레이징불 블레이즈종은 불꽃',B.adapt(a,MOVES.ragingBull).type==='fire');B.screen[1].p=5;go(B,0,0);T('레이징불 리플렉터 깸',!B.screen[1].p,B.screen[1])}
+{const a=mk('metagross',['splash'],{ability:'clearBody',big:1}),b=mk('eevee',['charm'],{big:1}),B=bt(a,b,R);go(B,0,0);T('클리어바디 상대가 능력을 못 떨어뜨림',a.stages.atk===0,a.stages)}
+{const r=rate(()=>{const a=mk('metagross',['meteorMash'],{big:1}),b=dummy(),B=bt(a,b,R);go(B,0,0);return a.stages.atk===1},3000);T('코멧펀치 20% 공격 +1(명중 90 포함 18%)',near(r,18,3),r)}
 {const a=mk('eevee',['quickAttack'],{big:1}),b=mk('goomy',['splash'],{ability:'gooey',big:1}),B=bt(a,b,R);go(B,0,0);T('미끈미끈 접촉하면 스피드 -1',a.stages.spe===-1,a.stages)}
 {const r=rate(()=>{const a=mk('eevee',['quickAttack'],{big:1}),b=mk('magby',['splash'],{ability:'flameBody',big:1}),B=bt(a,b,R);go(B,0,0);return a.status==='brn'},3000);T('불꽃몸 30%',near(r,30,3),r)}
 {const a=mk('castform',['weatherBall'],{big:1}),b=dummy(),B=bt(a,b,()=>.5);B.sun=5;const k=B.damage(me,en,MOVES.weatherBall,1,false).dmg,ty=B.adapt(a,MOVES.weatherBall).type;B.sun=0;const n=B.damage(me,en,MOVES.weatherBall,1,false).dmg;T('웨더볼 햇살이면 불꽃·위력 2배(노말 자속 1.5 대신 햇살 1.5)',ty==='fire'&&near(k/n,2,.1),[k,n,ty])}
