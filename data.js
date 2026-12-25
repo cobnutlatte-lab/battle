@@ -415,7 +415,8 @@ const DRAFT_TRAINERS = [
   ]},
   /* 2대2 히든 짝: 약당(이달마·이삭). 함께 두루미 도장을 이은 둘. 배경 'yak'(약당 뒷방, 밤). 이삭은 약사 특기 그대로,
      포푸니크 독수로 독을 퍼뜨리고 회복은 이삭 쪽이 맡음. 이달마의 지진은 이삭 쪽 고니(비행)가 안 맞음 */
-  { id:'dalmaH', alias:'아금강역사', desc:'', name:'이달마', group:'약당', place:'yak', secret:true, level:53, hidden:['승리지향'], lines:{}, party:[
+  // 짝 별명은 둘이 하나를 나눠 씀(사용자 지정). 友情의 驛舍: '역사'가 歷史(역사)이자 驛舍(역 건물)
+  { id:'dalmaH', alias:'도장을 나눠 쥔 손', desc:'', name:'이달마', group:'약당', place:'yak', secret:true, level:53, hidden:['승리지향'], lines:{}, party:[
     mon('darmanitan','sheerForce','jolly',['flareBlitz','rockSlide','uTurn','earthquake'],'choiceScarf'),
     mon('hariyama','thickFat','adamant',['fakeOut','closeCombat','knockOff','icePunch'],'assaultVest'),
     mon('gallade','sharpness','jolly',['sacredSword','psychoCut','leafBlade','swordsDance'],'lifeOrb'),
@@ -423,7 +424,7 @@ const DRAFT_TRAINERS = [
     mon('lycanroc','keenEye','jolly',['accelerock','rockSlide','closeCombat','swordsDance'],'focusSash'),
     mon('sirfetchd','scrappy','adamant',['closeCombat','braveBird','leafBlade','firstImpression'],'leek'),
   ]},
-  { id:'isakH', alias:'약사', desc:'', name:'이삭', group:'약당', place:'yak', secret:true, level:53, hidden:['생존지향'], perk:'medic', lines:{}, party:[
+  { id:'isakH', alias:'도장을 나눠 쥔 손', desc:'', name:'이삭', group:'약당', place:'yak', secret:true, level:53, hidden:['생존지향'], perk:'medic', lines:{}, party:[
     mon('amoonguss','regenerator','calm',['ragePowder','spore','pollenPuff','protect'],'rockyHelmet'),
     mon('sneasler','poisonTouch','jolly',['closeCombat','poisonJab','uTurn','protect'],'lifeOrb'),   // 독을 약으로: 닿으면 독이 퍼짐
     mon('swanna','keenEye','timid',['tailwind','hurricane','scald','protect'],'sharpBeak'),
@@ -433,7 +434,7 @@ const DRAFT_TRAINERS = [
   ]},
   /* 2대2 히든 짝: 요도가와 철교(신유청·아즈마). 1988년 오사카, 밤의 철교 밑 강변. 배경 'bridge'.
      신유청 엔트리는 일반과 같음(석탄산 유지). 아즈마는 순풍·도우미로 받쳐 줌 */
-  { id:'shinH', alias:'확성기', desc:'', name:'신유청', group:'요도가와 철교', place:'bridge', secret:true, level:54, hidden:['호전적'], lines:{}, party:[
+  { id:'shinH', alias:'友情의 驛舍', desc:'', name:'신유청', group:'요도가와 철교', place:'bridge', secret:true, level:54, hidden:['호전적'], lines:{}, party:[
     mon('lucario','innerFocus','timid',['auraSphere','flashCannon','darkPulse','nastyPlot'],'lifeOrb'),
     mon('coalossal','flashFire','quiet',['heatWave','rockSlide','willOWisp','protect'],'sitrus'),
     mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','thunderbolt','protect'],'focusSash'),
@@ -441,7 +442,7 @@ const DRAFT_TRAINERS = [
     mon('umbreon','synchronize','bold',['foulPlay','toxic','moonlight','protect'],'leftovers'),
     mon('salamence','intimidate','jolly',['dragonDance','dragonClaw','earthquake','roost'],'lum'),
   ]},
-  { id:'azumaH', alias:null, desc:'', name:'아즈마 유타카', group:'요도가와 철교', place:'bridge', secret:true, level:54, hidden:['승리지향'], lines:{}, party:[
+  { id:'azumaH', alias:'友情의 驛舍', desc:'', name:'아즈마 유타카', group:'요도가와 철교', place:'bridge', secret:true, level:54, hidden:['승리지향'], lines:{}, party:[
     mon('whimsicott','prankster','timid',['tailwind','helpingHand','moonblast','taunt'],'focusSash'),
     mon('gyarados','intimidate','adamant',['waterfall','iceFang','dragonDance','protect'],'sitrus'),
     mon('seismitoad','waterAbsorb','modest',['scald','earthPower','sludgeBomb','protect'],'leftovers'),

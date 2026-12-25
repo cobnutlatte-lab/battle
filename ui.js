@@ -710,7 +710,7 @@ async function bossIntro() {
   BGM.stop(); SFX.halt(); o.classList.add('cut'); if (opt.shake && !still) anim($('#battle'),[[0,0],[3,-2],[-2,1],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:140});
   await go(long ? 520 : 160);
   const fx = foes.map(t => BOSS_FX[t.id]).find(Boolean); if (fx && !done) await fx(o, go, long);
-  const al = o.querySelector('.al'), nm = o.querySelector('.nm'), sub = o.querySelector('.sub'), names = foes.map(t => t.name).join(' · '), alias = foes.map(t => t.alias).filter(Boolean).join(' · ');
+  const al = o.querySelector('.al'), nm = o.querySelector('.nm'), sub = o.querySelector('.sub'), names = foes.map(t => t.name).join(' · '), alias = [...new Set(foes.map(t => t.alias).filter(Boolean))].join(' · ');   // 짝이 같은 별명을 나눠 가지면 한 번만
   o.classList.add('show'); SFX.thud(); await go(long ? 500 : 150);
   const type = async (p, txt, ms) => { if (!long || done) { p.textContent = txt; return; } for (let i=1; i<=txt.length && !done; i++) { p.textContent = txt.slice(0,i); if (txt[i-1]!==' ') SFX.tick(); await go(ms); } p.textContent = txt; };
   await type(al, alias, 70); await go(long ? 260 : 60);
