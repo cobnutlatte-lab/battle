@@ -155,7 +155,17 @@ const TRAINERS = [
     mon('zoroark','illusion','timid',['sludgeBomb','nastyPlot','uTurn','flamethrower'],'lifeOrb',Ma),
     mon('ampharos','static','modest',['thunderbolt','dragonPulse','powerGem','focusBlast'],'assaultVest',F),
     mon('mimikyu','disguise','adamant',['playRough','shadowSneak','shadowClaw','swordsDance'],'lum',Ma),
+  ]},  /* 까투리사냥 — 백조. 성향은 아직 안 받아서 임시로 '균형'(사용자 확인 필요).
+     나몰빼미(1단계, 레벨 +10)·치라미(1단계, +6)는 진화 전이라 레벨을 올림. 치라미는 테크니션으로 스위프뺨치기·트리플악셀을 키움 */
+  { id:'baekjo', alias:'', desc:'', name:'백조', group:'까투리사냥', place:'plane', hidden:['균형'], lines:{}, party:[
+    mon('hydreigon','levitate','modest',['darkPulse','dragonPulse','flamethrower','nastyPlot'],'lifeOrb',Ma),
+    mon('zoroark','illusion','timid',['darkPulse','sludgeBomb','focusBlast','uTurn'],'focusSash',Ma),
+    mon('rowlet','longReach','adamant',['leafBlade','braveBird','roost','shadowSneak'],'sharpBeak',{g:'m',up:10}),
+    mon('minccino','technician','jolly',['tailSlap','tripleAxel','knockOff','uTurn'],'eviolite',{g:'m',up:6}),
+    mon('haxorus','unnerve','jolly',['dragonDance','dragonClaw','earthquake','poisonJab'],'lum',Ma),
+    mon('gardevoir','synchronize','modest',['moonblast','psychic','mysticalFire','protect'],'sitrus',F),
   ]},
+
   { id:'ivy', alias:'창고지기', desc:'', name:'이비', group:'아사달의 계승자들', hidden:['타산적'], lines:{vs:'요괴 사냥ㄲ……. 하아.', last:'그래 그래.', win:'점수 미달입니다.', lose:'축하해. 뱃지는 없지만.'}, party:[
     mon('klefki','prankster','calm',['reflect','lightScreen','thunderWave','foulPlay'],'lightClay',Ma),
     mon('banette','cursedBody','adamant',['shadowClaw','shadowSneak','knockOff','willOWisp'],'choiceBand',Ma),
@@ -488,6 +498,13 @@ const SPECIES = {
   rillaboom: { dex:812, name:'고릴타',       types:['grass'],            base:[100,125,90,60,70,85] },
   taurosB:   { dex:10251, name:'켄타로스',   types:['fighting','fire'],  base:[75,110,105,30,70,100], ref:'PALDEA_TAUROS', form:'blaze' },   // 팔데아 블레이즈종. 그림·울음소리 번호가 10251
   cubone:    { dex:104, name:'탕구리',       types:['ground'],           base:[50,50,95,40,50,35], nfe:true },
+  mightyena: { dex:262, name:'그라에나',     types:['dark'],             base:[70,90,70,60,60,70] },
+  braviary:  { dex:628, name:'워글',         types:['normal','flying'],  base:[100,123,75,57,75,80] },
+  mudsdale:  { dex:750, name:'만마드',       types:['ground'],           base:[100,125,100,55,85,35] },
+  leavanny:  { dex:542, name:'모아머',       types:['bug','grass'],      base:[75,103,80,70,80,92] },
+  rowlet:    { dex:722, name:'나몰빼미',     types:['grass','flying'],   base:[68,55,55,50,50,42], nfe:true },
+  minccino:  { dex:572, name:'치라미',       types:['normal'],           base:[55,50,40,40,40,75], nfe:true },
+  haxorus:   { dex:612, name:'액스라이즈',   types:['dragon'],           base:[76,147,90,60,70,97] },
   litwick:   { dex:607, name:'불켜미',       types:['ghost','fire'],     base:[50,30,55,65,55,20], nfe:true },
   psyduck:   { dex:54,  name:'고라파덕',     types:['water'],            base:[50,52,48,65,50,55], nfe:true },
   espurr:    { dex:677, name:'냐스퍼',       types:['psychic'],          base:[62,48,54,63,60,68], nfe:true },
@@ -678,6 +695,9 @@ const MOVES = {
   bitterBlade: M('원념의칼','fire','p',90,100,10,{slice:true,drain:.5,desc:'준 피해의 절반만큼 회복한다.'}),
   taunt:       M('도발','dark','x',0,100,20,{taunt:true,desc:'한동안 공격 기술만 쓰게 만든다.'}),
   rockTomb:    M('암석봉인','rock','p',60,95,15,{sec:{ch:100,drop:{spe:-1}},desc:'상대의 스피드를 떨어뜨린다.'}),
+  highHorsepower: M('10만마력','ground','p',95,95,10,{desc:'온몸의 힘으로 들이받는다.'}),
+  xScissor:    M('시저크로스','bug','p',80,100,15,{desc:'낫을 가위처럼 교차해 벤다.'}),
+  tailSlap:    M('스위프뺨치기','normal','p',25,85,10,{hits:[2,5],desc:'2~5번 연달아 꼬리로 때린다.'}),
   tripleAxel:  M('트리플악셀','ice','p',20,90,10,{axel:true,aiMul:5.4,desc:'3번 연달아 찬다. 맞을수록 강해지고, 빗나가면 멈춘다.'}),
   iceShard:    M('얼음뭉치','ice','p',40,100,30,{pri:1,desc:'보통 기술보다 먼저 공격한다.'}),
   iceSpinner:  M('아이스스피너','ice','p',80,100,15,{contact:true,clearTerrain:true,desc:'필드를 없앤다.'}),
@@ -809,7 +829,7 @@ const ABILITIES = {
   cursedBody:['저주받은바디','맞으면 30%로 그 기술을 잠시 봉인한다.'],
   blaze:['맹화','HP가 1/3 이하일 때 불꽃 기술이 강해진다.'],
   torrent:['급류','HP가 1/3 이하일 때 물 기술이 강해진다.'],
-  overgrow:['심록','HP가 1/3 이하일 때 풀 기술이 강해진다.'],
+  overgrow:['심록','HP가 1/3 이하일 때 풀 기술이 강해진다.'], swarm:['벌레의알림','HP가 1/3 이하일 때 벌레 기술이 강해진다.'],
   intimidate:['위협','등장할 때 상대의 공격을 떨어뜨린다.'],
   static:['정전기','접촉한 상대를 30% 확률로 마비시킨다.'],
   poisonPoint:['독가시','접촉한 상대를 30% 확률로 독에 걸리게 한다.'],

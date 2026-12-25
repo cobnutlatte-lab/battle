@@ -777,16 +777,31 @@ async function result(w, quit) {
 /* 연출 보기 도구(CONFIG.fxView가 켜진 판에서만 씀): 첫 화면 대신 히든 보스 목록을 보여 주고, 누르면 그 보스의 등장 장면만 틀어 줌.
    fxLong: null이면 평소대로(처음 만나면 긴 연출), true/false면 긴/짧은 연출로 고정 */
 let fxLong = null;
+/* 히든 입장 확인 창(시안, 아직 본 게임 흐름에는 안 붙임): 등장 장면이 끝난 뒤 '대결/항복'을 고르게 함. 난이도 경고 포함.
+   고른 값('fight'|'give')을 돌려줌. Esc는 항복이 아니라 아무것도 안 함(실수로 지는 일 없게), Enter는 지금 포커스된 버튼 */
+function hiddenAsk(foes) {
+  return new Promise(done => {
+    const col = GROUP_COL[foes[0].group] || '#f2c75a', al = [...new Set(foes.map(t => t.alias).filter(Boolean))].join(' · ');
+    const o = el('div','hask'); o.style.setProperty('--gc', col);
+    o.innerHTML = `<div class="hk" role="dialog" aria-modal="true" aria-labelledby="hkT"><b class="tg">HIDDEN BOSS</b><p class="hal"></p><h2 id="hkT"></h2>
+      <div class="warn"><b>! 난이도가 높은 상대예요</b><span>일반 상대보다 레벨이 높고 엔트리가 강해요. 질 각오를 하고 들어가세요.</span></div>
+      <div class="two"><button class="bt give">항복</button><button class="bt fight">대결</button></div><p class="hint">항복하면 이번 판은 패배로 기록돼요</p></div>`;
+    o.querySelector('.hal').textContent = al; o.querySelector('h2').textContent = foes.map(t => t.name).join(' · ');
+    const pick = v => () => { SFX.ok(); o.classList.add('out'); setTimeout(() => o.remove(), 180); done(v); };
+    o.querySelector('.give').onclick = pick('give'); o.querySelector('.fight').onclick = pick('fight');
+    $('#battle').append(o); void o.offsetWidth; o.classList.add('in'); SFX.tag(); o.querySelector('.fight').focus();
+  });
+}
 function fxViewer() {
   const hid = TRAINERS.filter(t => t.secret), groups = [];
   for (const t of hid) { const g = t.solo ? [t] : hid.filter(x => !x.solo && x.group===t.group); if (!groups.some(x => x[0]===g[0])) groups.push(g); }
   const o = el('div','fxv'), al = g => [...new Set(g.map(t => t.alias).filter(Boolean))].join(' · ');
-  o.innerHTML = `<h1>히든 보스 연출 보기</h1><p>누르면 등장 장면이 나와요. 장면 중에 화면을 누르면 건너뜀</p><label><input type="checkbox" checked> 처음 만남(긴 연출)</label><div class="fl">${groups.map((g,i) => `<button data-i="${i}"><b>${g[0].group}${g.length<2?' · 1대1':''}</b><span>${g.map(t => t.name).join(' · ')}</span><i>${al(g)}</i></button>`).join('')}</div>`;
+  o.innerHTML = `<h1>히든 보스 연출 보기</h1><p>누르면 등장 장면이 나와요. 장면 중에 화면을 누르면 건너뜀</p><label><input type="checkbox" checked> 처음 만남(긴 연출)</label> <label><input type="checkbox" class="ask" checked> 끝나면 입장 확인 창(시안)</label><div class="fl">${groups.map((g,i) => `<button data-i="${i}"><b>${g[0].group}${g.length<2?' · 1대1':''}</b><span>${g.map(t => t.name).join(' · ')}</span><i>${al(g)}</i></button>`).join('')}</div>`;
   document.body.append(o);
   o.querySelectorAll('button').forEach(b => b.onclick = async () => {
     const g = groups[b.dataset.i], me = TRAINERS.filter(t => !t.secret).slice(0, g.length).map(t => t.id), sides = [me, g.map(t => t.id)];
-    fxLong = o.querySelector('input').checked; o.hidden = true; dealAliases(sides); ++runId; clear(); B = new Battle(sides); $('#line').hidden = $('#top').hidden = true; show('battle'); setup();
-    try { await bossIntro(); } catch (e) { console.error(e); } BGM.stop(); o.hidden = false; });
+    fxLong = o.querySelector('input').checked; const ask = o.querySelector('.ask').checked; o.hidden = true; dealAliases(sides); ++runId; clear(); B = new Battle(sides); $('#line').hidden = $('#top').hidden = true; show('battle'); setup();
+    try { await bossIntro(); if (ask) await hiddenAsk(g); } catch (e) { console.error(e); } BGM.stop(); o.hidden = false; });
 }
 Promise.all([document.fonts.load('700 12px G','가A'), document.fonts.load('400 12px G','가A'), SK.load()]).catch(() => {}).then(() => { fit(); CONFIG.fxView ? fxViewer() : title(); $('#boot').remove(); });
 }

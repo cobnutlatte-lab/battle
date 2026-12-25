@@ -192,7 +192,7 @@ class Battle {
     x = x*roll;
     if (a.ability==='protean' || typesOf(a).includes(mv.type)) x *= a.ability==='adaptability' ? 2 : 1.5;
     x *= eff;
-    const pinch = {blaze:'fire',torrent:'water',overgrow:'grass'}[a.ability];
+    const pinch = {blaze:'fire',torrent:'water',overgrow:'grass',swarm:'bug'}[a.ability];
     if (pinch===mv.type && a.hp*3<=a.max) x *= 1.5;
     if (a.fire && mv.type==='fire') x *= 1.5;
     if (d.ability==='thickFat' && (mv.type==='fire'||mv.type==='ice')) x *= .5;
