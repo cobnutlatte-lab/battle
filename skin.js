@@ -87,7 +87,9 @@ const TC = {normal:'#8d8a80',electric:'#f0b400',grass:'#3fae4a',fighting:'#d8434
 const tcol = t => TC[t] || TYPES[t][1];
 
 /* 배경 */
-const load = () => Promise.all(Object.keys(PLACES).flatMap(k => [k, k+'_g1', k+'_g2', k+'_d']).map(k => new Promise(r => { const i = new Image(); i.onload = () => { img[k] = i; r(); }; i.onerror = r; i.src = `assets/places/${k}.png`; })));
+// 빛이 하나도 없는(전부 투명) 빛 레이어는 파일을 두지 않음: 게임 파일 수 한도(512개) 때문. 여기 적힌 것은 불러오지 않음
+const NOGLOW = new Set(['asadal_g1','floaty_g1','floaty_g2','fog_g1','fog_g2','room_g1','temple_g1','temple_g2']);
+const load = () => Promise.all(Object.keys(PLACES).flatMap(k => [k, k+'_g1', k+'_g2', k+'_d']).filter(k => !NOGLOW.has(k)).map(k => new Promise(r => { const i = new Image(); i.onload = () => { img[k] = i; r(); }; i.onerror = r; i.src = `assets/places/${k}.png`; })));
 /** 다각형 안에 장소 그림 */
 function pic(p, k, cx, cy) { const im = img[k]; if (!im) return poly(p,INK.cb); let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; for (const [x,y] of p) { x0 = Math.min(x0,x); x1 = Math.max(x1,x); y0 = Math.min(y0,y); y1 = Math.max(y1,y); } x0 = Math.max(0,x0); y0 = Math.max(0,y0); x1 = Math.min(G.W,x1); y1 = Math.min(G.H,y1);
   const z = Math.max(1,Math.ceil(Math.max((x1-x0)/720,(y1-y0)/405))), cl = (v,a,b) => Math.max(a,Math.min(b,v)), ox = rnd(cl(PLACES[k][1]*z-cx,-x0,720*z-x1)), oy = rnd(cl(PLACES[k][2]*z-cy,-y0,405*z-y1)); spans(p,(a,b,y) => G.c.drawImage(im,Math.floor((a+ox)/z),Math.floor((y+oy)/z),Math.max(1,(b-a)/z),1,a,y,b-a,1)); }
