@@ -52,6 +52,7 @@ const STYLES = {
   '생존지향':{hit:.9,  status:1.3, heal:1.8, boost:.8,  guard:1.6, swap:1.3, risk:2.2, ally:2.6, focus:.2, whim:.03, show:0},   // 끝까지 살아남는 게 먼저. 회복·방어·같은 편 돌보기를 아끼지 않음
   '악당':   {hit:1.15,status:1.4, heal:.8,  boost:1.15,guard:.8,  swap:1.0, risk:.5,  ally:1.0, focus:.5, whim:.08, show:.12}, // 상대를 괴롭히고 약한 쪽을 끝까지 노림
   '신출귀몰':{hit:1,   status:1.3, heal:.8,  boost:1,   guard:1.2, swap:2.2, risk:.8,  ally:1.2, focus:.1, whim:.3,  show:.05}, // 나타났다 사라졌다 함. 교체가 잦고 수를 읽기 어려움
+  '음침':   {hit:.9,  status:1.5, heal:1.2, boost:.8,  guard:1.3, swap:.8,  risk:.6,  ally:.9,  focus:.25, whim:.1,  show:0},    // 음침: 조용히 상태이상을 걸고 버티며 갉아먹음
   '재미':   {hit:1,   status:1.3, heal:.7,  boost:1.4, guard:.7,  swap:.9,  risk:0,   ally:1,   focus:.1, whim:.35, show:.25}, // 화려한 큰 기술과 뜻밖의 선택을 좋아함
 };
 
@@ -334,6 +335,15 @@ const TRAINERS = [
     mon('rillaboom','grassySurge','adamant',['grassyGlide','woodHammer','knockOff','uTurn'],'choiceBand'),
     mon('aegislash','stanceChange','adamant',['kingsShield','shadowClaw','ironHead','shadowSneak'],'leftovers'),
   ]},
+  /* 백악사 — 동화: 음침. 독·화상으로 조용히 갉아먹고 버팀. 날쌩마 파스텔베일로 짝까지 독을 막음 */
+  { id:'donghwa', alias:null, desc:'', name:'동화', group:'백악사', hidden:['음침'], lines:{}, party:[
+    mon('rapidashG','pastelVeil','jolly',['playRough','psychoCut','quickAttack','swordsDance'],'lifeOrb'),
+    mon('trevenant','naturalCure','careful',['woodHammer','shadowClaw','willOWisp','protect'],'sitrus'),
+    mon('araquanid','waterBubble','adamant',['waterfall','leechLife','icyWind','protect'],'leftovers'),
+    mon('toxapex','regenerator','bold',['scald','toxic','recover','protect'],'blackSludge'),
+    mon('glimmora','corrosion','modest',['powerGem','sludgeBomb','earthPower','energyBall'],'focusSash'),
+    mon('cursola','weakArmor','modest',['shadowBall','earthPower','hydroPump','icyWind'],'expertBelt'),
+  ]},
   { id:'pony', alias:null, desc:'', name:'포니', group:'THE STRANGE KIDS', hidden:['신출귀몰'], lines:{}, party:[
     mon('froslass','cursedBody','timid',['shadowBall','iceBeam','willOWisp','taunt'],'focusSash',F),
     mon('cubone','rockHead','adamant',['doubleEdge','earthquake','rockSlide','knockOff'],'thickClub',{g:'m',up:6}),
@@ -421,6 +431,11 @@ const TYPE_ITEM = {sharpBeak:'flying', mysticWater:'water', blackGlasses:'dark'}
 
 /* 포켓몬: 도감번호, 이름, 타입, 종족값[HP,공,방,특공,특방,스피드]. alt는 폼 변화(메테노·따라큐 등). 도감번호는 그림·울음소리 파일 이름도 됨 */
 const SPECIES = {
+  rapidashG: { dex:10163, name:'날쌩마',       types:['psychic','fairy'],  base:[65,100,70,80,80,105], ref:'GALAR_RAPIDASH' },   // 가라르 모습. 그림·울음소리 번호가 10163
+  trevenant: { dex:709, name:'대로트',         types:['ghost','grass'],    base:[85,110,76,65,82,56] },
+  araquanid: { dex:752, name:'깨비물거미',     types:['water','bug'],      base:[68,70,92,50,132,42] },
+  glimmora:  { dex:970, name:'키라플로르',     types:['rock','poison'],    base:[83,55,90,130,81,86] },
+  cursola:   { dex:864, name:'산호르곤',       types:['ghost'],            base:[60,95,50,145,130,30] },
   mismagius: { dex:429, name:'무우마직',     types:['ghost'],            base:[60,60,60,105,105,105] },
   basculegion:{ dex:902, name:'대쓰여너',    types:['water','ghost'],    base:[120,112,65,80,75,78] },   // 수컷 모습
   slowkingG: { dex:10172, name:'야도킹',     types:['poison','psychic'], base:[95,65,80,110,110,30], ref:'GALAR_SLOWKING' },   // 가라르 모습. 그림·울음소리 번호가 10172
@@ -775,6 +790,7 @@ const ABILITIES = {
   multiscale:['멀티스케일','HP가 가득할 때 받는 피해가 절반이 된다.'], goodAsGold:['황금몸','상대의 변화 기술을 받지 않는다.'], shadowShield:['스펙터가드','HP가 가득할 때 받는 피해가 절반이 된다.'], drizzle:['잔비','등장하면 비가 내린다.'], emergencyExit:['위기회피','HP가 절반 이하가 되면 물러난다.'],
   hugePower:['천하장사','물리 공격력이 2배가 된다.'], schooling:['어군','HP가 1/4보다 많으면 무리를 지어 강해진다.'], regenerator:['재생력','교체하면 HP를 1/3 회복한다.'],
   liquidVoice:['촉촉보이스','소리 기술이 물타입이 된다.'], sniper:['스나이퍼','급소에 맞히면 더 큰 피해를 준다.'], competitive:['승기','상대가 능력을 낮추면 특공이 크게 오른다.'], swiftSwim:['쓱쓱','비가 오면 스피드가 2배가 된다.'],
+  waterBubble:['수포','물 기술 위력 2배, 받는 불꽃 기술 피해 반감, 화상에 걸리지 않는다.'], pastelVeil:['파스텔베일','나와 같은 편 포켓몬이 독에 걸리지 않는다.'],
   neutralizingGas:['화학변화가스','필드에 있는 동안 다른 포켓몬(같은 편 포함)의 특성이 듣지 않는다.'], contrary:['심술꾸러기','능력 변화가 거꾸로 일어난다.'],
   scrappy:['배짱','노말·격투 기술이 고스트 타입에게도 맞는다. 위협에 걸리지 않는다.'],
   grassySurge:['그래스메이커','등장하면 5턴 동안 그래스필드를 만든다.'], clearBody:['클리어바디','상대가 능력을 떨어뜨리지 못한다.'],

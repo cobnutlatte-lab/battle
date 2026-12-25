@@ -196,6 +196,7 @@ class Battle {
     if (pinch===mv.type && a.hp*3<=a.max) x *= 1.5;
     if (a.fire && mv.type==='fire') x *= 1.5;
     if (d.ability==='thickFat' && (mv.type==='fire'||mv.type==='ice')) x *= .5;
+    if (a.ability==='waterBubble' && mv.type==='water') x *= 2; if (d.ability==='waterBubble' && mv.type==='fire') x *= .5;   // 수포: 내 물 기술 2배, 받는 불꽃 반감
     if ((d.ability==='multiscale' || d.ability==='shadowShield') && d.hp===d.max) x *= .5;
     if (phy && a.status==='brn' && a.ability!=='guts' && mv.id!=='facade') x *= .5;   // 근성·객기는 화상 반감 없음
     if (a.ability==='sheerForce' && (mv.sec||mv.sec2)) x *= 1.3; if (a.ability==='sharpness' && mv.slice) x *= 1.5; if (phy && a.ability==='guts' && a.status) x *= 1.5;
@@ -435,6 +436,8 @@ class Battle {
   }
   canStatus(m, st, src) {   // src: 거는 쪽 포켓몬. 부식이면 독·강철도 독에 걸림
     if (m.status || (m.ability==='shieldsDown' && !m.alt)) return false; const t = x => typesOf(m).includes(x);
+    if (st==='brn' && m.ability==='waterBubble') return false;   // 수포: 화상에 안 걸림
+    if ((st==='psn'||st==='tox') && (m.ability==='pastelVeil' || this.positions().some(p => { const o = this.mon(p); return o!==m && o.hp>0 && o.ability==='pastelVeil' && this.positions().find(q => this.mon(q)===m)?.s===p.s; }))) return false;   // 파스텔베일: 나와 같은 편은 독에 안 걸림
     return !((st==='brn'&&t('fire')) || (st==='par'&&t('electric')) || (st==='frz'&&(t('ice')||this.sun))||(this.sun&&m.ability==='leafGuard') || ((st==='psn'||st==='tox')&&(t('poison')||t('steel'))&&!(src&&src.ability==='corrosion')));
   }
   setStatus(p, st, from) {
