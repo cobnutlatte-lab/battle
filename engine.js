@@ -75,12 +75,19 @@ class Battle {
     this.entryAbilities(this.positions());
     return this.flush();
   }
+  /* 화학변화가스(스티그마의 낙인): 이 특성을 가진 포켓몬이 필드에 있는 동안 다른 포켓몬(같은 편 포함)의 특성이 없어짐.
+     없앤 특성은 m.gassed에 맡겨 두고, 가스가 걷히거나 그 포켓몬이 물러나면 돌려줌. 모습이 바뀌는 특성(배틀스위치·탈·일루전·리밋실드)은 안 지움 */
+  gas() { const on = this.positions().some(p => this.alive(p) && (this.mon(p).gassed ?? this.mon(p).ability)==='neutralizingGas');
+    for (const p of this.positions()) { const m = this.mon(p); if (!m) continue;
+      if (on && m.hp>0 && m.gassed===undefined && m.ability && m.ability!=='neutralizingGas' && !['stanceChange','disguise','illusion','shieldsDown'].includes(m.ability)) { m.gassed = m.ability; m.ability = ''; }
+      else if ((!on || m.hp<=0) && m.gassed!==undefined) { m.ability = m.gassed; delete m.gassed; } } }
   sendOut(p, idx) {
-    const sl = this.slot(p), old = this.mon(p); if (old.ability!=='shieldsDown') this.form(p, false, true);
+    const sl = this.slot(p), old = this.mon(p); if (old.gassed!==undefined) { old.ability = old.gassed; delete old.gassed; } if (old.ability!=='shieldsDown') this.form(p, false, true);
     sl.active = idx; const m = sl.party[idx]; Object.assign(m, freshVol(), {tox:0, fresh:this.running, inTurn:this.turnNo}); m.moves.forEach(x => x.off = 0);
     if (m.ability==='shieldsDown') this.form(p, m.hp<=m.max/2, true);
     if (m.ability==='illusion') { const f = sl.party.filter(x => x!==m && x.hp>0).pop(); if (f) m.fake = {id:f.id,name:f.name,types:f.types,dex:f.dex,g:f.g,shiny:f.shiny,alt:f.alt}; }   // 둔갑 그림은 성별(426f 등)·이로치까지 따라야 맞는 파일을 찾음
     const s = this.shown(p), n = s.name, last = sl.party.length>1 && sl.party.filter(x => x.hp>0).length===1;
+    this.gas();
     this.emit('send', p, {idx, last, look:{id:s.id,name:n,types:s.types,dex:s.dex,max:m.max,g:s.g,shiny:s.shiny,alt:s.alt,busted:s.busted}, text: p.s ? `${josa(sl.trainer.name,'은/는')} ${josa(n,'을/를')} 내보냈다!` : `가라! ${n}!`});
   }
   /* 모습 바뀜: SPECIES의 alt로 바꾸고 form 사건을 냄(화면이 그림을 갈아 끼움) */
@@ -99,6 +106,7 @@ class Battle {
     ps = ps.filter(p => this.alive(p)).sort((a,b) => this.speed(b)-this.speed(a));
     for (const p of ps) {
       const m = this.mon(p), show = () => this.emit('ability', p, {name:ABILITIES[m.ability][0]});
+      if (m.ability==='neutralizingGas') { show(); this.say('주변이 화학변화가스로 가득 찼다!'); }
       if (m.ability==='intimidate') { show();
         for (const q of this.foes(p)) {
           if (this.mon(q).ability==='innerFocus') this.say(`${josa(this.label(q),'은/는')} 정신력으로 겁먹지 않는다!`);
@@ -158,7 +166,8 @@ class Battle {
   /* 피해량. roll·crit을 주면 고정 계산(AI 예측·테스트용) */
   damage(p, q, mv0, roll, crit, pow = mv0.pow) {
     const a = this.mon(p), d = this.mon(q), mv = this.adapt(a, mv0), eff = this.effect(q, mv); if (!eff) return {dmg:0, eff};
-    if (mv.wb) pow *= 2;   // 웨더볼: 햇살·비가 있으면 위력 2배(타입은 adapt에서 바뀜)
+    if (mv.wb) pow *= 2;
+    if (mv.id==='lastRespects') pow = 50 + 50*this.slot(p).party.filter(x => x.hp<=0).length;   // 성묘: 쓰러진 우리 편 한 마리마다 위력 +50   // 웨더볼: 햇살·비가 있으면 위력 2배(타입은 adapt에서 바뀜)
     if (mv.sound && d.ability==='soundproof' && a!==d) return {dmg:0, eff:0};
     if (mv0.fixed) return {dmg:a.level, eff:1};   // 지구던지기: 상성(고스트 무효)만 보고 레벨만큼 고정 피해
     const phy = mv.cat==='p', src = mv.useTargetAtk ? d : a, as = phy?'atk':'spa', ds = phy?'def':'spd';
@@ -324,7 +333,7 @@ class Battle {
 
     const k = this.rng(), max = mv.axel ? 3 : mv.hits ? (k<.35?2:k<.7?3:k<.85?4:5) : 1; let dealt = 0, n = 0, crits = 0;
     const stage = (mv.highCrit||0)+(m.item==='scopeLens'?1:0)+(m.item==='leek' && m.id==='sirfetchd'?2:0),   // 대파: 창파나이트가 지니면 급소 2단계
-          rate = [24,8,2,1][Math.min(3,stage)];
+          rate = mv.alwaysCrit ? 1 : [24,8,2,1][Math.min(3,stage)];
     while (n<max && d.hp>0) {
       if (mv.axel && n && !this.chance(this.acc(m, mv))) break;
       if (d.ability==='disguise' && !d.busted) { d.busted = true; n++; if (!d.fake) this.emit('form', q, {look:{dex:d.dex,name:d.name,types:d.types,g:d.g,shiny:d.shiny,alt:d.alt,busted:true}}); this.emit('guard', q, {block:true}); this.say(`${T}의 탈이 대신 맞았다!`); this.hurt(q, Math.floor(d.max/8)); continue; }
@@ -413,6 +422,7 @@ class Battle {
     const m = this.mon(p);
     if (byFoe && typesOf(m).includes('grass') && Object.values(obj).some(v => v<0) && [p, this.allyOf(p)].some(x => x && this.mon(x).ability==='flowerVeil')) { this.emit('ability', p, {name:ABILITIES.flowerVeil[0]}); return this.say(`${L_(this,p)}의 능력은 떨어지지 않는다!`); }
     if (byFoe && m.ability==='clearBody' && Object.values(obj).some(v => v<0)) { this.emit('ability', p, {name:ABILITIES.clearBody[0]}); return this.say(`${L_(this,p)}의 능력은 떨어지지 않는다!`); }   // 클리어바디: 상대가 떨어뜨리는 능력 변화를 모두 막음
+    if (m.ability==='contrary') obj = Object.fromEntries(Object.entries(obj).map(([k,v]) => [k,-v]));   // 심술꾸러기: 능력 변화가 거꾸로
     for (const s in obj) {
       if (s==='acc' && obj[s]<0 && byFoe && m.ability==='keenEye') { this.emit('ability', p, {name:ABILITIES.keenEye[0]}); this.say(`${L_(this,p)}의 명중률은 떨어지지 않는다!`); continue; }   // 날카로운눈
       const was = m.stages[s]||0, now = Math.max(-6, Math.min(6, was+obj[s])), up = obj[s]>0;
@@ -434,7 +444,7 @@ class Battle {
     if (m.ability==='synchronize' && from && ['brn','par','psn','tox'].includes(st) && this.alive(from) && this.canStatus(this.mon(from), st)) { this.emit('ability', p, {name:ABILITIES.synchronize[0]}); this.setStatus(from, st); }
     this.berry(p); return true;
   }
-  faintCheck(p) { const m = this.mon(p); if (m.hp<=0 && !m.gone) { m.gone = true; m.status = null; this.emit('faint', p, {text:`${josa(this.label(p),'은/는')} 쓰러졌다!`}); } }
+  faintCheck(p) { const m = this.mon(p); if (m.hp<=0 && !m.gone) { m.gone = true; m.status = null; this.emit('faint', p, {text:`${josa(this.label(p),'은/는')} 쓰러졌다!`});  const gasOut = m.ability==='neutralizingGas'; this.gas(); if (gasOut && !this.positions().some(x => this.alive(x) && this.mon(x).ability==='neutralizingGas')) this.say('화학변화가스가 걷혔다!'); } }
   endTurn() {
     [0,1].forEach(s => { if (this.wind[s] && --this.wind[s]===0) this.say(`${s?'상대':'우리'} 편의 순풍이 멎었다.`);
       for (const k of ['p','s']) if (this.screen[s][k] && --this.screen[s][k]===0) this.say(`${s?'상대':'우리'} 편의 ${k==='p'?'리플렉터가':'빛의장막이'} 사라졌다.`); });

@@ -101,12 +101,17 @@ const FORM_DEX = {681:10026, 774:10136, 746:10127, 648:10018};
 const ART = {toxtricity:10184};   // 모습이 성격으로 정해지는 포켓몬: 스트린더는 조심(로우한 모습)이라 파란 그림
 const spriteKey = m => ((m.busted && m.dex===778) ? 10143 : (m.alt && FORM_DEX[m.dex]) || ART[m.id] || m.dex) + (m.g==='f'?'f':'') + (m.shiny?'s':'');
 /* 선택 화면 스티커: 흰 테두리를 두른 앞모습(assets/stickers). 처음 부르면 불러오고, 다 오면 then으로 다시 그림 */
+/* 스프라이트 한 벌(앞·뒤)이 파일 하나(192x96: 왼쪽 앞, 오른쪽 뒤). 한 번 받아서 반쪽을 잘라 data URL로 돌려줌(키·방향별로 기억).
+   예전처럼 front/·back/ 따로 두면 파일 수가 두 배라 아티팩트 한도(512개)를 넘음 → tools/sheets.py로 만듦 */
+const sheetC = {}, halfC = {};
+const spriteSrc = (key, back) => halfC[key+(back?'b':'f')] || (halfC[key+(back?'b':'f')] = (sheetC[key] || (sheetC[key] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = `${CONFIG.spriteDir}/${key}.png`; })))
+  .then(im => { const c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d').drawImage(im, back?96:0, 0, 96, 96, 0, 0, 96, 96); return c.toDataURL(); }));
 const stickerC = {};
 function sticker(m, then) { if (!CONFIG.spriteDir) return null; const key = spriteKey(m); const c = stickerC[key]; if (c) return c.ok ? c.im : (c.wait.push(then), null);
   /* 스티커는 파일 대신 앞모습 그림에서 바로 만듦(tools/sticker.py와 같은 결과): 그림을 잘라 크림색 테두리(반지름 3)·남색 외곽선(1칸)·남색 그림자(1,2칸 아래)를 두름.
      파일 수를 줄이려고(아티팩트 파일 수 한도) 2026-12에 바꿈 */
   const src = new Image(), e = stickerC[key] = {im:null, ok:false, wait:[then]}, done = () => { e.wait.forEach(f => f && f()); e.wait = []; };
-  src.onload = () => { try { e.im = makeSticker(src); e.ok = true; } catch (err) { e.bad = true; } done(); }; src.onerror = () => { e.bad = true; done(); }; src.src = `${CONFIG.spriteDir}/front/${key}.png`; return null; }
+  src.onload = () => { try { e.im = makeSticker(src); e.ok = true; } catch (err) { e.bad = true; } done(); }; src.onerror = () => { e.bad = true; done(); }; spriteSrc(key, false).then(u => src.src = u, () => src.onerror()); return null; }
 function makeSticker(img) {
   const w0 = img.naturalWidth, h0 = img.naturalHeight, c0 = document.createElement('canvas'); c0.width = w0; c0.height = h0; const g0 = c0.getContext('2d'); g0.drawImage(img,0,0); const d0 = g0.getImageData(0,0,w0,h0).data;
   let x1 = w0, y1 = h0, x2 = -1, y2 = -1; for (let y=0;y<h0;y++) for (let x=0;x<w0;x++) if (d0[(y*w0+x)*4+3]>0) { if (x<x1) x1 = x; if (x>x2) x2 = x; if (y<y1) y1 = y; if (y>y2) y2 = y; }
@@ -128,7 +133,7 @@ function footGap(i) { if (i.src in gapC) return gapC[i.src]; try { const c = doc
   for (let y=h-1; y>=0; y--) for (let x=0; x<w; x++) if (d[(y*w+x)*4+3]>0) return gapC[i.src] = h-1-y; } catch (e) {} return gapC[i.src] = null; }
 function sprite(m, back, size) {
   const d = el('div','sp'), c = document.createElement('canvas'); d.append(c); d.fit = s => { s = Math.round(s); SK.on(c,s,s,() => SK.B.token(m,s/2.62,s/2-1,s/2-1)); }; d.fit(size||88);
-  if (CONFIG.spriteDir) { const i = new Image(); i.alt = m.name; const dl = (Math.random()*1.6).toFixed(2), fit = s => { const k = spriteK(s, back), lift = FLOATS.has(m.dex) || i.gap==null ? 10*k : i.gap*96*k/(i.naturalHeight||96)+1; i.style.cssText = `position:absolute;left:50%;bottom:${-lift}px;width:${96*k}px;height:${96*k}px;transform:translateX(-50%);--k:${k};animation-delay:-${dl}s;animation-duration:${back?1.8:1.5}s`; }; i.onload = () => { i.gap = footGap(i); d.replaceChildren(i); d.fit = fit; fit(size||88); }; i.src = `${CONFIG.spriteDir}/${back?'back':'front'}/${spriteKey(m)}.png`; }
+  if (CONFIG.spriteDir) { const i = new Image(); i.alt = m.name; const dl = (Math.random()*1.6).toFixed(2), fit = s => { const k = spriteK(s, back), lift = FLOATS.has(m.dex) || i.gap==null ? 10*k : i.gap*96*k/(i.naturalHeight||96)+1; i.style.cssText = `position:absolute;left:50%;bottom:${-lift}px;width:${96*k}px;height:${96*k}px;transform:translateX(-50%);--k:${k};animation-delay:-${dl}s;animation-duration:${back?1.8:1.5}s`; }; i.onload = () => { i.gap = footGap(i); d.replaceChildren(i); d.fit = fit; fit(size||88); }; spriteSrc(spriteKey(m), back).then(u => i.src = u, () => {}); }
   return d;
 }
 
@@ -347,9 +352,11 @@ function pick(m, keep) {
   const secretFoe = m => {
     let last = ''; try { last = localStorage.getItem('duel-lasthid')||''; } catch {}
     const hit = (key, rate) => Math.random() < rate*(key===last ? (CONFIG.repeatMul??.3) : 1), mark = key => { try { localStorage.setItem('duel-lasthid', key); } catch {} };
-    if (m===2) { const hide = TRAINERS.filter(t => t.secret && !t.solo), gs = [...new Set(hide.map(t => t.group))].filter(g => hide.filter(t => t.group===g).length>=2);
-      if (!gs.length) return false; const gp = gs[Math.floor(Math.random()*gs.length)], pair = hide.filter(t => t.group===gp).map(t => t.id), key = pair.slice().sort().join();
-      if (pair.length>=2 && hit(key, CONFIG.secretRate)) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); mark(key); return true; } return false; }
+    // 2대2: 히든 짝마다 따로 확률을 굴림(CONFIG.pairRate[소속], 없으면 .base). 순서는 매번 섞어서 먼저 걸린 짝이 나옴
+    if (m===2) { const hide = TRAINERS.filter(t => t.secret && !t.solo), gs = [...new Set(hide.map(t => t.group))].filter(g => hide.filter(t => t.group===g).length>=2).sort(() => Math.random()-.5);
+      for (const gp of gs) { const pair = hide.filter(t => t.group===gp).map(t => t.id), key = pair.slice().sort().join(), PR = CONFIG.pairRate||{};
+        if (hit(key, PR[gp] ?? PR.base ?? .1)) { const p = pair.sort(() => Math.random()-.5).slice(0,2); slots[half] = p[0]; slots[half+1] = p[1]; lastFoes = p.slice().sort().join(); mark(key); return true; } }
+      return false; }
     const me = TRAINERS.find(t => t.id===slots[0])||{}, solo = TRAINERS.filter(t => t.secret && t.solo && t.name!==me.name);
     if (!solo.length) return false; const t = solo[Math.floor(Math.random()*solo.length)];
     if (hit(t.id, CONFIG.soloRate||0)) { slots[half] = t.id; lastFoes = t.id; mark(t.id); return true; } return false;
@@ -588,7 +595,7 @@ function party(p, back, choose) {
 const types = m => typesOf(m).map(t => `<i class="ty" style="background:${TYPES[t][1]}">${TYPES[t][0]}</i>`).join('');
 const NM = {atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스피드',acc:'명중률',eva:'회피율'};
 function detail(p, i, back, choose) {
-  redraw = () => detail(p, i, back, choose); cancel = esc(back); const m = B.slot(p).party[i], out = m.hp<=0, on = i===B.slot(p).active, [ab,abt] = ABILITIES[m.ability]; bar(m.item ? `${ITEMS[m.item][0]}: ${ITEMS[m.item][1]}` : `${ab}: ${abt}`, true);
+  redraw = () => detail(p, i, back, choose); cancel = esc(back); const m = B.slot(p).party[i], out = m.hp<=0, on = i===B.slot(p).active, [ab,abt] = m.gassed!==undefined ? [ABILITIES[m.gassed][0]+'(가스로 막힘)', '화학변화가스 때문에 지금은 특성이 듣지 않는다.'] : ABILITIES[m.ability]; bar(m.item ? `${ITEMS[m.item][0]}: ${ITEMS[m.item][1]}` : `${ab}: ${abt}`, true);
   const s = sheet(`<div class="dt"><b>${m.name}</b>${sex(m)}${star(m)} ${types(m)} <span>${out?'쓰러짐':`${m.hp}/${m.max}`}</span></div><div class="dt">Lv.${m.level} · ${ab} · ${NATURES[m.nature][0]} · ${m.item?ITEMS[m.item][0]:'도구 없음'}</div><div class="st5">${Object.keys(NM).filter(k => k in m.stats).map(k => `<span>${NM[k]}<b>${m.stats[k]}</b></span>`).join('')}</div>
     <div class="mv4">${m.moves.map(x => { const v = MOVES[x.id]; return `<button class="bt" data-d="${v.desc}"><i class="ty" style="background:${TYPES[v.type][1]}">${TYPES[v.type][0]}</i><b>${v.name}</b><span>${v.pow||'변화'}</span><span>PP ${x.pp}</span></button>`; }).join('')}</div>
     <div class="${H<330?'two':'sheetrow'}"><div class="opt"><button class="bt hp" data-d="${ab}: ${abt}">특성 설명</button>${m.item?`<button class="bt hp" data-d="${ITEMS[m.item][0]}: ${ITEMS[m.item][1]}">도구 설명</button>`:''}</div>
@@ -696,7 +703,8 @@ async function bossIntro() {
   const id = runId, long = foes.some(t => !REC.met[t.id]), faces = B.sides[1].filter(sl => sl.trainer.secret).map(sl => sl.party.find(m => m.id===BOSS_FACE[sl.trainer.id]) || sl.party[sl.party.length-1]), o = el('div','boss');
   let done = false, wake = null; const end = () => { done = true; if (wake) wake(); };
   const go = ms => done ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
-  o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><i class="water"></i><i class="rainfx"></i><div class="who"><span class="faces">${faces.map(m => `<img src="assets/sprites/front/${m.dex}.png" alt="">`).join('')}</span><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
+  o.innerHTML = `<i class="lb t"></i><i class="lb b"></i><i class="grain"></i><b class="cd" data-n="3"></b><i class="water"></i><i class="rainfx"></i><div class="who"><span class="faces">${faces.map(m => `<img data-k="${m.dex}" alt="">`).join('')}</span><p class="al"></p><p class="nm"></p></div><p class="sub"></p>`;
+  o.querySelectorAll('.faces img').forEach(im => spriteSrc(im.dataset.k, false).then(u => im.src = u, () => {}));   // 보스 얼굴: 스프라이트 합본에서 앞모습
   o.addEventListener('pointerdown', end); $('#battle').append(o); if (still) o.classList.add('still');
   BGM.stop(); SFX.halt(); o.classList.add('cut'); if (opt.shake && !still) anim($('#battle'),[[0,0],[3,-2],[-2,1],[0,0]].map(([x,y]) => ({transform:`translate(${x}px,${y}px)`})),{duration:140});
   await go(long ? 520 : 160);

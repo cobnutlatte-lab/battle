@@ -6,7 +6,8 @@
    =================================================================== */
 const CONFIG = {
   medic: {heal:1/6, cure:30},   // 이삭 '약사' 특기: 2대2에서 턴마다 같은 편 회복 비율과 상태 이상 치료 확률(%)
-  secretRate: .20,
+  // 2대2 '상대 무작위'에서 히든 짝이 나올 확률(짝마다 따로). 예전엔 20%를 짝 둘이 나눠 가져 짝마다 약 10%였음
+  pairRate: { base: .10, '달실수': .08 },
   repeatMul: .3,        // 방금 나온 히든은 다른 히든이 나올 때까지 등장 확률이 이 배수로 내려감
   soloRate: .15,        // 1대1 '상대 무작위'·'랜덤 매치'에서 1대1 히든 보스(solo:true)가 상대로 나올 확률      // 2대2 '상대 무작위'에서 숨은 캐릭터(secret) 둘이 상대로 나올 확률
   level: 50,
@@ -67,7 +68,7 @@ const STYLES = {
            키 뒤에 2를 붙이면(win2 등) 2대2에서는 그 대사를 먼저 씀
            여러 개면 무작위: vs:['하나','둘'] / 특정 상대에게만: to:{ kim:{vs:'김평안에게 하는 말'} }
    level : 이 캐릭터만 레벨을 다르게 할 때. 없으면 CONFIG.level
-   secret: true면 선택 화면에 안 나옴. 2대2에서 '상대 무작위'를 누르면 CONFIG.secretRate 확률로 같은 소속 둘이 상대로 깜짝 등장함
+   secret: true면 선택 화면에 안 나옴. 2대2에서 '상대 무작위'를 누르면 CONFIG.pairRate(짝마다) 확률로 같은 소속 둘이 상대로 깜짝 등장함
    party : 1~6마리. mon(...,{up:N})이면 그 포켓몬만 레벨 +N(진화 전 보정: 두 단계 남음 +10, 한 단계 남음 +6) */
 const F = {g:'f'}, Ma = {g:'m'};
 /* 히든 보스 뱃지. need에 든 트레이너가 모두 있는 판을 이기면 얻음(같은 판에서). 히든 보스가 늘면 여기에 한 줄씩 추가
@@ -270,13 +271,20 @@ const TRAINERS = [
     mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'leftovers'),
     mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
     mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
-  ], dansul:[      // 한단설과 짝일 때: 한단설이 버티는 쪽이라 이삭이 깎는 몫을 맡음. 독개굴 + 뽀록나·플라제스·로즈레이드 공격 기술
+  ], dansul:[      // 한단설과 짝일 때: 한단설이 벽(리플렉터·빛의장막)을 치고 버티는 동안 이삭이 깎음. 독개굴 속이다로 벽 칠 틈을 열고, 드레디어·플라제스는 벽 뒤에서 능력을 올림. 로즈레이드는 수면가루로 상대를 묶음
+    mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'leftovers'),
     mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
     mon('amoonguss','regenerator','calm',['ragePowder','spore','sludgeBomb','protect'],'rockyHelmet'),
     mon('swanna','keenEye','timid',['tailwind','scald','hurricane','protect'],'sharpBeak'),
-    mon('florges','flowerVeil','calm',['moonblast','dazzlingGleam','calmMind','protect'],'sitrus'),
+    mon('florges','flowerVeil','calm',['calmMind','moonblast','dazzlingGleam','protect'],'sitrus'),
+    mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
+  ], eungyeol:[      // 이은결과 짝일 때: 이은결은 물리 공격수 위주(핫삼 칼춤, 고릴타 그래스필드). 독개굴 속이다·뽀록나 분노가루로 칼춤 틈을 벌고 플라제스 도우미로 한 방을 키움. 메타그로스·켄타로스 지진은 고니(비행)가 안 맞음
     mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'leftovers'),
-    mon('roserade','naturalCure','timid',['sludgeBomb','gigaDrain','shadowBall','protect'],'focusSash'),
+    mon('amoonguss','regenerator','calm',['ragePowder','spore','pollenPuff','protect'],'rockyHelmet'),
+    mon('swanna','keenEye','timid',['tailwind','hurricane','scald','protect'],'sharpBeak'),
+    mon('florges','flowerVeil','calm',['helpingHand','moonblast','dazzlingGleam','protect'],'sitrus'),
+    mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
+    mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
   ]}},
   /* 원기탁: 어른들 때문에 잘못된 길로 들어선 아이, 영원히 떠도는 까마귀.
      니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
@@ -361,6 +369,26 @@ const TRAINERS = [
     mon('goomy','gooey','modest',['dragonPulse','sludgeBomb','thunderbolt','protect'],'leftovers',{g:'m',up:10}),
     mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','focusBlast','nastyPlot'],'lifeOrb',{g:'m',shiny:true}),
   ]},
+  /* 2대2 히든 보스 짝: 달실수(키리티·스티그마). 선택 화면에 안 나오고 2대2 '상대 무작위'로만 CONFIG.pairRate['달실수'](다른 두 짝보다 2%p 낮음) 확률로 나옴.
+     스티그마의 화학변화가스(낙인)는 같은 편 키리티의 특성까지 막음 — 스티그마 곁에서는 키리티도 영혼의 빛깔이 안 보이는 설정을 그대로 옮김 */
+  /* 키리티 — 왕관 씌우는 자. 무당·궁수·사기꾼, 모티브 울프우드(트라이건)·안안리(리버스 1999). 못의 신을 쏘아 죽이고 섬을 떠난 무녀 */
+  { id:'kiriti', alias:'왕관 씌우는 자', desc:'', name:'키리티', group:'달실수', secret:true, level:55, hidden:['신출귀몰'], lines:{}, party:[
+    mon('decidueye','longReach','adamant',['leafBlade','shadowSneak','braveBird','swordsDance'],'lifeOrb'),            // 궁수: 멀리서 쏨(원격 — 접촉하지 않음)
+    mon('mismagius','levitate','timid',['shadowBall','mysticalFire','nastyPlot','protect'],'focusSash',F),            // 무당
+    mon('basculegion','adaptability','adamant',['waveCrash','lastRespects','aquaJet','psychicFangs'],'choiceBand',Ma),  // 못의 신(물고기 신)과 죽은 넋 — 쓰러진 편이 늘수록 성묘가 세짐
+    mon('grimmsnarl','prankster','careful',['reflect','lightScreen','spiritBreak','thunderWave'],'lightClay',Ma),      // 사기꾼
+    mon('slowkingG','regenerator','calm',['helpingHand','sludgeBomb','psychic','flamethrower'],'leftovers'),          // 왕관: 짝에게 도우미로 관을 씌워 줌
+    mon('spiritomb','pressure','careful',['foulPlay','willOWisp','shadowSneak','protect'],'sitrus'),                  // 넋을 보고 넋에 간섭함
+  ]},
+  /* 스티그마(예원수) — 낙인 효과. 스파이·배신자, 모티브 동조자(비엣 타인 응우옌)·오가타(골든카무이). 남의 이능력을 지움 */
+  { id:'stigma', alias:'낙인', desc:'', name:'스티그마', group:'달실수', secret:true, level:55, hidden:['변칙'], lines:{}, party:[
+    mon('weezingG','neutralizingGas','bold',['strangeSteam','sludgeBomb','willOWisp','protect'],'blackSludge'),       // 낙인: 필드의 특성을 모두 지움
+    mon('inteleon','sniper','timid',['snipeShot','darkPulse','iceBeam','uTurn'],'scopeLens',F),                     // 스파이·저격수(오가타)
+    mon('meowscarada','protean','jolly',['flowerTrick','knockOff','uTurn','suckerPunch'],'choiceScarf',F),            // 숨어드는 도둑
+    mon('mimikyu','disguise','jolly',['playRough','shadowClaw','shadowSneak','swordsDance'],'lum'),                 // 탈을 쓴 정체
+    mon('malamar','contrary','adamant',['superpower','knockOff','psychoCut','protect'],'leftovers',Ma),              // 뒤집는 자(배신): 엄청난힘으로 오히려 세짐
+    mon('houndoom','flashFire','timid',['darkPulse','flamethrower','nastyPlot','protect'],'focusSash',F),            // 검은 겉옷, 붉은 안감
+  ]},
   { id:'morning', alias:'폐허의 인어', desc:'', name:'MORNING', group:'REVEL HEART', place:'sea', level:53, secret:true, perk:'rainField', hidden:['재미'], lines:{vs:['에~ 왜 나까지?','지금은 배부르니까 봐줄게.','아, 선셋! 이상한 거 주워오지 말라니까~!'], win:['이것 봐, 망가졌잖아~','정리는 선셋이 해~','(쿡쿡)']}, party:[
     mon('wishiwashi','schooling','quiet',['scald','iceBeam','earthquake','uTurn'],'',Ma),
     mon('corsola','regenerator','bold',['scald','powerGem','recover','lightScreen'],'leftovers',{g:'m',shiny:true}),
@@ -387,6 +415,11 @@ const TYPE_ITEM = {sharpBeak:'flying', mysticWater:'water', blackGlasses:'dark'}
 
 /* 포켓몬: 도감번호, 이름, 타입, 종족값[HP,공,방,특공,특방,스피드]. alt는 폼 변화(메테노·따라큐 등). 도감번호는 그림·울음소리 파일 이름도 됨 */
 const SPECIES = {
+  mismagius: { dex:429, name:'무우마직',     types:['ghost'],            base:[60,60,60,105,105,105] },
+  basculegion:{ dex:902, name:'대쓰여너',    types:['water','ghost'],    base:[120,112,65,80,75,78] },   // 수컷 모습
+  slowkingG: { dex:10172, name:'야도킹',     types:['poison','psychic'], base:[95,65,80,110,110,30], ref:'GALAR_SLOWKING' },   // 가라르 모습. 그림·울음소리 번호가 10172
+  meowscarada:{ dex:908, name:'마스카나',    types:['grass','dark'],     base:[76,110,70,81,70,123] },
+  malamar:   { dex:687, name:'칼라마네로',   types:['dark','psychic'],   base:[86,92,88,68,75,73] },
   sirfetchd: { dex:865, name:'창파나이트',   types:['fighting'],         base:[62,135,95,68,82,65] },
   scizor:    { dex:212, name:'핫삼',         types:['bug','steel'],      base:[70,130,100,55,80,65] },
   metagross: { dex:376, name:'메타그로스',   types:['steel','psychic'],  base:[80,135,130,95,90,70] },
@@ -666,6 +699,12 @@ const MOVES = {
   hurricane:   M('폭풍','flying','s',110,70,10,{rainSure:true,sec:{ch:30,conf:true},desc:'비가 오면 반드시 맞는다. 가끔 혼란에 빠뜨린다.'}),
   scald:       M('열탕','water','s',80,100,15,{thaws:true,sec:{ch:30,status:'brn'},desc:'가끔 화상을 입힌다.'}),
   icePunch:    M('냉동펀치','ice','p',75,100,15,{sec:{ch:10,status:'frz'},desc:'가끔 얼린다.'}),
+  mysticalFire:M('매지컬플레임','fire','s',75,100,10,{sec:{ch:100,drop:{spa:-1}},desc:'상대의 특수공격을 떨어뜨린다.'}),
+  spiritBreak: M('소울크래시','fairy','p',75,100,15,{contact:true,sec:{ch:100,drop:{spa:-1}},desc:'상대의 특수공격을 떨어뜨린다.'}),
+  waveCrash:   M('웨이브태클','water','p',120,100,10,{contact:true,recoil:.33,desc:'강력하지만 준 피해의 1/3을 반동으로 받는다.'}),
+  lastRespects:M('성묘','ghost','p',50,100,10,{desc:'쓰러진 우리 편 한 마리마다 위력이 50씩 오른다.'}),
+  flowerTrick: M('트릭플라워','grass','p',70,0,10,{alwaysCrit:true,desc:'반드시 명중하고 반드시 급소에 맞는다.'}),
+  superpower:  M('엄청난힘','fighting','p',120,100,5,{contact:true,after:{atk:-1,def:-1},desc:'강력하지만 내 공격과 방어가 떨어진다.'}),
   bulletPunch: M('불릿펀치','steel','p',40,100,30,{pri:1,contact:true,punch:true,desc:'보통 기술보다 먼저 공격한다.'}),
   meteorMash:  M('코멧펀치','steel','p',90,90,10,{contact:true,punch:true,sec:{ch:20,self:{atk:1}},desc:'20% 확률로 내 공격이 1단계 올라간다.'}),
   ragingBull:  M('레이징불','normal','p',90,100,10,{contact:true,breaks:true,desc:'켄타로스의 모습에 따라 타입이 바뀐다(블레이즈종은 불꽃). 리플렉터·빛의장막을 깬다.'}),
@@ -730,6 +769,7 @@ const ABILITIES = {
   multiscale:['멀티스케일','HP가 가득할 때 받는 피해가 절반이 된다.'], goodAsGold:['황금몸','상대의 변화 기술을 받지 않는다.'], shadowShield:['스펙터가드','HP가 가득할 때 받는 피해가 절반이 된다.'], drizzle:['잔비','등장하면 비가 내린다.'], emergencyExit:['위기회피','HP가 절반 이하가 되면 물러난다.'],
   hugePower:['천하장사','물리 공격력이 2배가 된다.'], schooling:['어군','HP가 1/4보다 많으면 무리를 지어 강해진다.'], regenerator:['재생력','교체하면 HP를 1/3 회복한다.'],
   liquidVoice:['촉촉보이스','소리 기술이 물타입이 된다.'], sniper:['스나이퍼','급소에 맞히면 더 큰 피해를 준다.'], competitive:['승기','상대가 능력을 낮추면 특공이 크게 오른다.'], swiftSwim:['쓱쓱','비가 오면 스피드가 2배가 된다.'],
+  neutralizingGas:['화학변화가스','필드에 있는 동안 다른 포켓몬(같은 편 포함)의 특성이 듣지 않는다.'], contrary:['심술꾸러기','능력 변화가 거꾸로 일어난다.'],
   scrappy:['배짱','노말·격투 기술이 고스트 타입에게도 맞는다. 위협에 걸리지 않는다.'],
   grassySurge:['그래스메이커','등장하면 5턴 동안 그래스필드를 만든다.'], clearBody:['클리어바디','상대가 능력을 떨어뜨리지 못한다.'],
   forecast:['기분파','햇살이면 불꽃 타입, 비면 물 타입으로 모습이 바뀐다.'], flameBody:['불꽃몸','접촉한 상대를 30% 확률로 화상 입힌다.'], gooey:['미끈미끈','접촉한 상대의 스피드를 1단계 떨어뜨린다.'],
