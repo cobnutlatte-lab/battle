@@ -81,8 +81,8 @@ const BADGES = [
   { id:'scar', name:'우리집', group:'흉터', need:['suhwan','yuyoung'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 남매', col:'#c79a6b', img:'scar.png', frames:16 },
   { id:'ivy', name:'창고 자물쇠', group:'아사달의 계승자들', need:['ivyH'], hint:'1대1에서 상대를 무작위로 고르면 가끔 나타나는 창고지기', col:'#d8a838', img:'ivy.png', frames:32, ms:260 },
   { id:'voyager', name:'골든 레코드', group:'비밀 내레이터 클럽', need:['voyager'], hint:'1대1에서 상대를 무작위로 고르면 가끔 나타나는 누군가', col:'#b68cff', img:'voyager.png', frames:24 },
-  // 아래 둘은 사용자가 준 GIF(328px, 6배 확대)를 48×48 띠로 바꾼 것. 이름은 임시(사용자 확인 필요)
-  { id:'dal', name:'달의 왕관', group:'달장난', need:['kiriti','stigma'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#e8603a', img:'dal.png', frames:13, ms:90 },
+  // 아래 둘은 사용자가 준 GIF(328px, 6배 확대)를 48×48 띠로 바꾼 것. 월면보행은 사용자 지정, 밤의 철교는 임시 이름
+  { id:'dal', name:'월면보행', group:'달장난', need:['kiriti','stigma'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#e8603a', img:'dal.png', frames:13, ms:90 },
   { id:'bridge', name:'밤의 철교', group:'요도가와 철교', need:['shinH','azumaH'], hint:'2대2에서 상대를 무작위로 고르면 가끔 나타나는 둘', col:'#ff7a3a', img:'bridge.png', frames:16, ms:80 },
 ];
 const TRAINERS = [
