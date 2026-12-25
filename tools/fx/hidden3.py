@@ -250,20 +250,53 @@ def halves():
         c = C(40, 40); c.im = im; c.px = im.load()
         big = C(44, 44); big.im.alpha_composite(im, (2, 2)); big.outline(); out.append(big.im)
     return out
+def hanji():
+    # 도장을 찍을 한지 한 장: 미색 바탕에 닥나무 섬유 결(짧은 가로 획)과 살짝 들뜬 가장자리
+    random.seed(11); c = C(64, 60)
+    for y in range(60):
+        for x in range(64):
+            v = 4
+            if (x*13+y*7) % 19 == 0: v = 3
+            if x < 1 or y < 1: v = 5
+            if x > 62 or y > 58: v = 2
+            c.put(x, y, PAPER[v])
+    for _ in range(40):
+        x = random.randint(2, 58); y = random.randint(2, 57)
+        for k in range(random.randint(2, 5)): c.put(x+k, y, PAPER[3])
+    for x in range(64):
+        if random.random() < .25: c.put(x, 0, (0, 0, 0, 0))
+        if random.random() < .25: c.put(x, 59, (0, 0, 0, 0))
+    c.outline((10, 8, 12, 255))
+    return c.im
 def impression():
-    c = C(44, 44)
+    # 주문(朱文) 인영: 돌도장에서 튀어나온 글자와 테두리만 인주가 묻어 붉게 찍힘. 종이 결 때문에 군데군데 비고,
+    # 인주가 덜 묻은 곳은 옅은 빨강, 많이 묻은 곳은 진한 빨강. 바탕(글자 사이)은 종이 그대로
+    random.seed(5); c = C(44, 44); g = glyph('鶴', 34, font='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc', thr=105)
+    ink = lambda x, y: RED[3] if (x*5+y*3) % 7 else RED[2]
     for y in range(2, 42):
         for x in range(2, 42):
-            c.put(x, y, RED[3] if (x*7+y*13) % 9 else RED[2])
-    glyph_on(c, '鶴', 34, 5, 5, PAPER[4], thr=105)
-    for (x, y) in ((3, 5), (40, 20), (12, 40), (30, 3)):
+            edge = x < 4 or y < 4 or x > 39 or y > 39
+            on = edge or (5 <= x < 39 and 5 <= y < 39 and g[y-5][x-5])
+            if not on: continue
+            r = random.random()
+            if r < .08: continue                       # 종이 결 때문에 인주가 안 묻은 점
+            col = ink(x, y)
+            if r < .2: col = mix(RED[3], PAPER[4], .45)   # 덜 묻어 옅은 곳
+            c.put(x, y, col)
+    for y in range(2, 42):                             # 테두리 바깥쪽이 고르지 않게 번지거나 빠짐
+        for x in (1, 42):
+            if random.random() < .3: c.put(x, y, mix(RED[3], PAPER[4], .5))
+    for x in range(2, 42):
+        for y in (1, 42):
+            if random.random() < .3: c.put(x, y, mix(RED[3], PAPER[4], .5))
+    for x, y in ((10, 2), (11, 2), (41, 17), (41, 18), (25, 41), (2, 30)):
         c.put(x, y, (0, 0, 0, 0))
     return c.im
 
 def build_yak():
-    F = []; M = {}
+    F = []; M = {}; sheet = hanji()
     def fr(t, layers):
-        im = Image.new('RGBA', (W, Hh)); c = C(W, Hh); c.im = im; c.px = im.load()
+        im = Image.new('RGBA', (W, Hh)); c = C(W, Hh); c.im = im; c.px = im.load(); paste(im, sheet, 64, 14)   # 도장 밑에 한지
         for L, dx, dy in layers: paste(im, L, dx, dy)
         return im
     Lh, Rh = halves()

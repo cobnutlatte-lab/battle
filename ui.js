@@ -689,7 +689,7 @@ const BOSS_FX = {
     await P.run(8, 10, long ? 60 : 35); SFX.brand(); jolt(o); await P.run(11, 11, long ? 130 : 60); await P.run(12, 17, long ? 120 : 45);
     o.classList.add('fxdim');
   },
-  /* 약당(이달마·이삭): 배틀 배경(약당) 위에 검정을 깔고, 반쪽 돌도장 둘이 양옆에서 들어와 맞물림 → 눌렀다 들리면 붉은 인장 '鶴'(두루미 학)
+  /* 약당(이달마·이삭): 배틀 배경(약당) 위에 검정을 깔고, 한지 한 장 위로 반쪽 돌도장 둘이 양옆에서 들어와 맞물림 → 눌렀다 들리면 한지에 인주로 찍힌 '鶴'(두루미 학, 글자와 테두리만 붉은 주문 인영)
      그림 assets/fx/yak_fx.png(17프레임, 바탕 투명). 0~6 들어옴, 7 맞물림, 8 누름, 9~13 들림, 14~16 인장 */
   dalmaH: async (o, go, long) => {
     o.dataset.fx = 'yak'; const P = await fxStrip(o, 'assets/fx/yak_fx.png', 17, go, 192, 108, false);
