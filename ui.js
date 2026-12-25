@@ -596,7 +596,8 @@ const types = m => typesOf(m).map(t => `<i class="ty" style="background:${TYPES[
 const NM = {atk:'공격',def:'방어',spa:'특공',spd:'특방',spe:'스피드',acc:'명중률',eva:'회피율'};
 function detail(p, i, back, choose) {
   redraw = () => detail(p, i, back, choose); cancel = esc(back); const m = B.slot(p).party[i], out = m.hp<=0, on = i===B.slot(p).active, [ab,abt] = m.gassed!==undefined ? [ABILITIES[m.gassed][0]+'(가스로 막힘)', '화학변화가스 때문에 지금은 특성이 듣지 않는다.'] : ABILITIES[m.ability]; bar(m.item ? `${ITEMS[m.item][0]}: ${ITEMS[m.item][1]}` : `${ab}: ${abt}`, true);
-  const s = sheet(`<div class="dt"><b>${m.name}</b>${sex(m)}${star(m)} ${types(m)} <span>${out?'쓰러짐':`${m.hp}/${m.max}`}</span></div><div class="dt">Lv.${m.level} · ${ab} · ${NATURES[m.nature][0]} · ${m.item?ITEMS[m.item][0]:'도구 없음'}</div><div class="st5">${Object.keys(NM).filter(k => k in m.stats).map(k => `<span>${NM[k]}<b>${m.stats[k]}</b></span>`).join('')}</div>
+  // 레벨은 화면에 안 보여 줌(2026-12 사용자 요청). 상세·필드 정보 모두
+  const s = sheet(`<div class="dt"><b>${m.name}</b>${sex(m)}${star(m)} ${types(m)} <span>${out?'쓰러짐':`${m.hp}/${m.max}`}</span></div><div class="dt">${ab} · ${NATURES[m.nature][0]} · ${m.item?ITEMS[m.item][0]:'도구 없음'}</div><div class="st5">${Object.keys(NM).filter(k => k in m.stats).map(k => `<span>${NM[k]}<b>${m.stats[k]}</b></span>`).join('')}</div>
     <div class="mv4">${m.moves.map(x => { const v = MOVES[x.id]; return `<button class="bt" data-d="${v.desc}"><i class="ty" style="background:${TYPES[v.type][1]}">${TYPES[v.type][0]}</i><b>${v.name}</b><span>${v.pow||'변화'}</span><span>PP ${x.pp}</span></button>`; }).join('')}</div>
     <div class="${H<330?'two':'sheetrow'}"><div class="opt"><button class="bt hp" data-d="${ab}: ${abt}">특성 설명</button>${m.item?`<button class="bt hp" data-d="${ITEMS[m.item][0]}: ${ITEMS[m.item][1]}">도구 설명</button>`:''}</div>
     <button class="bt sw" aria-disabled="${out||on}">${out?'쓰러져서 나갈 수 없어요':on?'지금 싸우고 있어요':'교체하기'}</button></div>`, wide?500:360);
@@ -606,7 +607,7 @@ function detail(p, i, back, choose) {
 function field(back) {
   redraw = () => field(back); cancel = esc(back); bar(B.terrain==='grassy' ? '그래스필드가 펼쳐져 있어요 (땅에 있는 포켓몬의 풀 기술 강화, 턴마다 조금 회복, 지진 약화)' : B.terrain==='psychic' ? '사이코필드가 펼쳐져 있어요 (땅에 있는 포켓몬의 에스퍼 기술 강화, 선공 기술을 막음)' : B.rain===Infinity ? '그치지 않는 비가 내리고 있어요 (물 강화, 불꽃 약화)' : B.rain ? `비가 내리고 있어요. 앞으로 ${B.rain}턴 (물 강화, 불꽃 약화)` : '지금 전장에 있는 포켓몬이에요.', true);
   const s = sheet(B.positions().filter(q => B.alive(q)).map(q => { const m = B.mon(q), fx = Object.entries(m.stages).filter(x => x[1]).map(([k,n]) => `${NM[k]} ${n>0?'+':''}${n}`); if (m.status) fx.push(STATUS[m.status][0]); if (m.taunt) fx.push('도발'); if (m.chop) fx.push('소리 기술 봉인'); if (m.fire) fx.push('불꽃 강화'); if (m.conf) fx.push('혼란'); for (const [k,n] of [['p','리플렉터'],['s','빛의장막']]) if (B.screen[q.s][k]) fx.push(`${n} ${B.screen[q.s][k]}턴`); if (B.wind[q.s]) fx.push(`순풍 ${B.wind[q.s]}턴`);
-    return `<div class="fd"><b>${q.s?'상대 ':q.k?'파트너 ':''}${B.shown(q).name}</b> Lv.${m.level} ${types(q.s && m.fake ? m.fake : m)}<span>${fx.join(' · ')||'변화 없음'}</span></div>`; }).join(''), wide?500:360); s.tabIndex = 0;
+    return `<div class="fd"><b>${q.s?'상대 ':q.k?'파트너 ':''}${B.shown(q).name}</b> ${types(q.s && m.fake ? m.fake : m)}<span>${fx.join(' · ')||'변화 없음'}</span></div>`; }).join(''), wide?500:360); s.tabIndex = 0;
 }
 /* ---------- 일시 정지 ---------- */
 let halted = [];
