@@ -190,7 +190,7 @@ const TRAINERS = [
     mon('golisopod','emergencyExit','adamant',['firstImpression','aquaJet','leechLife','poisonJab'],'rockyHelmet',Ma),
     mon('azumarill','hugePower','adamant',['aquaJet','playRough','waterfall','knockOff'],'choiceBand',F),
   ]},
-  { id:'shin', alias:'확성기', desc:'', name:'신유청', group:'통학열차', place:'train', hidden:['호전적'], lines:{}, party:[
+  { id:'shin', alias:'확성기', desc:'', name:'신유청', group:'통학열차', place:'train', hidden:['호전적'], lines:{vs:'아앙? 여긴 조고 전용칸이야', win:'지는 쪽은 내리는 거다...', lose:'지는 쪽은 내리는 거다...'}, party:[
     mon('lucario','innerFocus','timid',['auraSphere','flashCannon','darkPulse','nastyPlot'],'lifeOrb'),
     mon('coalossal','flashFire','quiet',['heatWave','rockSlide','willOWisp','protect'],'sitrus'),
     mon('gengar','cursedBody','timid',['shadowBall','sludgeBomb','thunderbolt','destinyBond'],'focusSash'),
@@ -229,7 +229,8 @@ const TRAINERS = [
     mon('tyranitar','unnerve','jolly',['dragonDance','rockSlide','crunch','earthquake'],'weaknessPolicy'),
   ]},
   /* 백악사(절). 이삭은 달마·원기탁을 받쳐 주는 엔트리로 짬: 같은 편 회복(꽃가루경단·플로럴힐링), 버섯포자로 재우기, 맹독·포이즌힐로 '독을 약으로' */
-  { id:'dalma', alias:'아금강역사', desc:'', name:'이달마', group:'백악사', hidden:['승리지향'], lines:{}, party:[
+  // 이달마·신유청 엔딩 대사는 이기든 지든 같음(사용자 지정)
+  { id:'dalma', alias:'아금강역사', desc:'', name:'이달마', group:'백악사', hidden:['승리지향'], lines:{vs:'달마야 놀자 해 빨리!', win:'다음에 또 놀자! 인생이 너무 짧아', lose:'다음에 또 놀자! 인생이 너무 짧아'}, party:[
     mon('darmanitan','sheerForce','jolly',['flareBlitz','rockSlide','earthquake','uTurn'],'weaknessPolicy'),
     mon('hariyama','thickFat','adamant',['fakeOut','closeCombat','knockOff','icePunch'],'assaultVest'),
     mon('gallade','sharpness','jolly',['protect','psychoCut','sacredSword','leafBlade'],'lum'),
