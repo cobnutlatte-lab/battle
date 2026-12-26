@@ -306,13 +306,13 @@ const TRAINERS = [
     mon('swanna','keenEye','timid',['tailwind','scald','hurricane','protect'],'sharpBeak'),
     mon('florges','flowerVeil','calm',['calmMind','moonblast','dazzlingGleam','protect'],'sitrus'),
     mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
-  ], eungyeol:[      // 이은결과 짝일 때: 이은결은 물리 공격수 위주(핫삼 칼춤, 고릴타 그래스필드). 독개굴 속이다·뽀록나 분노가루로 칼춤 틈을 벌고 플라제스 도우미로 한 방을 키움. 메타그로스·켄타로스 지진은 고니(비행)가 안 맞음
+  ], eungyeol:[      // 이은결과 짝일 때: 이은결은 물리 공격수 위주(핫삼 칼춤, 채키몽 그래스필드). 독개굴 속이다·뽀록나 분노가루로 칼춤 틈을 벌고 플라제스 도우미로 한 방을 키움. 메타그로스·켄타로스 지진은 고니(비행)가 안 맞음
     mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'leftovers'),
     mon('amoonguss','regenerator','calm',['ragePowder','spore','pollenPuff','protect'],'rockyHelmet'),
     mon('swanna','keenEye','timid',['tailwind','hurricane','scald','protect'],'sharpBeak'),
     mon('florges','flowerVeil','calm',['helpingHand','moonblast','dazzlingGleam','protect'],'sitrus'),
     mon('roserade','naturalCure','timid',['sleepPowder','sludgeBomb','gigaDrain','protect'],'focusSash'),
-    mon('lilligantH','hustle','jolly',['victoryDance','tripleAxel','axeKick','drainPunch'],'wideLens'),
+    mon('sneasler','poisonTouch','jolly',['closeCombat','poisonJab','uTurn','protect'],'lifeOrb'),   // 드레디어(히스이) 대신 포푸니크: 고릴타→채키몽으로 이은결이 약해진 만큼 빠른 마무리를 보탬(이은결+이삭 89%, 이은결+사이제 85%, 2026-12-26 450판)
   ]}},
   /* 원기탁: 어른들 때문에 잘못된 길로 들어선 아이, 영원히 떠도는 까마귀.
      니로우(아이)와 그를 이끈 돈크로우(어른)를 함께 데리고 다님. 히스이 조로아크는 떠도는 원혼, 아머까오는 쉬지 않고 나는 까마귀.
@@ -359,7 +359,7 @@ const TRAINERS = [
     mon('scizor','technician','adamant',['bulletPunch','uTurn','knockOff','swordsDance'],'lifeOrb'),
     mon('metagross','clearBody','adamant',['meteorMash','earthquake','bulletPunch','icePunch'],'assaultVest'),
     mon('taurosB','intimidate','jolly',['ragingBull','closeCombat','earthquake','ironHead'],'choiceScarf',Ma),
-    mon('rillaboom','grassySurge','adamant',['grassyGlide','woodHammer','knockOff','uTurn'],'choiceBand'),
+    mon('grookey','grassySurge','adamant',['grassyGlide','woodHammer','knockOff','uTurn'],'eviolite',{g:'m',up:10}),   // 고릴타 대신 채키몽(사용자 요청). 진화 전이라 레벨 +10, 그래스메이커로 그래스필드는 그대로
     mon('aegislash','stanceChange','adamant',['kingsShield','shadowClaw','ironHead','shadowSneak'],'leftovers'),
   ]},
   /* 백악사 — 동화: 음침. 독·화상으로 조용히 갉아먹고 버팀. 날쌩마 파스텔베일로 짝까지 독을 막음 */
@@ -511,6 +511,7 @@ const SPECIES = {
   sirfetchd: { dex:865, name:'창파나이트',   types:['fighting'],         base:[62,135,95,68,82,65] },
   scizor:    { dex:212, name:'핫삼',         types:['bug','steel'],      base:[70,130,100,55,80,65] },
   metagross: { dex:376, name:'메타그로스',   types:['steel','psychic'],  base:[80,135,130,95,90,70] },
+  grookey:   { dex:810, name:'채키몽',       types:['grass'],            base:[50,65,50,40,40,65], nfe:true },
   rillaboom: { dex:812, name:'고릴타',       types:['grass'],            base:[100,125,90,60,70,85] },
   taurosB:   { dex:10251, name:'켄타로스',   types:['fighting','fire'],  base:[75,110,105,30,70,100], ref:'PALDEA_TAUROS', form:'blaze' },   // 팔데아 블레이즈종. 그림·울음소리 번호가 10251
   cubone:    { dex:104, name:'탕구리',       types:['ground'],           base:[50,50,95,40,50,35], nfe:true },
