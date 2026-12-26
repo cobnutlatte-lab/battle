@@ -4,3 +4,4 @@ tools/render/*.png
 tools/render/r_*
 __pycache__/
 .unslop-anything/
+dist/
