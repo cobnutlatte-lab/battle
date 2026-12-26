@@ -45,7 +45,9 @@ class Battle {
     Object.assign(this, {rng, turnNo:0, winner:null, ev:[], queue:[], pending:null, running:false, rain:0, sun:0, terrain:null, wind:[0,0], screen:[{p:0,s:0},{p:0,s:0}]});
     this.sides = sides.map(ts => ts.map(tid => {
       const tr = TRAINERS.find(t => t.id===tid), mate = ts.find(x => x!==tid);
-      return { trainer:tr, party:partyFor(tr, sides[0].length>1, mate).map(s => makeMon(s.oneOf ? s.oneOf[Math.floor(rng()*s.oneOf.length)] : s, tr.level)), active:0 };
+      // down2: 2대2에서만 그 트레이너 포켓몬 레벨을 N만큼 낮춤(2대2만 너무 셀 때 쓰는 보정, data.js 트레이너의 down2)
+      const dbl = sides[0].length>1, lv = (tr.level ?? CONFIG.level) - (dbl ? tr.down2||0 : 0);
+      return { trainer:tr, party:partyFor(tr, dbl, mate).map(s => makeMon(s.oneOf ? s.oneOf[Math.floor(rng()*s.oneOf.length)] : s, lv)), active:0 };
     }));
   }
   /* 내 첫 번째 자리만 사람이 조종하고, 파트너와 상대는 AI가 맡음 */

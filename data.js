@@ -344,7 +344,7 @@ const TRAINERS = [
     mon('abomasnow','soundproof','modest',['gigaDrain','iceBeam','iceShard','protect'],'expertBelt'),
   ]},
   /* 사이제(流轉): 심안. 악·격투·고스트 물리 공격수로 몰아침. 독개굴 속이다로 판을 열고, 기습·야습·얼음뭉치 같은 선공기로 마무리 */
-  { id:'saije', alias:'流轉', desc:'', name:'사이제', group:'백악사', hidden:['심안'], lines:{}, party:[
+  { id:'saije', alias:'流轉', desc:'', name:'사이제', group:'백악사', hidden:['심안'], down2:1, lines:{}, party:[   // down2:1 = 2대2에서만 레벨 -1(이은결 짝이 이삭보다 사이제와 더 세지지 않게, 사용자 요청)
     mon('toxicroak','poisonTouch','adamant',['fakeOut','drainPunch','poisonJab','suckerPunch'],'sitrus'),
     mon('marshadow','technician','jolly',['closeCombat','shadowSneak','shadowClaw','icePunch'],'lifeOrb'),
     mon('garchomp','roughSkin','jolly',['earthquake','dragonClaw','rockSlide','ironHead'],'choiceScarf'),
